@@ -13,7 +13,7 @@
 /* Navbar */
 .pn-nav { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; height: 64px; padding: 0 16px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .pn-logo { display: flex; align-items: center; margin-right: 40px; }
-.pn-logo img { height: 34px; width: auto; }
+.pn-logo .pn-logo-full { height: 48px; }
 .pn-logo-mark { display: none; height: 22px; width: auto; color: var(--color-ink); }
 .pn-nav-links { display: flex; gap: 28px; }
 .pn-nav-links a { position: relative; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--color-muted); white-space: nowrap; transition: color .15s; }
@@ -338,7 +338,7 @@
 .pn-stack .pn-cover { height: 340px; }
 @media (max-width: 760px) {
     .pn-logo { margin-right: 4px; }
-    .pn-logo img, [data-theme] .pn-logo img { display: none; }
+    .pn-logo .pn-logo-full { display: none; }
     .pn-logo .pn-logo-mark { display: block; }
     .pn-nav { padding: 0 10px; }
     .pn-nav-end { gap: 0; }

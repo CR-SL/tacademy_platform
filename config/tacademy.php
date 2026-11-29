@@ -55,7 +55,7 @@ return [
      | Redes sociais (rodapé e página de contactos).
      */
     'social' => [
-        'linkedin' => ['label' => 'LinkedIn', 'handle' => 'T.Academy', 'url' => 'https://www.linkedin.com/company/t-academy/home/'],
+        'linkedin' => ['label' => 'LinkedIn', 'handle' => 't.academy', 'url' => 'https://www.linkedin.com/company/t-academy/home/'],
         'instagram' => ['label' => 'Instagram', 'handle' => '@gestao.de.talentos', 'url' => 'https://www.instagram.com/gestao.de.talentos/'],
         'facebook' => ['label' => 'Facebook', 'handle' => '/gestao.talentos', 'url' => 'https://www.facebook.com/gestao.talentos'],
     ],

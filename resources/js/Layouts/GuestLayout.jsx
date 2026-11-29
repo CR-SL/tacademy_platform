@@ -1,17 +1,20 @@
 import Logo from '@/Components/Logo';
 import ThemeToggle from '@/Components/ThemeToggle';
+import { t } from '@/i18n';
 
+// Páginas da palavra-passe e da validação do email. O topo é igual ao da entrada:
+// logótipo vertical a 48 px no canto, no mesmo sítio do da barra da plataforma (2026-11-29).
 export default function GuestLayout({ children }) {
     return (
-        <div className="relative flex min-h-screen flex-col items-center justify-center bg-page px-4 py-10 text-ink">
-            <ThemeToggle className="absolute right-4 top-4" />
+        <div className="flex min-h-screen flex-col items-center bg-page px-5 pb-10 text-ink">
+            <div className="flex h-16 w-full max-w-[1200px] items-center justify-between">
+                <a href="/" aria-label={t('t.academy, ir para o início')} className="block h-12">
+                    <Logo variant="stacked" className="h-12" label={false} />
+                </a>
+                <ThemeToggle />
+            </div>
 
-            {/* A landing é Blade (não Inertia): link normal */}
-            <a href="/" className="mb-7">
-                <Logo className="h-9" />
-            </a>
-
-            <div className="w-full bg-surface px-6 py-7 sm:max-w-md">{children}</div>
+            <div className="my-auto w-full bg-surface px-6 py-7 sm:max-w-md">{children}</div>
         </div>
     );
 }

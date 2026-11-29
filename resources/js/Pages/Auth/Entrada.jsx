@@ -1,152 +1,139 @@
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button, Field } from '@/Components/ui';
+import Logo, { STACKED } from '@/Components/Logo';
 
 import { t } from '@/i18n';
 import LanguageToggle from '@/Components/LanguageToggle';
 
-// Entrada da plataforma (exemplo C, escolhido a 2026-11-08): em cada visita, as peças do pássaro
-// juntam-se, o pássaro fica inteiro e voa até ao lugar dele no logótipo, centrado por cima de
-// Entrar e Criar conta; ao pousar, aparecem o nome e a frase.
+// Entrada da plataforma. Intro "Escrito com encaixe" (marca t.academy, 2026-11-29): um cursor de bloco
+// âmbar escreve o logótipo vertical célula a célula (t / a c a / d e m y), o ponto cai no fim, e o
+// logótipo encolhe e voa para o canto, para o lugar exato do logótipo da barra da plataforma (48 px).
 
-const FRAGS = 31;
-const LOGO = '/images/brand/logo-tacademy.png';
-// Onde está o pássaro dentro de bird_whole.png (frações da imagem), para pousar em cima do do logótipo
-const BIRD_IN_FRAME = { x: 0.395, y: 0.096, w: 0.213 };
-const FRAME_RATIO = 1600 / 2884;
-const IMG = '/images/logo3d';
-const EASE_OUT = 'cubic-bezier(.16, 1, .3, 1)';
-const EASE_FLY = 'cubic-bezier(.65, 0, .35, 1)';
+// As células do logótipo vertical [coluna, linha] pela ordem da escrita; o ponto cai no fim
+const ORDER = [[2, 0], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2]];
+const DOT = [3, 0];
+const SVG = STACKED.replace('role="img"', 'aria-hidden="true"');
+const SEEN = 'ta-intro-seen';
 
 const COPY = {
     entrar: { title: 'Bem-vindo de volta', sub: 'Entra para continuar a aula onde ficaste.', url: '/login', head: 'Entrar' },
     criar: { title: 'Criar conta', sub: 'Cria a tua conta para comprar cursos e acompanhar o teu progresso.', url: '/register', head: 'Criar conta' },
 };
 
-// A intro passa sempre que se chega à entrada (pedido do utilizador); não volta depois de um erro
-// de login ou de uma mensagem como "Sessão terminada".
-// Com "reduzir movimento" no sistema, o voo do pássaro não aparece.
+// A intro passa uma vez por sessão do browser (decisão de 2026-11-29); não passa depois de um erro de
+// login ou de uma mensagem como "Sessão terminada", nem com "reduzir movimento" no sistema.
 function shouldPlayIntro(hasMessages) {
-    return typeof window !== 'undefined' && !hasMessages
-        && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (typeof window === 'undefined' || hasMessages) return false;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
+    try { return !window.sessionStorage.getItem(SEEN); } catch { return true; }
 }
 
-// Gerador fixo: as peças partem sempre dos mesmos sítios
-function scatter() {
-    let s = 7;
-    const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    return Array.from({ length: FRAGS }, () => ({ dx: (r() - 0.5) * 140, dy: (r() - 0.5) * 120, rot: (r() - 0.5) * 160 }));
+function Cell({ col, row, className = '' }) {
+    return (
+        <span className={`en-cell ${className}`} style={{ '--c': col, '--r': row }}>
+            <span className="en-cell-art" dangerouslySetInnerHTML={{ __html: SVG }} />
+        </span>
+    );
 }
 
 /**
- * Intro: montar (peças) → ficar inteiro (as juntas desaparecem) → voar até ao logótipo.
- * `target` é a zona do pássaro no logótipo; `onDone` mostra o logótipo e revela o nome e a frase.
+ * Intro: escrever → o ponto cai → fica inteiro → encaixa no canto.
+ * `target` é o lugar do logótipo na barra do topo; `onLeave` faz entrar a página, `onDone` tira a intro.
  */
 function Intro({ target, onLeave, onDone }) {
-    const rootRef = useRef(null);
-    const markRef = useRef(null);
+    const logoRef = useRef(null);
+    const cursorRef = useRef(null);
     const wholeRef = useRef(null);
-    const fillRef = useRef(null);
     const doneRef = useRef(false);
-    const pieces = useRef(scatter()).current;
+    const timers = useRef([]);
+    const anims = useRef([]);
 
     const leave = () => {
         if (doneRef.current) return;
         doneRef.current = true;
-        const mark = markRef.current;
-        const to = target.current?.getBoundingClientRect();
-        const from = mark.getBoundingClientRect();
-        mark.querySelectorAll('img').forEach((im) => im.getAnimations().forEach((a) => a.finish()));
-
-        // O nome e a linha saem; fica só o pássaro inteiro
-        mark.querySelectorAll('[data-name]').forEach((im) => im.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' }));
-        fillRef.current.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
+        timers.current.forEach(clearTimeout);
+        const logo = logoRef.current;
+        logo.querySelectorAll('.en-cell').forEach((c) => c.classList.add('is-on'));
+        cursorRef.current.style.opacity = 0;
+        anims.current.forEach((a) => a.finish());
+        wholeRef.current.style.opacity = 1;
 
         onLeave();
-        if (!to) { onDone(); return; }
-
-        // Voo em arco até ao pássaro do logótipo: o quadro do voo é escolhido para que o pássaro
-        // de bird_whole.png fique exatamente por cima do pássaro do logótipo
-        const W = to.width / BIRD_IN_FRAME.w;
-        const land = { left: to.left - W * BIRD_IN_FRAME.x, top: to.top - W * FRAME_RATIO * BIRD_IN_FRAME.y, width: W };
-        const flyer = document.createElement('div');
-        flyer.className = 'en-flyer';
-        flyer.innerHTML = `<img src="${IMG}/bird_whole.png" alt="">`;
-        Object.assign(flyer.style, { left: `${land.left}px`, top: `${land.top}px`, width: `${land.width}px` });
-        document.body.appendChild(flyer);
-        wholeRef.current.style.visibility = 'hidden';
-        mark.querySelectorAll('[data-frag]').forEach((im) => { im.style.visibility = 'hidden'; });
-
-        const s = from.width / land.width;
-        const dx = from.left - land.left;
-        const dy = from.top - land.top;
-        const lift = Math.min(120, Math.abs(dy) * 0.35);
-        const fly = flyer.animate([
-            { transform: `translate(${dx}px, ${dy}px) scale(${s}) rotate(0deg)`, offset: 0 },
-            { transform: `translate(${dx * 0.55}px, ${dy * 0.45 - lift}px) scale(${s * 0.55 + 0.45}) rotate(-9deg)`, offset: 0.45 },
-            { transform: 'translate(0, -6px) scale(1.06) rotate(4deg)', offset: 0.86 },
-            { transform: 'none', offset: 1 },
-        ], { duration: 1150, easing: EASE_FLY, fill: 'both' });
-        rootRef.current.classList.add('en-intro-out');
+        const to = target.current?.getBoundingClientRect();
+        if (!to || !to.width) { onDone(); return; }
+        const from = logo.getBoundingClientRect();
+        const fly = logo.animate([
+            { transform: 'none' },
+            { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px) scale(${to.width / from.width})` },
+        ], { duration: 820, easing: 'cubic-bezier(.7, 0, .2, 1)', fill: 'forwards' });
         let landed = false;
-        const land2 = () => {
-            if (landed) return;
-            landed = true;
-            onDone(); // o logótipo aparece por baixo e o pássaro do voo desvanece por cima dele
-            flyer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, fill: 'forwards' });
-            setTimeout(() => flyer.remove(), 260);
-        };
-        fly.finished.then(land2);
-        setTimeout(land2, 1150 + 600); // se o browser atrasar a animação, o logótipo aparece na mesma
-
+        const land = () => { if (!landed) { landed = true; onDone(); } };
+        fly.finished.then(land).catch(land);
+        setTimeout(land, 820 + 500); // se o browser atrasar a animação, a página fica pronta na mesma
     };
 
     useEffect(() => {
-        const mark = markRef.current;
-        const frags = [...mark.querySelectorAll('[data-frag]')];
-        const anims = [];
-        // 1 · As peças juntam-se
-        frags.forEach((im, i) => {
-            const p = pieces[i];
-            anims.push(im.animate([
-                { transform: `translate(${p.dx}%, ${p.dy}%) rotate(${p.rot}deg) scale(.6)`, opacity: 0 },
-                { transform: 'none', opacity: 1 },
-            ], { duration: 1050, delay: 100 + i * 24, easing: EASE_OUT, fill: 'both' }));
-        });
-        // 2 · Fica inteiro: as juntas das peças desaparecem e o pássaro respira
-        anims.push(wholeRef.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 1500, easing: 'ease-out', fill: 'both' }));
-        frags.forEach((im) => anims.push(im.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, delay: 1560, fill: 'forwards', composite: 'replace' })));
-        anims.push(mark.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.035)', offset: 0.4 }, { transform: 'scale(1)' }], { duration: 650, delay: 1480, easing: EASE_OUT }));
-        mark.querySelectorAll('[data-name]').forEach((im, k) => anims.push(im.animate([
-            { transform: 'translateY(6%)', opacity: 0 }, { transform: 'none', opacity: 1 },
-        ], { duration: 800, delay: 1250 + k * 160, easing: EASE_OUT, fill: 'both' })));
-        // A linha amarela enche enquanto tudo acontece
-        anims.push(fillRef.current.firstChild.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 2200, delay: 200, easing: EASE_FLY, fill: 'both' }));
+        const logo = logoRef.current;
+        const cursor = cursorRef.current;
+        const cells = [...logo.querySelectorAll('.en-cell:not(.en-dot)')];
+        const dot = logo.querySelector('.en-dot');
+        const at = (ms, fn) => timers.current.push(setTimeout(fn, ms));
+        const moveCursor = ([c, r]) => { cursor.style.setProperty('--c', c); cursor.style.setProperty('--r', r); };
 
-        const tx = setTimeout(leave, 2650);
+        // 1 · O cursor aparece no lugar do t e pisca um instante
+        moveCursor(ORDER[0]);
+        at(150, () => { cursor.style.opacity = 1; cursor.classList.add('is-blink'); });
+        // 2 · Escreve célula a célula: a letra aparece onde o cursor estava e o cursor avança
+        const T0 = 650;
+        const STEP = 140;
+        ORDER.forEach((_, i) => at(T0 + i * STEP, () => {
+            cursor.classList.remove('is-blink');
+            cells[i].classList.add('is-on');
+            const next = ORDER[i + 1];
+            if (next) moveCursor(next);
+            else { moveCursor(DOT); cursor.classList.add('is-blink'); }
+        }));
+        // 3 · O ponto cai do alto para o degrau dele; o cursor sai
+        const TD = T0 + ORDER.length * STEP + 320;
+        at(TD, () => {
+            cursor.style.opacity = 0;
+            cursor.classList.remove('is-blink');
+            dot.classList.add('is-on');
+            anims.current.push(dot.animate([
+                { transform: 'translateY(-240%)' }, { transform: 'translateY(8%)', offset: 0.72 }, { transform: 'none' },
+            ], { duration: 520, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'both' }));
+        });
+        // 4 · Fica inteiro (as juntas desaparecem) e respira
+        at(TD + 520, () => {
+            anims.current.push(wholeRef.current.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }));
+            anims.current.push(logo.animate([{ scale: 1 }, { scale: 1.03, offset: 0.4 }, { scale: 1 }], { duration: 520, easing: 'cubic-bezier(.16, 1, .3, 1)' }));
+        });
+        // 5 · Encaixe no canto
+        at(TD + 1250, leave);
+
         const key = (e) => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); leave(); } };
         window.addEventListener('keydown', key);
         return () => {
-            clearTimeout(tx);
+            timers.current.forEach(clearTimeout);
             window.removeEventListener('keydown', key);
-            anims.forEach((a) => a.cancel());
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     return (
-        <div ref={rootRef} className="en-intro" aria-hidden="true">
-            <div ref={markRef} className="en-mark">
-                {pieces.map((_, i) => <img key={i} data-frag src={`${IMG}/frag_${String(i).padStart(2, '0')}.png`} alt="" />)}
-                <img ref={wholeRef} src={`${IMG}/bird_whole.png`} alt="" style={{ opacity: 0 }} />
-                <img data-name src={`${IMG}/name.png`} alt="" />
-                <img data-name className="en-phrase" src={`${IMG}/phrase.png`} alt="" />
+        <div className="en-intro" aria-hidden="true">
+            <div ref={logoRef} className="en-stair">
+                {ORDER.map(([c, r]) => <Cell key={`${c}${r}`} col={c} row={r} />)}
+                <Cell col={DOT[0]} row={DOT[1]} className="en-dot" />
+                <span ref={wholeRef} className="en-whole" dangerouslySetInnerHTML={{ __html: SVG }} />
+                <span ref={cursorRef} className="en-cursor" />
             </div>
-            <div ref={fillRef} className="en-fill"><i /></div>
             <button type="button" className="en-skip" onClick={leave} tabIndex={-1}>{t('Saltar')}</button>
         </div>
     );
 }
+
 
 function LoginForm({ canResetPassword }) {
     const { data, setData, post, processing, errors, reset } = useForm({ email: '', password: '', remember: true });
@@ -209,15 +196,19 @@ function RegisterForm() {
     );
 }
 
+
 export default function Entrada({ mode: startMode = 'entrar', status, canResetPassword = true }) {
     const { errors } = usePage().props;
     const [mode, setMode] = useState(startMode === 'criar' ? 'criar' : 'entrar');
     const [intro] = useState(() => shouldPlayIntro(Boolean(status) || Object.keys(errors ?? {}).length > 0));
     const [phase, setPhase] = useState(intro ? 'intro' : 'ready'); // intro → landing → ready
-    const birdRef = useRef(null);
+    const slotRef = useRef(null);
     const tabsRef = useRef(null);
-    const [reveal, setReveal] = useState(false); // nome e frase a aparecer depois de o pássaro pousar
     const c = { ...COPY[mode], title: t(COPY[mode].title), sub: t(COPY[mode].sub), head: t(COPY[mode].head) };
+
+    useEffect(() => {
+        if (intro) try { window.sessionStorage.setItem(SEEN, '1'); } catch { /* */ }
+    }, [intro]);
 
     // O separador ativo fica no endereço (/login ou /register), sem recarregar
     const pick = (m, focus) => {
@@ -234,27 +225,24 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
         // A entrada fica sempre em claro, da intro ao formulário (decisão de 2026-11-08)
         <div data-theme="light" className={`en-page ${phase !== 'ready' ? 'en-pre' : ''} ${phase === 'landing' ? 'en-landing' : ''}`}>
             <Head title={c.head} />
-            {phase !== 'ready' && <Intro target={birdRef} onLeave={() => setPhase('landing')} onDone={() => { setReveal(true); setPhase('ready'); }} />}
+            {phase !== 'ready' && <Intro target={slotRef} onLeave={() => setPhase('landing')} onDone={() => setPhase('ready')} />}
 
-            <div className="en-top"><span /><LanguageToggle /></div>
+            {/* O logótipo fica no mesmo sítio e tamanho do da barra da plataforma (vertical, 48 px) */}
+            <div className="en-top">
+                <span ref={slotRef} className="en-slot"><Logo variant="stacked" className="en-slot-logo" /></span>
+                <LanguageToggle />
+            </div>
 
             <main className="en-col">
                 {status && <p className="en-status" role="status">{status}</p>}
 
-                <div className="en-tabs-wrap">
-                    <h2 className={`en-logo ${reveal ? 'en-logo-reveal' : ''}`}>
-                        <img className="en-logo-bird" src={LOGO} alt={t('t.academy · Gestão de talentos')} />
-                        <img className="en-logo-text" src={LOGO} alt="" aria-hidden="true" />
-                        <span ref={birdRef} className="en-logo-box" aria-hidden="true" />
-                    </h2>
-                    <div ref={tabsRef} className="en-tabs" role="tablist" aria-label={t('Entrar ou criar conta')}
-                        onKeyDown={(e) => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) pick(mode === 'entrar' ? 'criar' : 'entrar', true); }}>
-                        {['entrar', 'criar'].map((m) => (
-                            <button key={m} type="button" role="tab" data-tab={m} id={`tab-${m}`} aria-selected={mode === m} aria-controls="en-panel" tabIndex={mode === m ? 0 : -1} onClick={() => pick(m)}>
-                                {t(COPY[m].head)}
-                            </button>
-                        ))}
-                    </div>
+                <div ref={tabsRef} className="en-tabs" role="tablist" aria-label={t('Entrar ou criar conta')}
+                    onKeyDown={(e) => { if (['ArrowLeft', 'ArrowRight'].includes(e.key)) pick(mode === 'entrar' ? 'criar' : 'entrar', true); }}>
+                    {['entrar', 'criar'].map((m) => (
+                        <button key={m} type="button" role="tab" data-tab={m} id={`tab-${m}`} aria-selected={mode === m} aria-controls="en-panel" tabIndex={mode === m ? 0 : -1} onClick={() => pick(m)}>
+                            {t(COPY[m].head)}
+                        </button>
+                    ))}
                 </div>
 
                 <section id="en-panel" role="tabpanel" aria-labelledby={`tab-${mode}`} className="en-panel">
@@ -280,7 +268,7 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
                 </div>
             </main>
 
-            <footer className="en-foot">{t('© t.academy · Gestão de talentos')} · <Link href="/plataforma/contactos" className="underline underline-offset-4">{t('Contactos')}</Link></footer>
+            <footer className="en-foot">© t.academy · <Link href="/plataforma/contactos" className="underline underline-offset-4">{t('Contactos')}</Link></footer>
         </div>
     );
 }

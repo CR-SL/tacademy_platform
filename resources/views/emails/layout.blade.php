@@ -54,7 +54,7 @@
 
             {{-- Rodapé --}}
             <tr><td class="ta-pad" style="background:#111111;padding:22px 36px;font-size:12px;line-height:1.6;color:#9A9A96;">
-                <strong style="color:#F4F4F2;font-weight:600;">t.academy</strong> · {{ __('Formação e gestão de talentos para o setor automóvel') }}<br>
+                <strong style="color:#F4F4F2;font-weight:600;">t.academy</strong> · {{ __('Formação para o setor automóvel') }}<br>
                 {{ __('Recebeste este email por causa da tua conta na t.academy.') }}
             </td></tr>
         </table>

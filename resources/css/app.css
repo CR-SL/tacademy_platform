@@ -74,9 +74,8 @@ body {
 }
 
 /* Logo: versão com "Gestão de Talentos" em claro no tema escuro */
-.ta-logo-dark { display: none; }
-[data-theme='dark'] .ta-logo-light { display: none; }
-[data-theme='dark'] .ta-logo-dark { display: block; }
+.ta-logo { display: inline-flex; align-items: center; line-height: 0; color: var(--color-ink); }
+.ta-logo svg { display: block; height: 100%; width: auto; }
 
 /*
  | Cantos: cápsula (rounded-full) para o que se carrega, retângulo reto para o que contém.
