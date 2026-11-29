@@ -28,7 +28,7 @@
 .al-head { display: flex; align-items: center; gap: 24px; height: 56px; padding: 0 16px 0 24px; border-bottom: 1px solid var(--color-line); }
 .al-logo { flex: none; display: flex; }
 .al-logo .al-logo-full { height: 24px; }
-.al-logo .al-logo-bird { display: none; height: 20px; }
+.al-logo .al-logo-mark { display: none; height: 20px; }
 .al-head-t { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; line-height: 1.25; }
 .al-head-t .n { font-family: 'Manrope Variable', Manrope, sans-serif; font-size: 13px; font-weight: 500; padding-top: 1px; }
 .al-head-t b { font-family: 'Manrope Variable', Manrope, sans-serif; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -245,7 +245,7 @@ a.al-les:hover { background: var(--al-hover); }
 @media (max-width: 767px) {
     .al-head { height: 48px; padding: 0 8px 0 12px; gap: 10px; }
     .al-logo .al-logo-full { display: none; }
-    .al-logo .al-logo-bird { display: inline-flex; }
+    .al-logo .al-logo-mark { display: inline-flex; }
     .al-head-t b { font-size: 13.5px; }
     .al-head-t small { font-size: 11.5px; }
     .al-head-t .n { font-size: 11.5px; }

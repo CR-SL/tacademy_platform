@@ -1,9 +1,8 @@
 import { Head } from '@inertiajs/react';
-import Logo from '@/Components/Logo';
+import Logo, { STACKED } from '@/Components/Logo';
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/Components/ui';
 import '../../css/error.css';
-import stacked from '../../../public/images/brand/novo/stacked.svg?raw';
 
 import { t } from '@/i18n';
 
@@ -16,7 +15,7 @@ import { t } from '@/i18n';
 const CELLS = [[0, 2], [1, 2], [2, 2], [3, 2], [1, 1], [2, 1], [3, 1], [2, 0]];
 const LOOSE = [3, 0];
 const EASE_OUT = 'cubic-bezier(.16, 1, .3, 1)';
-const SVG = stacked.replace('role="img"', 'aria-hidden="true"');
+const SVG = STACKED.replace('role="img"', 'aria-hidden="true"');
 
 // Uma célula: o logótipo inteiro, recortado à medida dessa célula (as letras são as do logótipo, não uma fonte)
 function Cell({ col, row, ...rest }) {

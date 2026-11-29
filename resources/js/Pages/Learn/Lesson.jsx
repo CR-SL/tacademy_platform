@@ -579,7 +579,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
             <header className="al-head">
                 <Link className="al-logo" href={mode === 'enrolled' ? `/plataforma/meus-cursos?curso=${course.slug}` : mode === 'sample' ? `/plataforma/cursos?curso=${course.slug}` : `/plataforma/cursos/${course.slug}`} aria-label={t('Voltar ao curso :title', { title: course.title })}>
                     <Logo className="al-logo-full" label={false} />
-                    <Logo variant="mark" className="al-logo-bird" label={false} />
+                    <Logo variant="mark" className="al-logo-mark" label={false} />
                 </Link>
                 <div className="al-head-t">
                     <span className="n">{numOf(lesson.ulid)}</span>

@@ -168,7 +168,7 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
                 <Link href={auth?.home ?? '/dashboard'} className="pn-logo" aria-label={t('t.academy, início')}>
                     <Logo variant="stacked" className="pn-logo-full" label={false} />
                     {/* No telemóvel só o símbolo da escada (marca t.academy, opção A, 2026-11-29) */}
-                    <svg className="pn-logo-mark" viewBox="0 0 4 3" aria-hidden="true"><path d="M2 0H4V3H0V2H1V1H2Z" fill="currentColor" /></svg>
+                    <Logo variant="mark" className="pn-logo-mark" label={false} />
                 </Link>
                 <nav className="pn-nav-links" aria-label={t('Principal')}>
                     {navItems.map((item) => (
