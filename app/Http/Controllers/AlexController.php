@@ -65,7 +65,7 @@ class AlexController extends Controller
             'name' => $user->name,
             'email' => $user->email,
             'user_id' => $user->id,
-            'message' => __('Compra de :n créditos de avatar (:price €). A aguardar pagamento: a equipa da T.Academy envia os dados de pagamento por email.', ['n' => $credits, 'price' => $price]),
+            'message' => __('Compra de :n créditos de avatar (:price €). A aguardar pagamento: a equipa da t.academy envia os dados de pagamento por email.', ['n' => $credits, 'price' => $price]),
         ]);
         $r->messages()->create(['user_id' => $user->id, 'author' => $user->name, 'body' => $r->message]);
         $teams->notifyStaff($r);

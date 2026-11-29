@@ -243,7 +243,7 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
 
                 <div className="en-tabs-wrap">
                     <h2 className={`en-logo ${reveal ? 'en-logo-reveal' : ''}`}>
-                        <img className="en-logo-bird" src={LOGO} alt={t('T.Academy · Gestão de talentos')} />
+                        <img className="en-logo-bird" src={LOGO} alt={t('t.academy · Gestão de talentos')} />
                         <img className="en-logo-text" src={LOGO} alt="" aria-hidden="true" />
                         <span ref={birdRef} className="en-logo-box" aria-hidden="true" />
                     </h2>
@@ -280,7 +280,7 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
                 </div>
             </main>
 
-            <footer className="en-foot">{t('© T.Academy · Gestão de talentos')} · <Link href="/plataforma/contactos" className="underline underline-offset-4">{t('Contactos')}</Link></footer>
+            <footer className="en-foot">{t('© t.academy · Gestão de talentos')} · <Link href="/plataforma/contactos" className="underline underline-offset-4">{t('Contactos')}</Link></footer>
         </div>
     );
 }

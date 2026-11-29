@@ -3,7 +3,7 @@ import '../../../css/player.css';
 
 import { t } from '@/i18n';
 
-// Leitor próprio da T.Academy, estilo YouTube (escolhido a 2026-11-24; exemplo em landing-concepts/leitor-youtube.html;
+// Leitor próprio da t.academy, estilo YouTube (escolhido a 2026-11-24; exemplo em landing-concepts/leitor-youtube.html;
 // antes era a cápsula "Cinema" de 2026-10-28). Barra a toda a largura no fundo com a linha do tempo por cima;
 // roda dentada com Velocidade e Qualidade; duplo clique nos lados salta 10 s, ao centro ecrã inteiro.
 // HLS (.m3u8, várias qualidades) com hls.js — carregado só quando é preciso; o iPhone toca HLS nativo; MP4 direto.

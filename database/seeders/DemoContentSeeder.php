@@ -27,7 +27,7 @@ class DemoContentSeeder extends Seeder
             ['email' => 'admin@tacademy.pt'],
             [
                 'role_id' => $roles['admin'],
-                'name' => 'Admin T.Academy',
+                'name' => 'Admin t.academy',
                 'password' => $password,
                 'email_verified_at' => now(),
             ]

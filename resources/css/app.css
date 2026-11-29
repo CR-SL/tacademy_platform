@@ -9,31 +9,32 @@
 
 /*
  | Design tokens da aparência decidida a 2026-11-04 (ver PRODUCT.md e panels.css):
- | amarelo T.Academy como acento, painéis brancos sem cantos arredondados, botões em cápsula, letra Manrope (desde 2026-11-19).
+ | âmbar #FFB81C como acento (livro de marca t.academy, 2026-11-29), painéis brancos sem cantos arredondados, botões em cápsula, letra Manrope (desde 2026-11-19).
  | Tema claro/escuro via data-theme no <html> (preferência guardada em localStorage).
  */
 :root,
 [data-theme='light'] {
-    --color-accent: #F8B101;
-    --color-accent-ink: #946A00;   /* texto amarelo sobre fundo claro */
+    --color-accent: #FFB81C;
+    --color-accent-ink: #8A6100;   /* texto âmbar sobre fundo claro (4,7:1 sobre o fundo) */
     --color-on-accent: #111111;
     --color-bg: #F4F4F4;
-    --color-surface: #FFFFFF;
-    --color-surface2: #EFEBE4;
+    --color-surface: #ECECEC;     /* cartões e painéis (colega, 2026-11-29) */
+    --color-surface2: #E4E4E4;    /* blocos dentro dos cartões e hover */
+    --color-raised: #FFFFFF;      /* campos, menus e janelas por cima dos cartões */
     --color-ink: #111111;
     --color-on-ink: #FFFFFF;
-    --color-carbon: #18181B;   /* não muda com o tema */
+    --color-carbon: #111111;   /* não muda com o tema */
     /* Também fixos nos dois temas (zonas sempre escuras ou sempre amarelas: vídeo, fotografias, aviso da avaliação) */
     --color-on-carbon: #FFFFFF;        /* texto e ícones sobre carvão e fotografias; fundo branco do leitor de PDF */
     --color-on-carbon-soft: #EDEDED;   /* texto secundário sobre fotografias */
     --color-accent-light: #FFE08A;     /* brilho do amarelo (orbe do avatar, título em hover sobre fotografia) */
     --color-live-on-accent: #7A1F12;   /* erro escrito sobre o amarelo */
     --color-text: #3C3B38;
-    --color-muted: #6E6B63;
-    --color-line: #E7E4DD;
-    --color-track: #EFEBE4;
-    --color-pill: #D9D5CB;
-    --color-field: #CFCBBF;
+    --color-muted: #6E6A62;
+    --color-line: #DCDCDC;
+    --color-track: #DCDCDC;
+    --color-pill: #D4D4D4;
+    --color-field: #C4C4C4;
     --color-live: #E5484D;        /* alerta: preenchimentos e contornos */
     --color-live-ink: #C2272D;    /* alerta como texto (5.6:1 sobre branco) */
     --color-success: #2F9E5B;
@@ -44,10 +45,11 @@
 }
 
 [data-theme='dark'] {
-    --color-accent-ink: #F8B101;
+    --color-accent-ink: #FFB81C;
     --color-bg: #0F1013;
     --color-surface: #191B20;
     --color-surface2: #262930;
+    --color-raised: #191B20;
     --color-ink: #F4F4F2;
     --color-on-ink: #111111;
     --color-text: #C9C9C6;

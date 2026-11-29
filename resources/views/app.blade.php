@@ -7,7 +7,12 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
-        <link rel="icon" type="image/png" href="/images/brand/passarinho.png">
+        {{-- Símbolo da escada, a tinta sobre âmbar (livro de marca t.academy, 2026-11-29) --}}
+        <link rel="icon" type="image/svg+xml" href="/images/brand/novo/favicon.svg">
+        <link rel="icon" type="image/png" sizes="32x32" href="/images/brand/novo/favicon-32.png">
+        {{-- Ícone no ecrã inicial do telemóvel: o logótipo vertical sobre âmbar --}}
+        <link rel="apple-touch-icon" href="/images/brand/novo/app-icon-180.png">
+        <link rel="manifest" href="/site.webmanifest">
 
         <!-- Tema: o da conta (Definições) ou, sem sessão, o deste browser. Aplicado antes de pintar (evita o flash claro→escuro). -->
         <script nonce="{{ Vite::cspNonce() }}">

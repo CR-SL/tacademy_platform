@@ -1,5 +1,5 @@
 /* Leitor de vídeo das aulas, estilo YouTube (escolhido a 2026-11-24; exemplo em landing-concepts/leitor-youtube.html).
-   Barra a toda a largura no fundo, linha do tempo por cima dos botões; cores da T.Academy (amarelo em vez do vermelho). */
+   Barra a toda a largura no fundo, linha do tempo por cima dos botões; cores da t.academy (amarelo em vez do vermelho). */
 .yp { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; outline: none; }
 .yp:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
 .yp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }

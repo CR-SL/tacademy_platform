@@ -498,7 +498,7 @@ function VideoUpload({ l, set }) {
                 <div className="flex flex-wrap items-center gap-3 bg-surface p-2.5">
                     <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />
                     <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
-                    <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor T.Academy')}</span>
+                    <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
                     <span className="ml-auto flex gap-3">
                         <label className="cursor-pointer font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
                             {t('Trocar vídeo')}

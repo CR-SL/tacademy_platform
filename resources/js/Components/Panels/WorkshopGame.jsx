@@ -12,7 +12,7 @@ const BEST_KEY = 'ta-pausa-recorde';
 
 // Formas (4 blocos), com o nome da peça da oficina e a cor
 const PIECES = [
-    { name: 'Correia', color: '#F8B101', cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
+    { name: 'Correia', color: '#FFB81C', cells: [[0, 1], [1, 1], [2, 1], [3, 1]] },
     { name: 'Bateria', color: '#B37D00', cells: [[0, 0], [1, 0], [0, 1], [1, 1]] },
     { name: 'Macaco', color: '#4F6D8A', cells: [[1, 0], [0, 1], [1, 1], [2, 1]] },
     { name: 'Escape', color: '#8A8F98', cells: [[1, 0], [2, 0], [0, 1], [1, 1]] },

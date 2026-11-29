@@ -431,7 +431,7 @@ class AlexService
         $persona = in_array($place, ['avaliacao', 'teste', 'roleplay'], true) && (bool) $lessonPal;
         $payload = [
             'pal_id' => $ownPal ?: config('services.tavus.pal_id'),
-            'conversation_name' => Str::limit('T.Academy · '.$user->name.' · '.$place, 100, ''),
+            'conversation_name' => Str::limit('t.academy · '.$user->name.' · '.$place, 100, ''),
             'conversational_context' => match (true) {
                 $persona => Str::limit($this->personaContext($user, $place, $course, $lesson), 4500),
                 // Sem persona (cursos antigos): o Alex geral com as regras da plataforma
@@ -500,7 +500,7 @@ class AlexService
 
         return implode("\n", array_filter([
             "O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você.",
-            "Esta conversa é o TESTE \"{$lesson->title}\" do curso \"{$course?->title}\" (módulo \"{$lesson->module?->title}\"), na plataforma T.Academy.",
+            "Esta conversa é o TESTE \"{$lesson->title}\" do curso \"{$course?->title}\" (módulo \"{$lesson->module?->title}\"), na plataforma t.academy.",
             'Apresenta casos práticos, um de cada vez, e espera pela resposta do aluno antes de passar ao seguinte. Não dês as respostas nem pistas.',
             $cases !== '' ? 'Os casos que o formador quer que apresentes: '.Str::limit($cases, 1500) : null,
             'No fim, diz-lhe como correu, sem dar uma nota.',
@@ -511,7 +511,7 @@ class AlexService
     private function roleplayContext(User $user, ?Course $course, Lesson $lesson): string
     {
         return implode("\n", array_filter([
-            "Isto é um ROLEPLAY de treino do curso \"{$course?->title}\", na plataforma T.Academy. O aluno chama-se {$this->safeName($user)} e fala português de Portugal.",
+            "Isto é um ROLEPLAY de treino do curso \"{$course?->title}\", na plataforma t.academy. O aluno chama-se {$this->safeName($user)} e fala português de Portugal.",
             'O teu papel: '.Str::limit((string) $lesson->roleplay_role, 250).'. Mantém-te sempre na personagem, desde a primeira frase. Não digas que és um avatar nem o Alex.',
             'A situação (o aluno leu-a antes de começar): '.Str::limit((string) $lesson->body, 1500),
             trim((string) $lesson->evaluation_prompt) !== '' ? 'Instruções do formador para ti: '.Str::limit((string) $lesson->evaluation_prompt, 1500) : null,
@@ -530,7 +530,7 @@ class AlexService
 
         return implode("\n", array_filter([
             "O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você.",
-            "Curso: \"{$course?->title}\", na plataforma T.Academy."
+            "Curso: \"{$course?->title}\", na plataforma t.academy."
                 .($place !== 'avaliacao' && $lesson ? " Módulo: \"{$lesson->module?->title}\". Atividade: \"{$lesson->title}\"." : ''),
             $place === 'roleplay' && trim((string) $lesson?->roleplay_role) !== '' ? 'O aluno sabe que vais fazer de: '.Str::limit((string) $lesson->roleplay_role, 250).'.' : null,
             $situation !== '' ? 'O aluno leu esta situação antes de começar: '.Str::limit($situation, 1500) : null,
@@ -549,7 +549,7 @@ class AlexService
         $pass = (int) config('services.tavus.evaluation_pass', 70);
         $lines = [
             "O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você.",
-            "Estás a fazer a AVALIAÇÃO FINAL do curso \"{$course->title}\" na plataforma T.Academy. Tens {$this->evaluationMinutes()} minutos.",
+            "Estás a fazer a AVALIAÇÃO FINAL do curso \"{$course->title}\" na plataforma t.academy. Tens {$this->evaluationMinutes()} minutos.",
             'Regras da avaliação:',
             '- Faz entre 6 e 10 perguntas sobre a matéria do curso, uma de cada vez, e espera pela resposta antes de passar à seguinte.',
             '- Usa como base os temas das perguntas dos testes do curso (abaixo). Reformula-as como perguntas abertas.',
@@ -592,7 +592,7 @@ class AlexService
 
     private function context(User $user, string $place, ?Course $course, ?Lesson $lesson): string
     {
-        $lines = ["O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você. Está na plataforma de cursos T.Academy."];
+        $lines = ["O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você. Está na plataforma de cursos t.academy."];
 
         if ($course && $place !== 'aula') {
             $lines[] = "És o formador IA do curso \"{$course->title}\".";

@@ -44,7 +44,7 @@ class PurchaseController extends Controller
             'course_id' => $course->id,
             'amount' => $amount,
             'message' => $amount > 0
-                ? __('Compra a título pessoal. A aguardar pagamento: a equipa da T.Academy envia os dados de pagamento por email.')
+                ? __('Compra a título pessoal. A aguardar pagamento: a equipa da t.academy envia os dados de pagamento por email.')
                 : __('Inscrição a título pessoal num curso gratuito.'),
         ]);
         $r->messages()->create(['user_id' => $user->id, 'author' => $user->name, 'body' => $r->message]);

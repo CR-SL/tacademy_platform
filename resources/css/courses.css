@@ -132,7 +132,7 @@
 .cc-app button.cc-cta:disabled { cursor: wait; opacity: .7; }
 .cc-app .cc-cta.cc-wait { background: var(--color-surface2); color: var(--color-muted) !important; }
 /* Texto escuro sobre o amarelo e sobre as fotografias, nos dois temas */
-.cc-app .cc-cta span, .cc-app .cc-price, .cc-app .cc-tag, .cc-app .cc-ai, .cc-app .cc-d-hero .cc-x { color: #18181B; }
+.cc-app .cc-cta span, .cc-app .cc-price, .cc-app .cc-tag, .cc-app .cc-ai, .cc-app .cc-d-hero .cc-x { color: #111111; }
 /* Sem sessão: "Entrar para comprar" e, por baixo, criar conta */
 .cc-app .cc-guest { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .cc-app .cc-guest-new { font-size: 13px; color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; }

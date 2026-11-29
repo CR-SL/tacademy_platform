@@ -73,15 +73,15 @@ class AppServiceProvider extends ServiceProvider
             $name = \Illuminate\Support\Str::before(trim((string) $user->name), ' ');
 
             return \App\Mail\PlatformMail::notification(__('Confirma o teu email'), [
-                'preheader' => __('Falta só um passo para começares a aprender na T.Academy.'),
+                'preheader' => __('Falta só um passo para começares a aprender na t.academy.'),
                 'heading' => $name ? __('Olá :name, confirma o teu email', ['name' => $name]) : __('Confirma o teu email'),
-                'lines' => [__('A tua conta na T.Academy está criada. Falta só um passo: confirma que este email é teu.')],
+                'lines' => [__('A tua conta na t.academy está criada. Falta só um passo: confirma que este email é teu.')],
                 'actionText' => __('Confirmar o email'),
                 'actionUrl' => $url,
                 'steps' => [
                     __('Confirma o email com o botão acima.'),
                     __('Explora o catálogo e escolhe o teu primeiro curso.'),
-                    __('Aprende ao teu ritmo e recebe o certificado T.Academy no fim.'),
+                    __('Aprende ao teu ritmo e recebe o certificado t.academy no fim.'),
                 ],
                 'note' => __('O link funciona durante :count minutos. Se não criaste uma conta, ignora este email.', ['count' => config('auth.verification.expire', 60)]),
             ]);

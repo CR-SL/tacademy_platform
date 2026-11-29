@@ -103,7 +103,7 @@ class DemoTeamsSeeder extends Seeder
                 'kind' => 'esclarecimento', 'type' => 'particular', 'status' => 'em_esclarecimento', 'name' => 'Vasco Henriques',
                 'email' => 'vasco.h@particular.demo', 'course_id' => $can, 'assigned_to' => $gestor?->id,
                 'message' => 'O curso de CAN Bus dá certificado reconhecido?',
-            ], [[$gestor?->name ?? 'Gestor de cursos', 'Olá Vasco, sim — no fim do curso recebe um certificado T.Academy com código de verificação.']], 1);
+            ], [[$gestor?->name ?? 'Gestor de cursos', 'Olá Vasco, sim — no fim do curso recebe um certificado t.academy com código de verificação.']], 1);
 
             $this->request([
                 'kind' => 'compra', 'type' => 'empresa', 'status' => 'pago', 'name' => 'Teresa Nunes', 'email' => 'teresa@pneusecia.demo',

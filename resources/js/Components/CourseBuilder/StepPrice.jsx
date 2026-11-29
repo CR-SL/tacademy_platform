@@ -57,7 +57,7 @@ export default function StepPrice({ c, update }) {
                     />
                 </Field>
                 <Toggle checked={c.certificate_enabled} onChange={(v) => update((d) => { d.certificate_enabled = v; })} title={t('Emitir certificado')}>
-                    {t('O aluno recebe um certificado T.Academy ao concluir.')}
+                    {t('O aluno recebe um certificado t.academy ao concluir.')}
                 </Toggle>
                 {c.certificate_enabled && (
                     <div className="flex flex-wrap gap-6 pb-3.5 pl-[52px]">

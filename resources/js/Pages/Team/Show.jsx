@@ -261,7 +261,7 @@ function ChangeRequest({ team, members, otherCourses, changeTypes, onClose }) {
             footer={<><span className="flex-1" /><button type="submit" form="change-form" disabled={processing} className={btn.accent}>{processing ? t('A enviar…') : t('Enviar pedido')}</button></>}
         >
             <form id="change-form" onSubmit={submit} className="flex flex-col gap-4">
-                <p className="text-muted">{t('O pedido vai para a equipa de gestão de cursos da T.Academy, que trata da alteração e te responde por email.')}</p>
+                <p className="text-muted">{t('O pedido vai para a equipa de gestão de cursos da t.academy, que trata da alteração e te responde por email.')}</p>
                 <div>
                     <span className="mb-1.5 block font-display text-[12.5px] font-semibold uppercase tracking-[0.04em]">{t('O que precisas?')}</span>
                     <div role="group" aria-label={t('Tipo de alteração')} className="inline-flex flex-wrap gap-[3px] bg-surface2 p-[3px]">

@@ -47,7 +47,7 @@ export default function ErrorPage({ status = 404 }) {
         <div className="er-page">
             <Head title={t('Página não encontrada')} />
             <header className="er-top">
-                <a href="/" aria-label={t('T.Academy, ir para o início')}><img src="/images/brand/logo-nav.png" alt="T.Academy" className="er-logo" /></a>
+                <a href="/" aria-label={t('t.academy, ir para o início')}><img src="/images/brand/logo-nav.png" alt="t.academy" className="er-logo" /></a>
             </header>
 
             <main className="er-main">

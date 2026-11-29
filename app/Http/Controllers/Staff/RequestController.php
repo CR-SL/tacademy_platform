@@ -81,9 +81,9 @@ class RequestController extends Controller
 
         $recipient = User::where('email', $contactRequest->email)->first();
         $sent = PlatformMail::inLocaleOf($recipient ?? 'pt', fn () => PlatformMail::deliver($contactRequest->email, new PlatformMail(
-            subjectLine: __('Re: o seu pedido #:id · T.Academy', ['id' => $contactRequest->id]),
+            subjectLine: __('Re: o seu pedido #:id · t.academy', ['id' => $contactRequest->id]),
             heading: __('Olá :name,', ['name' => Str::before($contactRequest->name, ' ')]),
-            lines: [__('A equipa de gestão de cursos da T.Academy respondeu ao seu pedido:')],
+            lines: [__('A equipa de gestão de cursos da t.academy respondeu ao seu pedido:')],
             quote: $data['body'],
         )));
 
@@ -168,7 +168,7 @@ class RequestController extends Controller
             steps: [
                 __('Abre o curso em Os meus cursos e escolhe a primeira aula.'),
                 __('O teu progresso fica guardado: retomas sempre onde paraste, no computador ou no telemóvel.'),
-                __('Conclui as aulas e os testes para receberes o certificado T.Academy.'),
+                __('Conclui as aulas e os testes para receberes o certificado t.academy.'),
             ],
         )));
 

@@ -43,7 +43,7 @@ class DemoCourseSeeder extends Seeder
                 'title' => 'Mecânica Automóvel — Formação Completa',
                 'slug' => self::SLUG,
                 'short_description' => 'Do chassis à eletricidade: as bases da mecânica automóvel, com segurança na oficina, travões, suspensão, motor e transmissão.',
-                'description' => "Uma formação completa para quem está a começar na oficina ou quer consolidar as bases. Percorre os grandes sistemas do automóvel — estrutura, travagem, suspensão, motor, transmissão e sistema elétrico — sempre ligado ao trabalho real: como funciona, o que avaria e como verificar.\n\nCada módulo termina com um pequeno teste para consolidar o que aprendeste, e no fim há um teste final que dá acesso ao certificado T.Academy.",
+                'description' => "Uma formação completa para quem está a começar na oficina ou quer consolidar as bases. Percorre os grandes sistemas do automóvel — estrutura, travagem, suspensão, motor, transmissão e sistema elétrico — sempre ligado ao trabalho real: como funciona, o que avaria e como verificar.\n\nCada módulo termina com um pequeno teste para consolidar o que aprendeste, e no fim há um teste final que dá acesso ao certificado t.academy.",
                 'learning_outcomes' => [
                     'Trabalhar em segurança na oficina e organizar desmontagens e montagens',
                     'Identificar os tipos de chassis, travões e suspensão e as suas avarias típicas',

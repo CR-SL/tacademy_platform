@@ -157,7 +157,7 @@ function ContactForm({ guest, who, setWho, courses, teamSizes, responseTime }) {
             <div>
                 <label className="flex items-start gap-2.5 text-sm">
                     <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--color-ink)]" checked={data.consent} onChange={(e) => setData('consent', e.target.checked)} aria-invalid={errors.consent ? true : undefined} aria-describedby={errors.consent ? 'ct-consent-err' : undefined} />
-                    <span>{t('Aceito que a T.Academy use estes dados para responder ao meu pedido.')}</span>
+                    <span>{t('Aceito que a t.academy use estes dados para responder ao meu pedido.')}</span>
                 </label>
                 {errors.consent && <span id="ct-consent-err" className="ui-err mt-1 block">{errors.consent}</span>}
             </div>

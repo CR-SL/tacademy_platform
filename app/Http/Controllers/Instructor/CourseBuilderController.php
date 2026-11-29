@@ -359,7 +359,7 @@ class CourseBuilderController extends Controller
 
     private function notStored(): JsonResponse
     {
-        return response()->json(['message' => __('O ficheiro não ficou guardado no servidor (pode estar sem espaço). Avisa a equipa T.Academy.')], 507);
+        return response()->json(['message' => __('O ficheiro não ficou guardado no servidor (pode estar sem espaço). Avisa a equipa t.academy.')], 507);
     }
 
     /**

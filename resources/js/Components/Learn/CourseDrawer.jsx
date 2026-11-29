@@ -81,7 +81,7 @@ export default function CourseDrawer({ detail, onClose }) {
                         <div className="cd-bar" role="progressbar" aria-valuenow={progress.percent} aria-valuemin={0} aria-valuemax={100} aria-label={t('Progresso no curso')}>
                             <i style={{ width: `${progress.percent}%` }} />
                         </div>
-                        {access.mode === 'expired' && <p className="cd-note">{t('O teu acesso a este curso terminou a :date. Fala com a T.Academy para o renovar.', { date: access.expires })}</p>}
+                        {access.mode === 'expired' && <p className="cd-note">{t('O teu acesso a este curso terminou a :date. Fala com a t.academy para o renovar.', { date: access.expires })}</p>}
                         {access.deadline && <p className={`cd-note ${access.deadline.late ? 'cd-late' : ''}`}>{deadlineText(access.deadline)}{access.deadline.by === 'empresa' ? t(', definido pela tua empresa') : ''}.</p>}
 
                         <div className="cc-prog">

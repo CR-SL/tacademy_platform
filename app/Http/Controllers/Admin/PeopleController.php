@@ -42,9 +42,9 @@ class PeopleController extends Controller
 
         $url = \App\Support\InviteLink::url($user); // link do convite: 3 dias
         PlatformMail::inLocaleOf($user, fn () => PlatformMail::deliver($user->email, new PlatformMail(
-            subjectLine: __('Tens uma conta na T.Academy'),
-            heading: __('Olá :name, já tens acesso à T.Academy', ['name' => Str::before($user->name, ' ')]),
-            lines: [__('Criámos-te uma conta na plataforma de cursos T.Academy.'), __('Define a tua palavra-passe para começar.')],
+            subjectLine: __('Tens uma conta na t.academy'),
+            heading: __('Olá :name, já tens acesso à t.academy', ['name' => Str::before($user->name, ' ')]),
+            lines: [__('Criámos-te uma conta na plataforma de cursos t.academy.'), __('Define a tua palavra-passe para começar.')],
             actionText: __('Definir palavra-passe'),
             actionUrl: $url,
         )));
@@ -92,10 +92,10 @@ class PeopleController extends Controller
                 report($e); // a pessoa pode pedir outro na página de confirmação
             }
             PlatformMail::inLocaleOf($user, fn () => PlatformMail::deliver($oldEmail, new PlatformMail(
-                subjectLine: __('O email da tua conta T.Academy mudou'),
+                subjectLine: __('O email da tua conta t.academy mudou'),
                 heading: __('Olá :name, o email da tua conta mudou', ['name' => Str::before($user->name, ' ')]),
                 lines: [
-                    __('A equipa da T.Academy mudou o email da tua conta para :email.', ['email' => $user->email]),
+                    __('A equipa da t.academy mudou o email da tua conta para :email.', ['email' => $user->email]),
                     __('Se não pediste esta mudança, responde a este email ou fala connosco.'),
                 ],
             )));

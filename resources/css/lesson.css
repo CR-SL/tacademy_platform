@@ -206,7 +206,7 @@ a.al-les:hover { background: var(--al-hover); }
 .al-mic.denied .al-mic-t, .al-mic.none .al-mic-t { font-weight: 600; color: var(--color-live-on-accent); }
 
 /* Menus */
-.al-menu { position: absolute; top: 44px; left: 12px; z-index: 20; background: var(--color-surface); color: var(--color-ink); border-radius: 0; padding: 6px; min-width: 200px; box-shadow: 0 16px 44px -12px rgba(20, 16, 8, .35), 0 0 0 1px var(--color-line); }
+.al-menu { position: absolute; top: 44px; left: 12px; z-index: 20; background: var(--color-raised); color: var(--color-ink); border-radius: 0; padding: 6px; min-width: 200px; box-shadow: 0 16px 44px -12px rgba(20, 16, 8, .35), 0 0 0 1px var(--color-line); }
 .al-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border-radius: 0; font-size: 14px; text-align: left; }
 .al-menu button:hover:not(:disabled) { background: var(--al-hover); }
 .al-menu button:disabled { color: var(--al-off); cursor: not-allowed; }

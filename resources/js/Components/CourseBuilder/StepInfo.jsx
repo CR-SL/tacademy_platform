@@ -80,7 +80,7 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
                                 <small>{t('JPG, PNG ou WebP · até 5 MB')}</small>
                             </label>
                             {err && <p className="mt-2 text-[13px] text-live-ink">{err}</p>}
-                            <p className="mt-3 text-[12.5px] text-muted">{t('…ou escolhe uma da biblioteca da T.Academy:')}</p>
+                            <p className="mt-3 text-[12.5px] text-muted">{t('…ou escolhe uma da biblioteca da t.academy:')}</p>
                             <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
                                 {library.map((src) => (
                                     <button

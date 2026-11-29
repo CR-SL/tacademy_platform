@@ -14,7 +14,7 @@ export default function StepAvatar({ c, update, canAlex, canManageAlex }) {
             <Panel data-guide="avatar" title={t('Avatar de ajuda')} sub={t('Ligado, quem comprou o curso tira dúvidas com este avatar no Início e em todas as aulas do curso. Desligado, o curso não tem avatar de apoio, mas pode ter na mesma testes com avatar, roleplays e a avaliação final com avatar.')}>
                 {locked ? (
                     <p className="border-l-[3px] border-live bg-live/10 px-4 py-3 text-sm">
-                        <b className="block font-display font-semibold">{t('Avatar desligado pela equipa T.Academy')}</b>
+                        <b className="block font-display font-semibold">{t('Avatar desligado pela equipa t.academy')}</b>
                         {t('Neste curso o avatar não pode ser ligado. Se o quiseres de volta, ')}
                         <a className="ui-link" href="/plataforma/contactos" target="_blank" rel="noopener noreferrer">{t('fala connosco')}</a>.
                     </p>
@@ -43,7 +43,7 @@ export default function StepAvatar({ c, update, canAlex, canManageAlex }) {
                 ) : (
                     <p className="text-muted">
                         {c.alex_enabled
-                            ? t('Este curso tem o avatar, ligado pela equipa T.Academy.')
+                            ? t('Este curso tem o avatar, ligado pela equipa t.academy.')
                             : <>{t('O teu perfil não liga o avatar. Se o quiseres neste curso, ')}<a className="ui-link" href="/plataforma/contactos" target="_blank" rel="noopener noreferrer">{t('fala connosco')}</a>.</>}
                     </p>
                 )}

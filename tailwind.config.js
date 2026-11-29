@@ -29,6 +29,7 @@ export default {
                 page: token('--color-bg'),
                 surface: token('--color-surface'),
                 surface2: token('--color-surface2'),
+                raised: token('--color-raised'),
                 ink: token('--color-ink'),
                 'on-ink': token('--color-on-ink'), // texto sobre bg-ink (amarelo no claro, escuro no escuro)
                 carbon: token('--color-carbon'), // sempre escuro: vídeo e destaques com texto branco

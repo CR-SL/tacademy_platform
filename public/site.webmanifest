@@ -1,0 +1,11 @@
+{
+    "name": "t.academy",
+    "short_name": "t.academy",
+    "start_url": "/dashboard",
+    "display": "browser",
+    "background_color": "#FFB81C",
+    "theme_color": "#FFB81C",
+    "icons": [
+        { "src": "/images/brand/novo/app-icon-192.png", "sizes": "192x192", "type": "image/png" }
+    ]
+}

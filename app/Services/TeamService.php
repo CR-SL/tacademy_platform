@@ -178,8 +178,8 @@ class TeamService
         if ($isNew) {
             $url = \App\Support\InviteLink::url($user); // link do convite: 3 dias
             PlatformMail::inLocaleOf($user, fn () => PlatformMail::deliver($user->email, new PlatformMail(
-                subjectLine: __('Bem-vindo à T.Academy (equipa :team)', ['team' => $company->name]),
-                heading: __('Olá :name, já tens acesso à T.Academy', ['name' => $first]),
+                subjectLine: __('Bem-vindo à t.academy (equipa :team)', ['team' => $company->name]),
+                heading: __('Olá :name, já tens acesso à t.academy', ['name' => $first]),
                 lines: [__('Foste incluído na equipa :team, com acesso a: :courses.', ['team' => $company->name, 'courses' => $courses]), __('Define a tua palavra-passe para começar.')],
                 actionText: __('Definir palavra-passe'),
                 actionUrl: $url,
