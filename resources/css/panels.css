@@ -12,8 +12,11 @@
 
 /* Navbar */
 .pn-nav { position: sticky; top: 0; z-index: 30; display: flex; align-items: stretch; height: 64px; padding: 0 16px; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
-.pn-logo { display: flex; align-items: center; margin-right: 40px; }
-.pn-logo .pn-logo-full { height: 48px; }
+/* Computador: o logótipo vertical encostado ao canto, com a altura toda da barra (63 px por cima da linha de baixo;
+   opção A, 2026-11-29). A margem negativa anula o padding da barra para encostar à esquerda. */
+.pn-logo { display: flex; align-items: flex-end; margin: 0 40px 0 -16px; }
+.pn-logo .pn-logo-full { height: 100%; }
+.pn-logo:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
 .pn-logo .pn-logo-mark { display: none; height: 22px; }
 .pn-nav-links { display: flex; gap: 28px; }
 .pn-nav-links a { position: relative; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: var(--color-muted); white-space: nowrap; transition: color .15s; }
@@ -337,7 +340,7 @@
 .pn-stack .pn-box-h { padding-left: 30px; }
 .pn-stack .pn-cover { height: 340px; }
 @media (max-width: 760px) {
-    .pn-logo { margin-right: 4px; }
+    .pn-logo { align-items: center; margin: 0 4px 0 0; }
     .pn-logo .pn-logo-full { display: none; }
     .pn-logo .pn-logo-mark { display: inline-flex; }
     .pn-nav { padding: 0 10px; }

@@ -26,13 +26,6 @@ function Card({ c, i, onOpen }) {
             onClick={(e) => { e.preventDefault(); onOpen(c); }} onPointerMove={tilt} onPointerLeave={untilt}>
             <span className="cc-lift"><span className="cc-ph">
                 <img src={c.image} alt="" loading="lazy" width="440" height="550" />
-                {/* Curso com IA (formador IA ou aula com IA): só um "IA" discreto no canto; o pormenor está no detalhe */}
-                {(c.ai || c.alex) && (
-                    <span className="cc-ia" title={c.alex ? t('Com formador IA') : t('Aula com IA')}>
-                        <span aria-hidden="true">IA</span>
-                        <span className="sr-only">{c.alex ? t('Com formador IA') : t('Aula com IA')}</span>
-                    </span>
-                )}
                 <span className="cc-grad" aria-hidden="true" />
                 <span className="cc-glare" aria-hidden="true" />
                 <span className="cc-txt">
@@ -97,8 +90,6 @@ function Detail({ c, owned, pending, guest, onClose }) {
                         <div className="cc-d-head">
                             <span className="cc-mono">{c.areaName} · {t(c.level)}</span>
                             <h2 id="cc-d-title">{c.title}</h2>
-                            {c.alex && <span className="cc-tag">{t('✦ Com formador IA')}</span>}
-                            {c.ai && <span className="cc-tag">{t('✦ Aula com IA')}</span>}
                         </div>
                         <div className="cc-stats">
                             <span><small>{t('Duração')}</small><b>{dur(c.minutes)}</b></span>
@@ -118,7 +109,7 @@ function Detail({ c, owned, pending, guest, onClose }) {
                                         <h3><span>{String(n + 1).padStart(2, '0')}</span>{m.title}</h3>
                                         <ul>
                                             {(m.lessons || []).map((l, k) => (
-                                                <li key={k}><span>{l.title}{l.ai && <span className="cc-ai">{t('IA')}</span>}</span><em>{l.minutes} min</em></li>
+                                                <li key={k}><span>{l.title}</span><em>{l.minutes} min</em></li>
                                             ))}
                                         </ul>
                                     </div>

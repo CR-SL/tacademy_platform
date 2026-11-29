@@ -58,8 +58,6 @@ class CatalogController extends Controller
                 'price' => (float) $c->price,
                 'description' => $c->description,
                 'image' => $c->thumbnail_url ?: ($images[$c->slug] ?? $fallback),
-                'ai' => $lessons->contains('content_type', 'avatar'),
-                'alex' => (bool) $c->alex_enabled,
                 'lessons' => $lessons->count(),
                 // Aula de amostra grátis (antes estava na página do curso, que saiu)
                 'sample' => null, // sem aula de amostra (2026-11-26)
@@ -67,7 +65,6 @@ class CatalogController extends Controller
                     'title' => $m->title,
                     'lessons' => $m->lessons->map(fn ($l) => [
                         'title' => $l->title,
-                        'ai' => $l->content_type === 'avatar',
                         'minutes' => (int) round($l->duration_seconds / 60),
                     ])->values(),
                 ])->values(),
