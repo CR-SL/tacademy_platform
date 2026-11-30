@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - nosniff, Referrer-Policy e, em HTTPS, HSTS.
  * - CSP em duas partes:
  *   - sempre aplicada: o que não pode partir nada (base-uri, object-src, frame-ancestors) e os sites que podem
- *     aparecer em iframes (vídeos do YouTube e Vimeo, avatar do Tavus);
+ *     aparecer em iframes (o avatar do Tavus);
  *   - a completa (scripts com nonce, ligações, imagens…): só reporta para /csp-report até CSP_ENFORCE=true.
  *     Assim vê-se no registo se alguma coisa (o Alex, o leitor de vídeo) ficaria bloqueada antes de a ligar.
  */
@@ -54,12 +54,12 @@ class SecurityHeaders
         return $response;
     }
 
-    /** Sites que podem aparecer em iframes: a própria plataforma (PDF), YouTube, Vimeo e os do avatar. */
+    /** Sites que podem aparecer em iframes: a própria plataforma (PDF) e os do avatar (sem YouTube nem Vimeo). */
     private static function frameSources(): string
     {
         $avatar = collect(config('tacademy.avatar_hosts', []))->flatMap(fn ($h) => ["https://$h", "https://*.$h"])->implode(' ');
 
-        return trim("'self' blob: https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com $avatar");
+        return trim("'self' blob: $avatar");
     }
 
     public static function basePolicy(): string
@@ -80,7 +80,7 @@ class SecurityHeaders
             "object-src 'none'",
             "frame-ancestors 'self'",
             'frame-src '.self::frameSources(),
-            // strict-dynamic: os scripts carregados pelos da página (API do YouTube e do Vimeo, Daily do Alex) também passam
+            // strict-dynamic: os scripts carregados pelos da página (o Daily do Alex) também passam
             "script-src 'nonce-$nonce' 'strict-dynamic' 'wasm-unsafe-eval' 'self' https:",
             // Estilos inline: o React usa o atributo style
             "style-src 'self' 'unsafe-inline'",

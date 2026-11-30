@@ -28,11 +28,12 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
 
-        // Sempre aplicado: ninguém mostra a plataforma num iframe de outro site; só os sites de vídeo e avatar em iframes
+        // Sempre aplicado: ninguém mostra a plataforma num iframe de outro site; em iframes só os sites do avatar (sem YouTube nem Vimeo)
         $base = $res->headers->get('Content-Security-Policy');
         $this->assertStringContainsString("frame-ancestors 'self'", $base);
         $this->assertStringContainsString("object-src 'none'", $base);
-        $this->assertStringContainsString('https://player.vimeo.com', $base);
+        $this->assertStringNotContainsString('vimeo.com', $base);
+        $this->assertStringNotContainsString('youtube', $base);
         $this->assertStringContainsString('https://*.daily.co', $base);
 
         // A completa só reporta, e o nonce é o mesmo dos scripts da página

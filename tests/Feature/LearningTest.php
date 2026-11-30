@@ -37,7 +37,7 @@ class LearningTest extends TestCase
             'certificate_enabled' => true, 'certificate_min_progress' => 100, 'certificate_min_score' => 70,
         ]);
         $m = Module::create(['course_id' => $this->course->id, 'title' => 'Módulo 1', 'order_index' => 0]);
-        $this->l[0] = Lesson::create(['module_id' => $m->id, 'title' => 'Vídeo', 'content_type' => 'video_link', 'content_url' => 'https://www.youtube.com/watch?v=baKzmOEP9D8', 'duration_seconds' => 100, 'order_index' => 0]);
+        $this->l[0] = Lesson::create(['module_id' => $m->id, 'title' => 'Vídeo', 'content_type' => 'video_link', 'content_url' => 'https://cdn.exemplo.pt/aula.mp4', 'duration_seconds' => 100, 'order_index' => 0]);
         $this->l[0]->checks()->create(['question' => 'Pergunta?', 'options' => ['A', 'B'], 'correct' => 1, 'explanation' => 'Porque sim.']);
         $this->l[1] = Lesson::create(['module_id' => $m->id, 'title' => 'Texto', 'content_type' => 'text', 'body' => 'Olá', 'duration_seconds' => 60, 'order_index' => 1]);
         $this->l[2] = Lesson::create(['module_id' => $m->id, 'title' => 'Teste', 'content_type' => 'quiz', 'duration_seconds' => 60, 'order_index' => 2]);

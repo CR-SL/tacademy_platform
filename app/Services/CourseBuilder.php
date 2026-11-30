@@ -244,6 +244,7 @@ class CourseBuilder
                     $withAvatar = $evaluation === 'avatar'; // teste com avatar ou roleplay
                     $hasVideo = in_array('video', $parts, true);
                     $url = trim($l['url'] ?? '');
+                    if (self::youtubeOrVimeo($url)) $url = ''; // o editor já só aceita vídeos carregados
                     $lesson->fill([
                         'module_id' => $module->id,
                         'kind' => $kind,
@@ -361,7 +362,7 @@ class CourseBuilder
         $evaluation = $l->evaluationKind();
         // Cada parte ligada tem de ter o seu conteúdo; o avatar e a avaliação com o avatar não pedem nada (PAL opcional)
         $checks = [
-            'video' => fn () => self::validUrl($l->content_url) || self::uploadedVideo($l->content_url),
+            'video' => fn () => (self::validUrl($l->content_url) && ! self::youtubeOrVimeo($l->content_url)) || self::uploadedVideo($l->content_url),
             'material' => fn () => $l->attachments->isNotEmpty(),
             'notas' => fn () => trim(strip_tags((string) $l->body)) !== '',
             'avatar' => fn () => true,
@@ -394,6 +395,12 @@ class CourseBuilder
     public static function validUrl(?string $url): bool
     {
         return (bool) filter_var($url, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $url);
+    }
+
+    /** Links do YouTube ou do Vimeo: não são aceites (2026-11-30; a política de cookies não os prevê). */
+    public static function youtubeOrVimeo(?string $url): bool
+    {
+        return (bool) preg_match('~(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com)/~i', (string) $url);
     }
 
     /** Caminho no disco public de um vídeo carregado pelo formador (/storage/cursos/videos/…), ou null. */

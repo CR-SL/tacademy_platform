@@ -60,7 +60,7 @@ class CourseBuilderTest extends TestCase
             'modules' => [[
                 'key' => 'nA', 'id' => null, 'title' => 'Como funciona', 'description' => '',
                 'lessons' => [
-                    ['key' => 'nB', 'id' => null, 'title' => 'Introdução', 'type' => 'video_link', 'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'minutes' => 12, 'body' => '', 'attachments' => [], 'quiz' => [], 'checks' => [
+                    ['key' => 'nB', 'id' => null, 'title' => 'Introdução', 'type' => 'video_link', 'url' => 'https://cdn.exemplo.pt/introducao.mp4', 'minutes' => 12, 'body' => '', 'attachments' => [], 'quiz' => [], 'checks' => [
                         ['question' => 'O que é o common rail?', 'options' => ['Um coletor de alta pressão', 'Um filtro', ''], 'correct' => 0, 'explanation' => 'Alimenta todos os injetores.'],
                         ['question' => '', 'options' => ['a', 'b'], 'correct' => 0, 'explanation' => ''],
                     ]],
@@ -276,7 +276,7 @@ class CourseBuilderTest extends TestCase
         $base = ['id' => null, 'url' => '', 'minutes' => 10, 'body' => '', 'attachments' => [], 'quiz' => [], 'checks' => []];
         // Aula: só vídeo, material e notas (o avatar já não é uma parte da aula)
         $data['modules'][0]['lessons'][0]['parts'] = ['video', 'notas', 'avatar'];
-        $data['modules'][0]['lessons'][0]['url'] = 'https://vimeo.com/123456';
+        $data['modules'][0]['lessons'][0]['url'] = 'https://cdn.exemplo.pt/aula.mp4';
         $data['modules'][0]['lessons'][0]['body'] = 'Confirma a pressão antes de abrir o circuito.';
         $data['modules'][0]['lessons'][] = ['key' => 'nT', 'kind' => 'teste', 'title' => 'Teste com o Alex', 'evaluation' => 'avatar',
             'evaluation_prompt' => 'Apresenta 3 casos de avarias.', 'evaluation_pal_id' => 'p18d6e1b675e'] + $base;
@@ -289,7 +289,7 @@ class CourseBuilderTest extends TestCase
         $aula = $byTitle['Introdução'];
         $this->assertSame(['video', 'notas'], $aula->parts);
         $this->assertSame('aula', $aula->kind);
-        $this->assertSame('https://vimeo.com/123456', $aula->content_url);
+        $this->assertSame('https://cdn.exemplo.pt/aula.mp4', $aula->content_url);
 
         $teste = $byTitle['Teste com o Alex'];
         $this->assertSame(['teste', 'avatar', 'p18d6e1b675e'], [$teste->kind, $teste->evaluation, $teste->evaluation_pal_id]);
@@ -574,9 +574,27 @@ class CourseBuilderTest extends TestCase
         // Trocar o vídeo apaga o ficheiro antigo do disco
         $data['modules'][0]['id'] = $course->modules()->first()->id;
         $data['modules'][0]['lessons'][0]['id'] = $lesson->id;
-        $data['modules'][0]['lessons'][0]['url'] = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
+        $data['modules'][0]['lessons'][0]['url'] = 'https://cdn.exemplo.pt/outra.mp4';
         $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $data)->assertOk();
         Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_youtube_and_vimeo_links_are_not_kept(): void
+    {
+        $formador = $this->user('formador');
+        $this->actingAs($formador)->postJson('/formador/cursos', $this->payload())->assertCreated();
+        $course = Course::firstOrFail();
+
+        foreach (['https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/dQw4w9WgXcQ', 'https://vimeo.com/123456'] as $url) {
+            $data = $this->editorState($course);
+            $data['modules'][0]['lessons'][0]['parts'] = ['video'];
+            $data['modules'][0]['lessons'][0]['url'] = $url;
+            $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $data)->assertOk();
+
+            $lesson = $course->lessons()->where('lessons.title', 'Introdução')->first();
+            $this->assertNull($lesson->content_url, $url);
+            $this->assertFalse(app(CourseBuilder::class)->lessonComplete($lesson), $url);
+        }
     }
 
     public function test_video_upload_rejects_other_files_and_students(): void

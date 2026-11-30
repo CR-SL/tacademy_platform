@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/Components/ui';
 import { AddLink, Field, IconButton, inputCls, Panel } from './ui';
-import { formatBytes, formatMinutes, isHttpUrl, isUploadedVideo, linkInfo } from './format';
+import { formatBytes, formatMinutes, isUploadedVideo } from './format';
 import { blankActivity, blankLessonData, lessonMissing, newKey, totalMinutes } from './model';
 import { ExerciseEditor, RoleplayEditor, TestEditor } from './Activities';
 
@@ -10,7 +10,7 @@ import { t } from '@/i18n';
 
 // O que uma aula pode ter: o formador liga cada parte (2026-11-25). [chave, nome, dica curta, ícone da linha]
 export const PARTS = [
-    ['video', 'Vídeo', 'Carregar ou colar link', { short: '▶', cls: 'bg-ink text-on-ink' }],
+    ['video', 'Vídeo', 'Carregar o vídeo (MP4 ou WebM)', { short: '▶', cls: 'bg-ink text-on-ink' }],
     ['material', 'Material didático', 'PDF, fichas, esquemas', { short: 'PDF', cls: 'bg-surface2' }],
     ['notas', 'Notas', 'Texto que o aluno lê', { short: 'Aa', cls: 'bg-surface2' }],
 ];
@@ -245,7 +245,6 @@ const filled = {
 
 function LessonEditor({ l, set, upload, confirm, c, canAlex }) {
     const id = `l-${l.key}`;
-    const info = linkInfo(l.url);
     const parts = l.parts ?? [];
 
     const togglePart = async (k) => {
@@ -305,28 +304,7 @@ function LessonEditor({ l, set, upload, confirm, c, canAlex }) {
             {parts.includes('video') && (
                 <Block title={t('Vídeo')} onRemove={() => togglePart('video')}
                     hint={t('A aula fica concluída quando o aluno vê 90% do vídeo. Indica os minutos acima.')}>
-                    <div className="flex flex-col gap-1.5">
-                        <VideoUpload l={l} set={set} />
-                        {!isUploadedVideo(l.url) && (
-                            <input id={`${id}-u`} aria-label={t('Link do vídeo')} className={inputCls} value={l.url} maxLength={500}
-                                placeholder="https://vimeo.com/… ou https://www.youtube.com/watch?v=…"
-                                onChange={(e) => set((x) => { x.url = e.target.value; })} />
-                        )}
-                        {isUploadedVideo(l.url) ? null : info ? (
-                            <div className="mt-1 flex flex-wrap items-center gap-3 bg-surface p-2.5">
-                                {info.thumb && <img src={info.thumb} alt="" className="aspect-video w-[120px] object-cover" />}
-                                <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold text-on-ink">{info.tag}</span>
-                                <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Link válido')}</span>
-                                {isHttpUrl(l.url) && (
-                                    <a href={l.url.trim()} target="_blank" rel="noopener noreferrer" className="ml-auto font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
-                                        {t('Abrir ↗')}
-                                    </a>
-                                )}
-                            </div>
-                        ) : l.url ? (
-                            <span className="text-[13px] text-live-ink">{t('O link tem de começar por https://')}</span>
-                        ) : null}
-                    </div>
+                    <VideoUpload l={l} set={set} />
                     <div className="mt-4"><ChecksEditor l={l} set={set} /></div>
                 </Block>
             )}
@@ -510,7 +488,7 @@ function VideoUpload({ l, set }) {
             ) : (
                 <label className="flex cursor-pointer flex-wrap items-center gap-3 border border-dashed border-line bg-surface px-3 py-2.5 text-sm hover:border-muted">
                     <span className="rounded-full bg-ink px-3 py-1.5 font-display text-xs font-bold uppercase tracking-[0.04em] text-on-ink">{t('Carregar vídeo')}</span>
-                    <span className="text-muted">{t('MP4 ou WebM, até')}{' '}{videoMaxMb >= 1024 ? `${(videoMaxMb / 1024).toString().replace('.', ',')} GB` : `${videoMaxMb} MB`}{' '}{t('· ou cola um link abaixo')}</span>
+                    <span className="text-muted">{t('MP4 ou WebM, até')}{' '}{videoMaxMb >= 1024 ? `${(videoMaxMb / 1024).toString().replace('.', ',')} GB` : `${videoMaxMb} MB`}</span>
                     <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
                 </label>
             )}

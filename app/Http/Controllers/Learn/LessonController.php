@@ -361,8 +361,8 @@ class LessonController extends Controller
     }
 
     /**
-     * Vídeos nossos (HLS .m3u8 ou MP4/WebM) tocam no leitor próprio; YouTube e Vimeo têm leitor com contagem
-     * do tempo visto; outros links abrem num separador.
+     * Vídeos nossos (HLS .m3u8 ou MP4/WebM) tocam no leitor próprio; outros links abrem num separador.
+     * Sem YouTube nem Vimeo (2026-11-30): esses links não tocam.
      */
     private function videoSource(?string $url): ?array
     {
@@ -371,12 +371,7 @@ class LessonController extends Controller
         if (preg_match('~\.(m3u8|mp4|webm)(\?|$)~i', $url)) {
             return ['kind' => 'file', 'url' => $url];
         }
-        if (preg_match('~(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)([\w-]{11})~', $url, $m)) {
-            return ['kind' => 'youtube', 'id' => $m[1]];
-        }
-        if (preg_match('~vimeo\.com/(?:video/)?(\d+)~', $url, $m)) {
-            return ['kind' => 'vimeo', 'id' => $m[1]];
-        }
+        if (CourseBuilder::youtubeOrVimeo($url)) return null;
 
         return ['kind' => 'link', 'url' => $url];
     }
