@@ -11,7 +11,7 @@ import MicCheck from '@/Components/Learn/MicCheck';
 import { ModulesRail, ModuleSheet, ModulesStrip } from '@/Components/Learn/LessonModules';
 import { IconCheck, IconDoc, IconDown, IconDownload, IconHelp, IconLeft, IconPen, IconRight, IconSide, IconSwap, IconUser, IconVideo, IconX } from '@/Components/Learn/LessonIcons';
 import { FlashToast, Toast, useFocusTrap } from '@/Components/ui';
-import AlexLessonPanel, { AlexActivityPanel, AlexEvaluationPanel, endEvaluationCall, startEvaluationCall } from '@/Components/Alex/AlexLessonPanel';
+import AlexLessonPanel, { AlexActivityPanel, AlexEvaluationPanel, AvatarTestPicker, endEvaluationCall, startEvaluationCall } from '@/Components/Alex/AlexLessonPanel';
 import { PlatformNav } from '@/Layouts/StudentLayout';
 import '../../../css/lesson.css';
 
@@ -174,7 +174,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     useEffect(() => { resumeAt.current = null; }, [lesson.ulid]);
 
     useEffect(() => {
-        if (evaluation === 'run') return; // a avaliação muda os painéis por pouco tempo: não conta
+        if (evaluation === 'run' || picker || finalOpen) return; // a avaliação e a lista das avaliações mudam os painéis por pouco tempo: não contam
         Object.assign(memory, { notes: showNotes, rail, splitX, splitR, splitL, splitRow, splitM, place });
         // Numa aula sem vídeo o conteúdo está no Material (abre sempre): o vídeo e o Material ficam como estavam
         if (hasPlayer) Object.assign(memory, { video: showVideo, material: showMaterial });
@@ -242,6 +242,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     };
     // O Alex (cursos com o Alex): abre e fecha o painel do avatar a partir da barra de baixo
     const toggleAsk = () => {
+        if (picker) { setPicker(false); if (!ask) openAsk(); return; } // da lista das avaliações passa à conversa
         if (!ask) { openAsk(); return; }
         if (isLast('ask')) keepOne(); else setAsk(false);
     };
@@ -283,6 +284,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
             setMenu(null);
             setEvaluation((v) => (v === 'intro' ? null : v));
             setSheet(null);
+            if (pickerBefore.current) restorePanels();
+            setPicker(false);
         };
         const onDown = (e) => { if (!e.target.closest?.('.al-menu, [data-menu]')) setMenu(null); };
         document.addEventListener('keydown', onKey);
@@ -292,13 +295,52 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
 
     const running = evaluation === 'run';
     const alexEvaluation = alexProp?.evaluation ?? null; // avaliação final com o avatar
-    // Teste com avatar aberto nesta página (atividade da lista) ou, no botão, o próximo por fazer
-    const thisTest = activity === 'teste' ? { place: 'teste', ulid: lesson.ulid, title: lesson.title, minutes: lesson.minutes || EVALUATION_MIN } : null;
     const [evalTarget, setEvalTarget] = useState(null); // { place: 'teste' | 'avaliacao', ulid, title, minutes }
-    const buttonTarget = avatarTest ? { place: 'teste', ...avatarTest }
-        : finalMode === 'avatar' ? { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: alexEvaluation?.minutes ?? EVALUATION_MIN }
+    const finalTarget = { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: alexEvaluation?.minutes ?? EVALUATION_MIN };
+    const openIntro = (target) => { if (running) return; setPicker(false); setEvalTarget(target); setEvaluation('intro'); setSheet(null); };
+    // Botão Avaliação (2026-12-03): abre na caixa do avatar a lista dos testes com avatar e a avaliação final
+    const [picker, setPicker] = useState(false);
+    const pickerBefore = useRef(null); // os painéis voltam a como estavam ao fechar a lista
+    const restorePanels = () => {
+        const p = pickerBefore.current;
+        if (!p) return;
+        pickerBefore.current = null;
+        setShowVideo(p.video); setShowMaterial(p.material); setShowNotes(p.notes); setShowChecks(p.checks); setAsk(p.ask);
+    };
+    useEffect(() => { if (pickerBefore.current) restorePanels(); setPicker(false); }, [lesson.ulid]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (!ask && pickerBefore.current) restorePanels(); if (!ask) setPicker(false); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
+    // A avaliação final na lista: as regras (perguntas, nota mínima, tentativas) e, feita, a nota
+    const finalQuiz = finalEvaluation.quiz;
+    const finalPick = finalMode === 'avatar' ? { kind: 'avatar', done: !!alexEvaluation?.done, minutes: finalTarget.minutes, pass: finalEvaluation.pass ?? 70 }
+        : finalMode === 'questions' && finalQuiz ? {
+            kind: 'questions', done: !!finalEvaluation.done, questions: finalQuiz.questions.length, pass: finalQuiz.passing, max: finalQuiz.max,
+            used: finalQuiz.attempts.length, score: Math.round(Math.max(0, ...finalQuiz.attempts.map((x) => x.score ?? 0))),
+        }
         : null;
-    const openIntro = (target) => { if (running) return; setEvalTarget(target); setEvaluation('intro'); setSheet(null); };
+    const hasPicker = avatarTests.length > 0 || !!finalPick;
+    const togglePicker = () => {
+        if (running) return;
+        if (picker) { setPicker(false); restorePanels(); return; }
+        // Só a lista no ecrã: as outras caixas fecham (o vídeo fica em pausa); vindo da avaliação final, guarda os painéis de antes dela
+        pickerBefore.current = finalOpen && finalBefore.current ? finalBefore.current : { video: showVideo, material: showMaterial, notes: showNotes, checks: showChecks, ask };
+        finalBefore.current = null;
+        setFinalOpen(false);
+        pauseVideo();
+        setShowVideo(false); setShowMaterial(false); setShowNotes(false); setShowChecks(false);
+        setEvaluation(null); setSheet(null); setMenu(null); setPicker(true); setAsk(true);
+    };
+    const pick = (target) => {
+        if (target.place === 'perguntas') {
+            // A avaliação final guarda os painéis de antes da lista, para voltarem no fim
+            const snap = pickerBefore.current;
+            pickerBefore.current = null;
+            setPicker(false);
+            openFinal(snap);
+            return;
+        }
+        if (picker) restorePanels(); // da lista do botão: os painéis voltam a como estavam
+        openIntro(target.place === 'avaliacao' ? finalTarget : target);
+    };
     const evaluationMin = evalTarget?.minutes ?? alexEvaluation?.minutes ?? EVALUATION_MIN;
     const videoOn = hasPlayer && showVideo;
     const avatarOn = ask || running;
@@ -365,14 +407,14 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         };
         const close = () => {
             if (slot === 'video') toggleVideo();
-            if (slot === 'material') toggleMaterial();
+            if (slot === 'material') { if (finalOpen) closeFinal(); else toggleMaterial(); }
             if (slot === 'notes') toggleNotes();
             if (slot === 'ask') { if (isLast('ask')) keepOne(); else setAsk(false); }
         };
         return (
             <>
                 <div className={`al-tb ${dark ? 'dark' : ''} ${menu === slot ? 'pin' : ''}`}>
-                    <button type="button" className="al-tb-b" data-menu aria-label={t('Escolher o que mostrar neste painel ou trocar de lugar')} aria-expanded={menu === slot} onClick={() => setMenu(menu === slot ? null : slot)}>{icon}<IconDown /></button>
+                    {!finalOpen && <button type="button" className="al-tb-b" data-menu aria-label={t('Escolher o que mostrar neste painel ou trocar de lugar')} aria-expanded={menu === slot} onClick={() => setMenu(menu === slot ? null : slot)}>{icon}<IconDown /></button>}
                     <span className="sp" />
                     {!(slot === 'ask' && running) && <button type="button" className="al-tb-b" aria-label={t('Fechar painel')} onClick={close}><IconX /></button>}
                 </div>
@@ -394,14 +436,23 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const practical = lesson.kind === 'exercicio' && !hasQuiz; // exercício prático: "Marcar como feito"
     const [markedDone, setMarkedDone] = useState(false);
     const markDone = () => window.axios.post(`/plataforma/aulas/${lesson.ulid}/feito`).then(() => { setMarkedDone(true); refresh(); });
-    // Avaliação final com perguntas: abre na caixa do Material
+    // Avaliação final com perguntas (2026-12-03): ocupa o ecrã (só a caixa do Material) e as caixas de apoio
+    // (vídeo, notas, avatar) ficam fechadas até sair; ao sair, os painéis voltam a como estavam
     const [finalOpen, setFinalOpen] = useState(false);
-    useEffect(() => { setFinalOpen(false); }, [lesson.ulid]);
-    const openFinal = () => {
+    const finalBefore = useRef(null);
+    const closeFinal = () => {
+        setFinalOpen(false);
+        const p = finalBefore.current;
+        finalBefore.current = null;
+        if (p) { setShowVideo(p.video); setShowMaterial(p.material); setShowNotes(p.notes); setShowChecks(p.checks); setAsk(p.ask); }
+    };
+    useEffect(() => { if (finalBefore.current) closeFinal(); else setFinalOpen(false); }, [lesson.ulid]); // eslint-disable-line react-hooks/exhaustive-deps
+    const openFinal = (before = null) => {
         if (running) return;
-        setShowChecks(false);
+        if (!finalOpen) finalBefore.current = before && 'video' in before ? before : { video: showVideo, material: showMaterial, notes: showNotes, checks: showChecks, ask };
+        pauseVideo();
+        setShowVideo(false); setShowNotes(false); setShowChecks(false); setAsk(false); setSheet(null); setMenu(null);
         setAttachment(null);
-        if (mobile) setShowNotes(false);
         setShowMaterial(true);
         setFinalOpen(true);
     };
@@ -418,17 +469,18 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const tools = (
         <div className="al-tools" role="group" aria-label={t('O que mostrar')}>
             {/* Só os botões do que esta aula tem (2026-11-26); as notas do aluno estão sempre */}
-            {hasPlayer && <button type="button" className="al-sw" data-tip={t('Vídeo')} aria-label={t('Vídeo')} aria-pressed={videoOn} onClick={toggleVideo}><IconVideo /></button>}
-            {(materialWorth || finalOpen) && <button type="button" className="al-sw" data-tip={t('Material')} aria-label={t('Material')} aria-pressed={showMaterial} onClick={toggleMaterial}><IconDoc /></button>}
-            <button type="button" className="al-sw" data-tip={t('Notas')} aria-label={t('Notas')} aria-pressed={showNotes} onClick={toggleNotes}><IconPen /></button>
-            {avatarHere && <button type="button" className="al-sw" data-tip={askAlex?.name || 'Alex'} aria-label={t('Falar com :name', { name: askAlex?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running} onClick={toggleAsk}><IconUser /></button>}
+            {hasPlayer && <button type="button" className="al-sw" data-tip={t('Vídeo')} aria-label={t('Vídeo')} aria-pressed={videoOn} disabled={finalOpen} onClick={toggleVideo}><IconVideo /></button>}
+            {(materialWorth || finalOpen) && <button type="button" className="al-sw" data-tip={t('Material')} aria-label={t('Material')} aria-pressed={showMaterial} onClick={finalOpen ? closeFinal : toggleMaterial}><IconDoc /></button>}
+            <button type="button" className="al-sw" data-tip={t('Notas')} aria-label={t('Notas')} aria-pressed={showNotes} disabled={finalOpen} onClick={toggleNotes}><IconPen /></button>
+            {avatarHere && <button type="button" className="al-sw" data-tip={askAlex?.name || 'Alex'} aria-label={t('Falar com :name', { name: askAlex?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running || finalOpen} onClick={toggleAsk}><IconUser /></button>}
             <span className="div" />
+            {finalOpen && <span className="al-lock">{t('Avaliação final: as outras caixas ficam fechadas')}</span>}
             {/* Teste da aula (questionário): abre no Material */}
-            {hasQuiz && <button type="button" className="al-ev" onClick={() => { setFinalOpen(false); openQuiz(); }}><IconDoc />{lesson.kind === 'exercicio' ? t('Exercício') : t('Teste')}</button>}
-            {/* Avaliação (2026-11-27): o próximo teste com avatar por fazer e, depois, a avaliação final com avatar.
-                O que tem perguntas (testes, avaliação final) está na lista de módulos. */}
-            {buttonTarget && (
-                <button type="button" className={`al-ev ${evaluation ? 'on' : ''}`} onClick={() => (evaluation === 'intro' ? setEvaluation(null) : openIntro(buttonTarget))}><IconUser />{t('Avaliação')}</button>
+            {hasQuiz && <button type="button" className="al-ev" onClick={() => { if (finalOpen) closeFinal(); openQuiz(); }}><IconDoc />{lesson.kind === 'exercicio' ? t('Exercício') : t('Teste')}</button>}
+            {/* Avaliação (2026-12-03): a lista dos testes com avatar e da avaliação final; escolhido, abre a página amarela
+                (a avaliação final com perguntas abre no Material) */}
+            {hasPicker && (
+                <button type="button" className={`al-ev ${picker || evaluation ? 'on' : ''}`} aria-pressed={picker} disabled={running} onClick={() => (evaluation === 'intro' ? setEvaluation(null) : togglePicker())}><IconUser />{t('Avaliação')}</button>
             )}
         </div>
     );
@@ -448,9 +500,12 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                         <span className="al-orb" aria-hidden="true" />
                         <p>{t('O teste final com o avatar fica disponível em breve.')}</p>
                     </div>
+                ) : picker ? (
+                    <AvatarTestPicker tests={avatarTests} final={finalPick} onPick={pick}
+                        current={avatarTests.some((x) => x.ulid === lesson.ulid) ? lesson.ulid : avatarTest?.ulid} />
                 ) : activity ? (
                     <AlexActivityPanel place={activity} lesson={{ ...lesson, done }} minutes={lesson.minutes}
-                        onBegin={activity === 'teste' ? () => openIntro(thisTest) : null} tests={avatarTests} slug={course.slug}
+                        tests={avatarTests} final={finalPick} onPick={pick}
                         canStart={!!alexProp && canSave} onStart={pauseVideo} alex={alexProp} />
                 ) : askAlex ? (
                     <AlexLessonPanel alex={askAlex} open={avatarOn} onStart={pauseVideo} />
@@ -500,12 +555,9 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                     </button>
                 )}
                 {finalOpen && finalEvaluation.quiz ? (
-                    <div className="al-m-scroll">
-                        <div className="al-card flush">
-                            <button type="button" className="al-pill mb-3" onClick={() => setFinalOpen(false)}><IconLeft />{t('Voltar à aula')}</button>
-                            <QuizRunner key="final" quiz={finalEvaluation.quiz} canSave={canSave} title={t('Avaliação final do curso')}
-                                postUrl={`/plataforma/cursos/${course.slug}/avaliacao-final`} />
-                        </div>
+                    <div className="al-m-scroll al-exam">
+                        <QuizRunner key="final" quiz={finalEvaluation.quiz} canSave={canSave} final title={course.title} onExit={closeFinal}
+                            postUrl={`/plataforma/cursos/${course.slug}/avaliacao-final`} />
                     </div>
                 ) : viewer ? (
                     <>
@@ -552,8 +604,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                     </div>}
                     {/* Avaliação da aula: questionário (abre também no botão Avaliação) */}
                     {hasQuiz && (
-                        <div id="al-quiz" className={`al-card flush ${hasMaterial ? 'mt-4' : ''}`}>
-                            <QuizRunner key={lesson.ulid} lessonUlid={lesson.ulid} quiz={lesson.quiz} canSave={canSave} />
+                        <div id="al-quiz" className={hasMaterial ? 'al-card flush mt-4' : 'al-exam'}>
+                            <QuizRunner key={lesson.ulid} lessonUlid={lesson.ulid} quiz={lesson.quiz} canSave={canSave} title={lesson.title} />
                         </div>
                     )}
                     </div>

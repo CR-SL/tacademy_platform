@@ -166,6 +166,8 @@ class LessonController extends Controller
             'mode' => $quiz || $mode !== 'questions' ? $mode : 'none',
             'quiz' => $payload,
             'done' => (bool) ($payload['passed'] ?? false),
+            // Nota mínima da avaliação final com o avatar (a de perguntas vem no questionário)
+            'pass' => (int) ($course->final_pass ?: 70),
         ];
     }
 

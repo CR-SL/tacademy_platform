@@ -90,25 +90,53 @@ video.ax-alex { object-fit: contain; object-position: center; }
 .ax-brief b { display: block; margin-bottom: 3px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
 .ax-activity .ui-btn { justify-self: start; }
 
-/* Caixa do teste com avatar (B + C, 2026-11-27): progresso nos testes do curso e, em pequeno, como funciona */
-.ax-tests { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; overflow: auto; background: var(--color-carbon); color: var(--color-on-carbon); }
-.ax-tests-in { flex: 0 1 auto; min-height: 0; padding: 52px 22px 12px; display: grid; gap: 12px; align-content: start; max-width: 620px; width: 100%; margin: 0 auto; scrollbar-width: thin; }
-.ax-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--color-accent); }
-.ax-tests-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.ax-tests-top h2 { margin: 0; font: 700 22px/1.2 'Manrope Variable', Manrope, sans-serif; }
-.ax-tests-top span { font-size: 13px; color: rgba(255, 255, 255, .6); }
-.ax-track { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.ax-t { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 12px; background: rgba(255, 255, 255, .05); font-size: 13.5px; color: inherit; text-decoration: none; }
-a.ax-t:hover { background: rgba(255, 255, 255, .09); }
-.ax-t .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 12px; background: rgba(255, 255, 255, .1); }
-.ax-t .tl { min-width: 0; }
-.ax-t small { display: block; font-size: 12px; color: rgba(255, 255, 255, .6); }
-.ax-t.done .n { background: var(--color-success); color: #fff; }
-.ax-t.cur { background: rgba(255, 184, 28, .12); box-shadow: inset 3px 0 0 var(--color-accent); }
-.ax-t.cur .n { background: var(--color-accent); color: var(--color-on-accent); }
-.ax-t .now { padding: 3px 8px; font-size: 11.5px; font-weight: 700; color: var(--color-accent); background: rgba(255, 184, 28, .18); }
-.ax-steps { list-style: decimal; margin: 4px 0 0; padding: 10px 12px 10px 30px; display: grid; gap: 3px; font-size: 12.5px; line-height: 1.45; color: rgba(255, 255, 255, .7); background: rgba(255, 255, 255, .04); }
-.ax-steps li::marker { color: var(--color-accent); font-weight: 800; }
-.ax-tests-foot { flex: none; display: flex; align-items: center; gap: 12px; padding: 6px 22px 22px; max-width: 620px; width: 100%; margin: 0 auto; }
-.ax-tests-foot .ui-btn { flex: 1; justify-content: center; }
-.ax-mini { flex: none; width: 44px; height: 44px; border-radius: 50%; background: url('/images/alex.png') center 20% / cover; box-shadow: 0 0 0 2px var(--color-accent); }
+/* Lista das avaliações (opção C «Percurso», 2026-12-03): testes com avatar numa linha do tempo e a avaliação final num bilhete */
+.ax-tests { container-type: inline-size; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; background: var(--color-raised); color: var(--color-ink); }
+.ax-path-in { flex: none; width: 100%; max-width: 640px; margin: auto; padding: 48px 24px 28px; display: grid; gap: 18px; }
+.ax-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-ink); }
+.ax-path-in header h2 { margin: 2px 0 0; font: 800 26px/1.1 'Manrope Variable', Manrope, sans-serif; letter-spacing: -.02em; }
+.ax-path-in header p { margin: 4px 0 0; font-size: 13.5px; color: var(--color-muted); }
+.ax-path { position: relative; margin: 0; padding: 0 0 0 36px; list-style: none; display: grid; gap: 4px; }
+.ax-step { position: relative; }
+.ax-step:not(:last-child)::before { content: ''; position: absolute; left: -23px; top: 12px; bottom: -16px; width: 2px; background: var(--color-line); }
+.ax-node { position: absolute; left: -36px; top: 10px; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--color-raised); color: var(--color-muted); box-shadow: inset 0 0 0 2px var(--color-line); }
+.ax-step.done .ax-node { background: var(--color-ink); color: var(--color-raised); box-shadow: none; }
+.ax-step.cur .ax-node { background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 0 0 5px rgba(255, 184, 28, .22); }
+.ax-step.fin .ax-node { background: #111; color: var(--color-accent); box-shadow: none; font-size: 14px; }
+.ax-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.3; text-align: left; color: inherit; cursor: pointer; transition: background .15s; }
+.ax-row:hover { background: var(--color-bg); }
+.ax-row:focus-visible, .ax-ticket .ui-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ax-row small, .ax-open small, .ax-ticket small { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.ax-row .st { font-size: 12.5px; font-weight: 600; color: var(--color-muted); white-space: nowrap; }
+.ax-row .st b { color: var(--color-success); }
+.ax-open { display: grid; gap: 12px; padding: 16px; background: var(--color-bg); box-shadow: inset 3px 0 0 var(--color-accent); }
+.ax-open small { color: var(--color-accent-ink); }
+.ax-open h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
+.ax-how { margin: 0; padding: 0; list-style: none; counter-reset: how; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ax-how li { counter-increment: how; padding: 10px; background: var(--color-raised); font-size: 12px; line-height: 1.35; color: var(--color-text); }
+.ax-how li::before { content: counter(how); display: block; margin-bottom: 4px; font-size: 18px; font-weight: 800; line-height: 1; color: var(--color-accent-ink); }
+.ax-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 12px; }
+.ax-act > span { font-size: 12.5px; font-weight: 600; color: var(--color-muted); }
+.ax-ticket { margin-top: 8px; display: grid; grid-template-columns: minmax(0, 1fr) 148px; background: #111; color: #fff; }
+.ax-ticket > div { padding: 18px; }
+.ax-ticket small { color: var(--color-accent); }
+.ax-ticket h3 { margin: 0 0 4px; font-size: 19px; font-weight: 800; letter-spacing: -.015em; }
+.ax-ticket p { margin: 0 0 14px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .72); }
+.ax-ticket .ax-ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .8); }
+.ax-ticket .ax-ghost:hover { background: rgba(255, 255, 255, .1); }
+.ax-score { position: relative; display: grid; align-content: center; justify-items: center; gap: 2px; text-align: center; border-left: 2px dashed rgba(255, 255, 255, .22); }
+.ax-score::before, .ax-score::after { content: ''; position: absolute; left: -9px; width: 16px; height: 16px; border-radius: 50%; background: var(--color-raised); }
+.ax-score::before { top: -8px; }
+.ax-score::after { bottom: -8px; }
+.ax-score strong { font-size: 34px; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--color-accent); }
+.ax-score small { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .65); }
+.ax-tries { display: flex; gap: 4px; margin-top: 8px; }
+.ax-tries i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
+.ax-tries i.used { background: rgba(255, 255, 255, .5); box-shadow: none; }
+@container (max-width: 520px) {
+    .ax-how { grid-template-columns: 1fr; }
+    .ax-ticket { grid-template-columns: 1fr; }
+    .ax-score { padding-top: 14px; border-left: 0; border-top: 2px dashed rgba(255, 255, 255, .22); }
+    .ax-score::before { top: -9px; left: -8px; }
+    .ax-score::after { top: -9px; bottom: auto; left: auto; right: -8px; }
+}
