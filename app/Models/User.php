@@ -79,7 +79,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /**
-     * Comprar (cursos com valor, pacotes do Alex) pede o NIF, para a fatura. Quem ainda não o tem no perfil
+     * Comprar (cursos com valor, pacotes do avatar) pede o NIF, para a fatura. Quem ainda não o tem no perfil
      * indica-o no pedido de compra (campo nif) e fica guardado; sem um NIF válido, a compra não avança.
      */
     public function ensureNif(\Illuminate\Http\Request $request): void

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\ActivityLog;
-use App\Models\AlexConversation;
+use App\Models\AvatarConversation;
 use App\Models\Category;
 use App\Models\Certificate;
 use App\Models\ContactRequest;
@@ -21,7 +21,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Apagar a minha conta (RGPD, auditoria ponto 11) e o prazo das transcrições do Alex. */
+/** Apagar a minha conta (RGPD, auditoria ponto 11) e o prazo das transcrições do avatar. */
 class AccountErasureTest extends TestCase
 {
     use RefreshDatabase;
@@ -56,7 +56,7 @@ class AccountErasureTest extends TestCase
         LessonProgress::create(['user_id' => $u->id, 'lesson_id' => $this->lesson->id, 'status' => 'completed']);
         LessonNote::create(['user_id' => $u->id, 'lesson_id' => $this->lesson->id, 'position_seconds' => 1, 'body' => 'nota']);
         CourseMessage::create(['course_id' => $this->course->id, 'student_id' => $u->id, 'sender_id' => $u->id, 'body' => 'olá']);
-        AlexConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['role' => 'user', 'content' => 'x']]]);
+        AvatarConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['role' => 'user', 'content' => 'x']]]);
         Certificate::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'certificate_number' => 'TA-1', 'status' => 'valid', 'issued_at' => now()]);
         $purchase = ContactRequest::create(['kind' => 'compra', 'type' => 'particular', 'name' => 'Rui Silva', 'email' => 'rui@oficina.pt',
             'message' => 'Quero o curso', 'user_id' => $u->id, 'course_id' => $this->course->id, 'amount' => 10, 'status' => 'pago']);
@@ -74,7 +74,7 @@ class AccountErasureTest extends TestCase
         $this->assertSame('Conta apagada', $u->name);
         $this->assertStringEndsWith('@conta-apagada.invalid', $u->email);
         $this->assertNull($u->phone);
-        foreach ([Enrollment::class, LessonProgress::class, LessonNote::class, AlexConversation::class, Certificate::class] as $model) {
+        foreach ([Enrollment::class, LessonProgress::class, LessonNote::class, AvatarConversation::class, Certificate::class] as $model) {
             $this->assertSame(0, $model::where('user_id', $u->id)->count(), $model);
         }
         $this->assertSame(0, CourseMessage::where('student_id', $u->id)->count());
@@ -121,9 +121,9 @@ class AccountErasureTest extends TestCase
     public function test_alex_transcripts_are_removed_after_90_days(): void
     {
         $u = $this->user();
-        $old = AlexConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['content' => 'antigo']]]);
+        $old = AvatarConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['content' => 'antigo']]]);
         $old->forceFill(['created_at' => now()->subDays(91)])->save();
-        $new = AlexConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['content' => 'novo']]]);
+        $new = AvatarConversation::create(['user_id' => $u->id, 'course_id' => $this->course->id, 'place' => 'aula', 'status' => 'ended', 'transcript' => [['content' => 'novo']]]);
 
         $this->assertSame(1, Activity::pruneTranscripts());
         $this->assertNull($old->fresh()->transcript);

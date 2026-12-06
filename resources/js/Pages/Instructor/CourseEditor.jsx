@@ -42,7 +42,7 @@ function withQuestionIds(q, saved) {
 }
 
 // Editor de cursos dos formadores: assistente em 5 passos que se guarda sozinho.
-export default function CourseEditor({ course, categories, library, shortMax, canAlex, canManageAlex }) {
+export default function CourseEditor({ course, categories, library, shortMax, canAvatar, canManageAvatar }) {
     const [c, setC] = useState(() => course ?? blankCourse());
     const [step, setStep] = useState(0);
     // Curso novo: primeiro escolhe-se um modelo (2026-11-26); o modelo usado aparece no Programa até à 1.ª gravação
@@ -355,7 +355,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     const statusLabel = activeUploads.count > 0 && save !== 'error' ? t('A carregar ficheiro… não feches a página.') : saveLabel;
 
     const startFromModel = (modelId, modules, lessons) => {
-        const next = courseFromModel(modelId, modules, lessons, { canAlex: canAlex || canManageAlex });
+        const next = courseFromModel(modelId, modules, lessons, { canAvatar: canAvatar || canManageAvatar });
         setC(next);
         setOpenKey(next.modules[0]?.lessons[0]?.key ?? null);
         setModelName(modelId ? { id: modelId, modules, lessons } : null);
@@ -465,9 +465,9 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                         <p role="alert" className="mb-3 bg-live/10 px-4 py-2.5 text-sm text-live-ink">{saveError}</p>
                     )}
                     {step === 0 && <StepInfo c={c} update={update} categories={categories} library={library} shortMax={shortMax} upload={upload} />}
-                    {step === 1 && <StepProgram c={c} update={update} upload={upload} openKey={openKey} setOpenKey={setOpenKey} canAlex={canManageAlex || (canAlex && !c.alex_blocked)} />}
-                    {step === 2 && <StepAvatar c={c} update={update} canAlex={canAlex} canManageAlex={canManageAlex} />}
-                    {step === 3 && <StepFinal c={c} update={update} canAlex={canManageAlex || (canAlex && !c.alex_blocked)} />}
+                    {step === 1 && <StepProgram c={c} update={update} upload={upload} openKey={openKey} setOpenKey={setOpenKey} canAvatar={canManageAvatar || (canAvatar && !c.avatar_blocked)} />}
+                    {step === 2 && <StepAvatar c={c} update={update} canAvatar={canAvatar} canManageAvatar={canManageAvatar} />}
+                    {step === 3 && <StepFinal c={c} update={update} canAvatar={canManageAvatar || (canAvatar && !c.avatar_blocked)} />}
                     {step === 4 && <StepPrice c={c} update={update} />}
                     {step === LAST && (
                         <StepReview

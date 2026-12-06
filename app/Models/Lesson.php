@@ -60,7 +60,7 @@ class Lesson extends Model
 
     /**
      * Partes ligadas nesta aula. Aulas sem partes gravadas (criadas por seeders) usam o tipo antigo.
-     * O avatar de ajuda é do curso (alex_enabled), não uma parte da aula.
+     * O avatar de ajuda é do curso (avatar_enabled), não uma parte da aula.
      */
     public function partList(): array
     {

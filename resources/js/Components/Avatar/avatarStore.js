@@ -1,25 +1,25 @@
-// A conversa com o Alex, partilhada por toda a plataforma (fora das páginas, para não cair ao navegar).
-// O servidor cria a sala privada no Tavus (POST /plataforma/alex/conversas) e a página entra nela com o Daily,
+// A conversa com o avatar, partilhada por toda a plataforma (fora das páginas, para não cair ao navegar).
+// O servidor cria a sala privada no Tavus (POST /plataforma/avatar/conversas) e a página entra nela com o Daily,
 // a biblioteca de vídeo que o Tavus usa. O Daily só se carrega quando o aluno começa uma conversa.
 import { useSyncExternalStore } from 'react';
 import { t } from '@/i18n';
 
-const idle = { status: 'idle', error: null, conv: null, place: null, name: null, alexVideo: null, alexAudio: null, selfVideo: null, mic: true, cam: false, left: null, docked: 0 };
+const idle = { status: 'idle', error: null, conv: null, place: null, name: null, photo: null, avatarVideo: null, avatarAudio: null, selfVideo: null, mic: true, cam: false, left: null, docked: 0 };
 let state = { ...idle };
 const listeners = new Set();
 let call = null;
-let alexWasHere = false;
+let avatarWasHere = false;
 
 function set(patch) {
     state = { ...state, ...patch };
     listeners.forEach((l) => l());
 }
 
-export function useAlexCall() {
+export function useAvatarCall() {
     return useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => state);
 }
 
-// Estados: idle → starting (a pedir a sala) → waiting (na sala, à espera do Alex) → live → ended | error
+// Estados: idle → starting (a pedir a sala) → waiting (na sala, à espera do avatar) → live → ended | error
 export const isActive = (s) => ['starting', 'waiting', 'live'].includes(s.status);
 
 /** A aula põe a conversa dentro do painel do avatar; enquanto estiver lá, a janela flutuante não aparece. */
@@ -33,15 +33,15 @@ const xsrf = () => decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)
 // (sem isto, a conversa entrava na sala segundos depois de o aluno a ter terminado, com o microfone aberto)
 let attempt = 0;
 
-export async function startAlex({ place, lesson = null, name = null }) {
+export async function startAvatar({ place, lesson = null, name = null, photo = null }) {
     if (isActive(state)) return;
     const mine = ++attempt;
     const cancelled = () => mine !== attempt;
-    set({ ...idle, docked: state.docked, status: 'starting', place, name });
+    set({ ...idle, docked: state.docked, status: 'starting', place, name, photo });
 
     let conv;
     try {
-        const { data } = await window.axios.post('/plataforma/alex/conversas', { place, lesson });
+        const { data } = await window.axios.post('/plataforma/avatar/conversas', { place, lesson });
         conv = data;
     } catch (e) {
         if (cancelled()) return;
@@ -51,14 +51,14 @@ export async function startAlex({ place, lesson = null, name = null }) {
     }
     // Terminou enquanto a sala era criada: fecha-a já no servidor e não entra
     if (cancelled()) { tellServer(conv.id); return; }
-    set({ conv, left: conv.left });
+    set({ conv, left: conv.left, photo: conv.photo ?? null }); // a foto do avatar que vai falar (null = a inicial)
 
     try {
         const { default: Daily } = await import('@daily-co/daily-js');
-        if (cancelled()) return; // endAlex já avisou o servidor (a conversa estava guardada)
+        if (cancelled()) return; // endAvatar já avisou o servidor (a conversa estava guardada)
         call?.destroy?.();
         call = Daily.createCallObject({ subscribeToTracksAutomatically: true });
-        alexWasHere = false;
+        avatarWasHere = false;
         const sync = () => syncTracks();
         call.on('participant-joined', sync).on('participant-updated', sync).on('participant-left', onParticipantLeft)
             .on('track-started', sync).on('track-stopped', sync)
@@ -68,7 +68,7 @@ export async function startAlex({ place, lesson = null, name = null }) {
             .on('error', () => fail(t('A ligação ao avatar caiu. Tenta outra vez.')));
         const joining = call;
         await joining.join({ url: conv.url, token: conv.token || undefined, startVideoOff: true, startAudioOff: false });
-        // Terminou enquanto entrava na sala: sai já (o finish do endAlex pode ter corrido antes de haver chamada)
+        // Terminou enquanto entrava na sala: sai já (o finish do endAvatar pode ter corrido antes de haver chamada)
         if (cancelled() && joining === call) teardown();
     } catch {
         if (cancelled()) return;
@@ -79,23 +79,23 @@ export async function startAlex({ place, lesson = null, name = null }) {
 function syncTracks() {
     if (!call) return;
     const ps = call.participants();
-    const alex = Object.values(ps).find((p) => !p.local);
+    const avatar = Object.values(ps).find((p) => !p.local);
     const track = (p, kind) => (p?.tracks?.[kind]?.state === 'playable' ? p.tracks[kind].persistentTrack : null);
-    const alexVideo = track(alex, 'video');
-    if (alex) alexWasHere = true;
+    const avatarVideo = track(avatar, 'video');
+    if (avatar) avatarWasHere = true;
     set({
-        alexVideo,
-        alexAudio: track(alex, 'audio'),
+        avatarVideo,
+        avatarAudio: track(avatar, 'audio'),
         selfVideo: track(ps.local, 'video'),
         mic: call.localAudio(),
         cam: call.localVideo(),
-        status: alexVideo || (alex && state.status === 'live') ? 'live' : state.status,
+        status: avatarVideo || (avatar && state.status === 'live') ? 'live' : state.status,
     });
 }
 
-// O Alex sai quando o Tavus fecha a sala (tempo máximo); a conversa acaba também aqui
+// O avatar sai quando o Tavus fecha a sala (tempo máximo); a conversa acaba também aqui
 function onParticipantLeft(e) {
-    if (e?.participant && !e.participant.local && alexWasHere) endAlex();
+    if (e?.participant && !e.participant.local && avatarWasHere) endAvatar();
     else syncTracks();
 }
 
@@ -103,13 +103,13 @@ function fail(message) {
     const conv = state.conv;
     teardown();
     if (conv) tellServer(conv.id);
-    set({ status: 'error', error: message, alexVideo: null, alexAudio: null, selfVideo: null });
+    set({ status: 'error', error: message, avatarVideo: null, avatarAudio: null, selfVideo: null });
 }
 
 function finish() {
     if (state.status === 'ended' || state.status === 'error') return;
     teardown();
-    set({ status: 'ended', alexVideo: null, alexAudio: null, selfVideo: null });
+    set({ status: 'ended', avatarVideo: null, avatarAudio: null, selfVideo: null });
 }
 
 function teardown() {
@@ -122,7 +122,7 @@ function teardown() {
 
 // Avisa o servidor (que fecha a sala no Tavus). keepalive: também funciona ao fechar o separador.
 function tellServer(id, keepalive = false) {
-    return fetch(`/plataforma/alex/conversas/${id}/terminar`, {
+    return fetch(`/plataforma/avatar/conversas/${id}/terminar`, {
         method: 'POST',
         keepalive,
         credentials: 'same-origin',
@@ -130,7 +130,7 @@ function tellServer(id, keepalive = false) {
     }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 }
 
-export async function endAlex() {
+export async function endAvatar() {
     const conv = state.conv;
     if (!conv && !isActive(state)) return;
     attempt++; // cancela um arranque que ainda esteja a meio
@@ -142,7 +142,7 @@ export async function endAlex() {
 }
 
 /** Fecha a janela depois de uma conversa terminada ou de um erro. */
-export function dismissAlex() {
+export function dismissAvatar() {
     if (isActive(state)) return;
     set({ ...idle, docked: state.docked, left: state.left });
 }

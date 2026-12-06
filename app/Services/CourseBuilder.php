@@ -83,11 +83,11 @@ class CourseBuilder
             'access_months' => $course->access_months,
             'deadline_days' => $course->deadline_days,
             'requires_attendance' => (bool) $course->requires_attendance,
-            'alex_enabled' => (bool) $course->alex_enabled,
-            'alex_pal_id' => $course->alex_pal_id ?? '',
-            'alex_face_id' => $course->alex_face_id ?? '',
-            'alex_name' => $course->alex_name ?? '',
-            'alex_blocked' => (bool) $course->alex_blocked,
+            'avatar_enabled' => (bool) $course->avatar_enabled,
+            'avatar_pal_id' => $course->avatar_pal_id ?? '',
+            'avatar_face_id' => $course->avatar_face_id ?? '',
+            'avatar_name' => $course->avatar_name ?? '',
+            'avatar_blocked' => (bool) $course->avatar_blocked,
             'certificate_enabled' => $course->certificate_enabled,
             'certificate_min_progress' => $course->certificate_min_progress,
             'certificate_min_score' => $course->certificate_min_score,
@@ -186,20 +186,20 @@ class CourseBuilder
                 'certificate_min_progress' => $data['certificate_min_progress'] ?? 100,
                 'certificate_min_score' => $data['certificate_min_score'] ?? 70,
             ]);
-            // Avatar (Alex): o controlador só deixa passar estes campos a quem os pode mudar
-            if (array_key_exists('alex_enabled', $data)) {
+            // Avatar: o controlador só deixa passar estes campos a quem os pode mudar
+            if (array_key_exists('avatar_enabled', $data)) {
                 $course->fill([
-                    'alex_enabled' => (bool) $data['alex_enabled'],
-                    'alex_name' => trim((string) ($data['alex_name'] ?? '')) ?: null,
-                    'alex_pal_id' => ($data['alex_pal_id'] ?? null) ?: null,
-                    'alex_face_id' => ($data['alex_face_id'] ?? null) ?: null,
+                    'avatar_enabled' => (bool) $data['avatar_enabled'],
+                    'avatar_name' => trim((string) ($data['avatar_name'] ?? '')) ?: null,
+                    'avatar_pal_id' => ($data['avatar_pal_id'] ?? null) ?: null,
+                    'avatar_face_id' => ($data['avatar_face_id'] ?? null) ?: null,
                 ]);
             }
-            if (array_key_exists('alex_blocked', $data)) {
-                $course->alex_blocked = (bool) $data['alex_blocked'];
+            if (array_key_exists('avatar_blocked', $data)) {
+                $course->avatar_blocked = (bool) $data['avatar_blocked'];
             }
-            if ($course->alex_blocked) {
-                $course->alex_enabled = false; // bloqueado pela equipa: fica desligado
+            if ($course->avatar_blocked) {
+                $course->avatar_enabled = false; // bloqueado pela equipa: fica desligado
             }
 
             // O endereço só muda enquanto o curso não está publicado (links partilhados não partem)
@@ -269,7 +269,7 @@ class CourseBuilder
                         'order_index' => $li,
                     ]);
                     // PAL do avatar desta atividade: só quem pode mudar o avatar do curso
-                    if (array_key_exists('alex_enabled', $data)) {
+                    if (array_key_exists('avatar_enabled', $data)) {
                         $lesson->evaluation_pal_id = $withAvatar ? (($l['evaluation_pal_id'] ?? null) ?: null) : null;
                     }
                     $lesson->save();
@@ -348,7 +348,7 @@ class CourseBuilder
             $problems[] = [__('Perguntas da avaliação final'), 3];
         }
         // Avatar de ajuda ligado: o nome e a persona que tira as dúvidas (passo 3)
-        if ($course->alex_enabled && (! trim((string) $course->alex_pal_id) || ! trim((string) $course->alex_name))) {
+        if ($course->avatar_enabled && (! trim((string) $course->avatar_pal_id) || ! trim((string) $course->avatar_name))) {
             $problems[] = [__('Nome e PAL ID do avatar de ajuda'), 2];
         }
         if ($course->finalMode() === 'avatar' && ! trim((string) $course->final_pal_id)) {
@@ -539,7 +539,7 @@ class CourseBuilder
             'final_prompt' => $mode === 'avatar' ? (trim($data['final_prompt'] ?? '') ?: null) : null,
             'final_weight' => max(0, min(100, (int) ($data['final_weight'] ?? 50))),
         ]);
-        if (array_key_exists('alex_enabled', $data)) {
+        if (array_key_exists('avatar_enabled', $data)) {
             $course->final_pal_id = $mode === 'avatar' ? (($data['final_pal_id'] ?? null) ?: null) : null;
         }
         $course->save();

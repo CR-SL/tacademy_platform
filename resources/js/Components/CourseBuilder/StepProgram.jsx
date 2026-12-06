@@ -26,7 +26,7 @@ export const blankLesson = blankLessonData;
 // key/id/option_ids: o servidor atualiza pelo id, para não estragar as tentativas dos alunos
 
 // Passo 2 · Programa: módulos e aulas, por ordem.
-export default function StepProgram({ c, update, upload, openKey, setOpenKey, canAlex = true }) {
+export default function StepProgram({ c, update, upload, openKey, setOpenKey, canAvatar = true }) {
     const lessons = c.modules.reduce((a, m) => a + m.lessons.length, 0);
     const move = (arr, i, d) => { const j = i + d; if (j >= 0 && j < arr.length) [arr[i], arr[j]] = [arr[j], arr[i]]; };
     const [confirm, confirmDialog] = useConfirm();
@@ -133,7 +133,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                                 upload={upload}
                                 confirm={confirm}
                                 c={c}
-                                canAlex={canAlex}
+                                canAvatar={canAvatar}
                                 guide={mi === 0 && li === 0}
                             />
                         ))}
@@ -172,7 +172,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
     );
 }
 
-function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upload, confirm, c, canAlex, guide }) {
+function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upload, confirm, c, canAvatar, guide }) {
     const parts = l.parts ?? [];
     const kind = KINDS[l.kind] ? l.kind : 'aula';
     const icon = KINDS[kind];
@@ -206,7 +206,7 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
                     <IconButton label={t('Apagar aula')} danger onClick={onDelete}>✕</IconButton>
                 </span>
             </div>
-            {open && <LessonEditor l={l} set={set} upload={upload} confirm={confirm} c={c} canAlex={canAlex} />}
+            {open && <LessonEditor l={l} set={set} upload={upload} confirm={confirm} c={c} canAvatar={canAvatar} />}
         </div>
     );
 }
@@ -243,7 +243,7 @@ const filled = {
     notas: (l) => !!l.body.trim(),
 };
 
-function LessonEditor({ l, set, upload, confirm, c, canAlex }) {
+function LessonEditor({ l, set, upload, confirm, c, canAvatar }) {
     const id = `l-${l.key}`;
     const parts = l.parts ?? [];
 
@@ -275,9 +275,9 @@ function LessonEditor({ l, set, upload, confirm, c, canAlex }) {
                 </Field>
             </div>
 
-            {l.kind === 'teste' && <TestEditor l={l} set={set} canAlex={canAlex} id={id} />}
+            {l.kind === 'teste' && <TestEditor l={l} set={set} canAvatar={canAvatar} id={id} />}
             {l.kind === 'exercicio' && <ExerciseEditor l={l} set={set} id={id} attachments={<Attachments l={l} set={set} upload={upload} />} />}
-            {l.kind === 'roleplay' && <RoleplayEditor l={l} set={set} canAlex={canAlex} id={id} />}
+            {l.kind === 'roleplay' && <RoleplayEditor l={l} set={set} canAvatar={canAvatar} id={id} />}
             {(l.kind ?? 'aula') === 'aula' && <>
             <span className="mb-1.5 block font-display text-[13px] font-semibold uppercase tracking-[0.04em]">
                 {t('O que tem esta aula?')}

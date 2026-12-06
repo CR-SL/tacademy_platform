@@ -438,9 +438,9 @@ class CourseBuilderController extends Controller
                     '/images/cursos/geometria-suspensao.jpg', '/images/cursos/pintura.jpg', '/images/cursos/travagem-abs.jpg'],
             ))),
             'shortMax' => CourseBuilder::SHORT_MAX,
-            // Avatar (Alex): o formador liga-o nos seus cursos; o admin e o gestor de cursos também o bloqueiam
-            'canAlex' => (bool) (request()->user()?->canDo('cursos.alex') || request()->user()?->canDo('cursos.alex.gerir')),
-            'canManageAlex' => (bool) request()->user()?->canDo('cursos.alex.gerir'),
+            // Avatar: o formador liga-o nos seus cursos; o admin e o gestor de cursos também o bloqueiam
+            'canAvatar' => (bool) (request()->user()?->canDo('cursos.avatar') || request()->user()?->canDo('cursos.avatar.gerir')),
+            'canManageAvatar' => (bool) request()->user()?->canDo('cursos.avatar.gerir'),
             'videoMaxMb' => config('tacademy.video_max_mb'),
             'attachmentMaxMb' => config('tacademy.attachment_max_mb'),
         ]);
@@ -471,11 +471,11 @@ class CourseBuilderController extends Controller
                 if ($value && $months && $value > $months * 30) $fail(__('O prazo não pode ser maior do que a validade do acesso.'));
             }],
             'requires_attendance' => ['boolean'],
-            'alex_enabled' => ['boolean'],
-            'alex_name' => ['nullable', 'string', 'max:40'],
-            'alex_pal_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
-            'alex_face_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
-            'alex_blocked' => ['boolean'],
+            'avatar_enabled' => ['boolean'],
+            'avatar_name' => ['nullable', 'string', 'max:40'],
+            'avatar_pal_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'avatar_face_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
+            'avatar_blocked' => ['boolean'],
             'certificate_enabled' => ['boolean'],
             'certificate_min_progress' => ['integer', 'between:0,100'],
             'certificate_min_score' => ['integer', 'between:0,100'],
@@ -543,14 +543,14 @@ class CourseBuilderController extends Controller
             'modules.*.lessons.*.checks.*.explanation' => ['nullable', 'string', 'max:500'],
         ]);
 
-        // Avatar (Alex): quem gere (admin, gestor de cursos) muda tudo, bloqueio incluído; o formador liga-o
+        // Avatar: quem gere (admin, gestor de cursos) muda tudo, bloqueio incluído; o formador liga-o
         // e desliga-o nos seus cursos, a não ser que a equipa o tenha bloqueado nesse curso
         $user = $request->user();
-        if (! $user->canDo('cursos.alex.gerir')) {
+        if (! $user->canDo('cursos.avatar.gerir')) {
             $course = $request->route('course');
-            unset($data['alex_blocked']);
-            if (! $user->canDo('cursos.alex') || ($course instanceof Course && $course->alex_blocked)) {
-                unset($data['alex_enabled'], $data['alex_name'], $data['alex_pal_id'], $data['alex_face_id'], $data['final_pal_id']);
+            unset($data['avatar_blocked']);
+            if (! $user->canDo('cursos.avatar') || ($course instanceof Course && $course->avatar_blocked)) {
+                unset($data['avatar_enabled'], $data['avatar_name'], $data['avatar_pal_id'], $data['avatar_face_id'], $data['final_pal_id']);
             }
         }
 

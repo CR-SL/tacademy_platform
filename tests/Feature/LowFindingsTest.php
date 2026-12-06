@@ -126,7 +126,7 @@ class LowFindingsTest extends TestCase
         $html = $this->get('/login')->getContent();
         $this->assertStringContainsString('password.request', $html);
         $this->assertStringNotContainsString('administracao', $html);
-        $this->assertStringNotContainsString('alex.webhook', $html);
+        $this->assertStringNotContainsString('avatar.webhook', $html);
     }
 
     public function test_a_password_typed_in_the_email_field_is_not_logged(): void

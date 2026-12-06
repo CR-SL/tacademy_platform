@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** Minutos de avatar comprados por um aluno para um curso (um registo por compra confirmada, ver Purchases). */
-class AlexMinute extends Model
+class AvatarMinute extends Model
 {
     protected $fillable = ['user_id', 'course_id', 'minutes', 'contact_request_id'];
 

@@ -45,7 +45,7 @@ export default function DeleteUserForm({ className = '', canErase = true }) {
             <header>
                 <h2 className="font-display text-lg font-bold text-ink">{t('Apagar a conta')}</h2>
                 <p className="mt-1 text-sm text-muted">
-                    {t('Apagamos o teu nome, o email, o progresso, as notas, as mensagens, as conversas com o Alex e os certificados. Só os registos das compras ficam guardados, porque a lei obriga a guardar a faturação. Isto não se pode desfazer.')}
+                    {t('Apagamos o teu nome, o email, o progresso, as notas, as mensagens, as conversas com o avatar e os certificados. Só os registos das compras ficam guardados, porque a lei obriga a guardar a faturação. Isto não se pode desfazer.')}
                 </p>
             </header>
 
@@ -61,7 +61,7 @@ export default function DeleteUserForm({ className = '', canErase = true }) {
                 <form onSubmit={deleteUser} className="p-6">
                     <h2 className="font-display text-xl font-extrabold leading-tight">{t('Apagar a tua conta?')}</h2>
                     <p className="mt-2 text-text">
-                        {t('Apagamos o teu nome, o email, o progresso, as notas, as mensagens, as conversas com o Alex e os certificados. Só os registos das compras ficam guardados, porque a lei obriga a guardar a faturação. Isto não se pode desfazer.')}
+                        {t('Apagamos o teu nome, o email, o progresso, as notas, as mensagens, as conversas com o avatar e os certificados. Só os registos das compras ficam guardados, porque a lei obriga a guardar a faturação. Isto não se pode desfazer.')}
                     </p>
 
                     <p className="mt-3 bg-page p-3 text-sm text-text">

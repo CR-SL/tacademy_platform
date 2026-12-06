@@ -4,8 +4,9 @@ import { IconArrow, IconBack, IconCorner, IconFold, IconGrip, IconPanels, IconX 
 import { Bar as UiBar, Toast } from '@/Components/ui';
 
 import { t } from '@/i18n';
-import { AlexStart, avatarAway } from '@/Components/Alex/AlexCall';
-import { useAlexCall } from '@/Components/Alex/alexStore';
+import { AvatarStart, avatarAway } from '@/Components/Avatar/AvatarCall';
+import { useAvatarCall } from '@/Components/Avatar/avatarStore';
+import { avatarPhoto } from '@/Components/Avatar/avatarPhoto';
 
 export function Bar({ value }) {
     return <UiBar value={value} className="mt-[5px]" />;
@@ -98,7 +99,7 @@ export default function PanelBoard({ board }) {
     const { panels, visible, rows, boardRef, gesture, layout, narrow, flags, message, toast } = board;
     const lifted = gesture.lifted && !narrow ? layout.items[gesture.lifted] : null;
     // Com a conversa na janela flutuante, a caixa do avatar fica oculta (o lugar dela fica livre até a conversa acabar)
-    const away = avatarAway(useAlexCall());
+    const away = avatarAway(useAvatarCall());
 
     return (
         <div className="pn-root">
@@ -164,25 +165,25 @@ export function Crumb({ label, children }) {
 // - no Início, em Os meus cursos, nos Documentos e na Equipa: o botão começa a conversa com o avatar do curso onde o aluno esteve por último;
 // - noutras páginas: diz onde se fala com ele;
 // - sem um curso com o avatar: leva ao catálogo.
-export function AlexPanel() {
-    const { alex } = usePage().props;
+export function AvatarPanel() {
+    const { avatar } = usePage().props;
     return (
-        <div className="pn-alex">
-            <img className="pn-alex-p" src="/images/alex.png" alt="" />
-            <div className="pn-alex-c">
-                {alex?.place ? (
+        <div className="pn-avatar">
+            <img className="pn-avatar-p" src={avatarPhoto(avatar?.photo, avatar?.name)} alt="" />
+            <div className="pn-avatar-c">
+                {avatar?.place ? (
                     <>
-                        <p className="pn-alex-note">{t(':name tira-te dúvidas sobre o curso “:course”.', { name: alex.name, course: alex.course })}</p>
-                        <AlexStart alex={alex} hint={false} />
+                        <p className="pn-avatar-note">{t(':name tira-te dúvidas sobre o curso “:course”.', { name: avatar.name, course: avatar.course })}</p>
+                        <AvatarStart avatar={avatar} hint={false} />
                     </>
-                ) : alex ? (
+                ) : avatar ? (
                     <>
-                        <p className="pn-alex-note">{t('Fala com :name no Início, em Os meus cursos ou nas aulas do teu curso.', { name: alex.name })}</p>
+                        <p className="pn-avatar-note">{t('Fala com :name no Início, em Os meus cursos ou nas aulas do teu curso.', { name: avatar.name })}</p>
                         <Link href="/dashboard" className="ui-btn ui-btn-line">{t('Ir para o Início')}</Link>
                     </>
                 ) : (
                     <>
-                        <p className="pn-alex-note">{t('Os cursos com avatar trazem um avatar que te tira dúvidas sobre a matéria.')}</p>
+                        <p className="pn-avatar-note">{t('Os cursos com avatar trazem um avatar que te tira dúvidas sobre a matéria.')}</p>
                         <Link href="/plataforma/cursos" className="ui-btn ui-btn-line">{t('Ver o catálogo')}</Link>
                     </>
                 )}
@@ -193,9 +194,9 @@ export function AlexPanel() {
 
 // A caixa do avatar tem o mesmo tamanho em todas as páginas (2026-11-28); só muda o lugar.
 // Não fica mais pequena do que o mínimo em que se vê o texto e o botão "Falar com".
-export const ALEX_BOX = { w: 5, h: 12, minW: 5, minH: 6 };
-export const alexDef = (x, y = 0) => ({
-    title: t('Avatar do curso'), x, y, ...ALEX_BOX, float: 'dark', summary: t('Dúvidas sobre o curso'), compact: true, avatar: true, body: <AlexPanel />,
+export const AVATAR_BOX = { w: 5, h: 12, minW: 5, minH: 6 };
+export const avatarDef = (x, y = 0) => ({
+    title: t('Avatar do curso'), x, y, ...AVATAR_BOX, float: 'dark', summary: t('Dúvidas sobre o curso'), compact: true, avatar: true, body: <AvatarPanel />,
 });
 
 export function EmptyPanel({ title, text, href, cta }) {

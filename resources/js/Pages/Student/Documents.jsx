@@ -2,7 +2,7 @@ import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
 import { formatBytes } from '@/Components/CourseBuilder/format';
-import PanelBoard, { alexDef, EmptyPanel, PanelsMenu } from '@/Components/Panels/PanelBoard';
+import PanelBoard, { avatarDef, EmptyPanel, PanelsMenu } from '@/Components/Panels/PanelBoard';
 import usePanelBoard from '@/Components/Panels/usePanelBoard';
 
 import { t } from '@/i18n';
@@ -85,7 +85,7 @@ export default function Documents({ courses, savedLayout }) {
                 ? <Files key={current.id} course={current} query={query} />
                 : <EmptyPanel title={t('Ainda não tens documentos')} text={t('Os documentos dos teus cursos aparecem aqui.')} href="/plataforma/cursos" cta={t('Ver o catálogo')} />,
         },
-        alex: alexDef(19),
+        avatar: avatarDef(19),
     };
     const board = usePanelBoard({ view: 'documentos', panels, saved: savedLayout });
 

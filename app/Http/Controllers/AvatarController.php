@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AlexConversation;
+use App\Models\AvatarConversation;
 use App\Models\ContactRequest;
 use App\Models\Course;
-use App\Services\AlexEvaluationDone;
-use App\Services\AlexLimitReached;
-use App\Services\AlexService;
+use App\Services\AvatarEvaluationDone;
+use App\Services\AvatarLimitReached;
+use App\Services\AvatarService;
 use App\Services\TeamService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -17,28 +17,28 @@ use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Conversas com o Alex (Tavus): começar, terminar, comprar minutos e receber os avisos do Tavus. */
-class AlexController extends Controller
+/** Conversas com o avatar (Tavus): começar, terminar, comprar minutos e receber os avisos do Tavus. */
+class AvatarController extends Controller
 {
-    public function __construct(private AlexService $alex) {}
+    public function __construct(private AvatarService $avatar) {}
 
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'place' => ['required', Rule::in(AlexService::PLACES)],
+            'place' => ['required', Rule::in(AvatarService::PLACES)],
             'lesson' => ['required_if:place,aula,teste,roleplay,avaliacao', 'nullable', 'string', 'max:30'],
         ]);
 
         try {
-            return response()->json($this->alex->start($request->user(), $data['place'], $data['lesson'] ?? null), 201);
+            return response()->json($this->avatar->start($request->user(), $data['place'], $data['lesson'] ?? null), 201);
         } catch (AuthorizationException) {
-            return response()->json(['message' => __('O Alex não está disponível aqui.')], 403);
-        } catch (AlexEvaluationDone) {
-            return response()->json(['message' => __('Já fizeste esta avaliação com o Alex.')], 409);
-        } catch (AlexLimitReached $e) {
+            return response()->json(['message' => __('O avatar não está disponível aqui.')], 403);
+        } catch (AvatarEvaluationDone) {
+            return response()->json(['message' => __('Já fizeste esta avaliação com o avatar.')], 409);
+        } catch (AvatarLimitReached $e) {
             return response()->json(['message' => __('Já usaste os minutos de avatar deste curso. Compra mais minutos para continuar.'), 'left' => 0], 429);
         } catch (RuntimeException) {
-            return response()->json(['message' => __('O Alex não está disponível agora. Tenta daqui a pouco.')], 503);
+            return response()->json(['message' => __('O avatar não está disponível agora. Tenta daqui a pouco.')], 503);
         }
     }
 
@@ -49,12 +49,12 @@ class AlexController extends Controller
      */
     public function buy(Request $request, Course $course, TeamService $teams): RedirectResponse
     {
-        $packs = collect(AlexService::packs())->keyBy('minutes');
+        $packs = collect(AvatarService::packs())->keyBy('minutes');
         $minutes = (int) $request->validate(['minutes' => ['required', 'integer', Rule::in($packs->keys()->all())]])['minutes'];
         $user = $request->user();
-        abort_unless($this->alex->enrolledOrPreview($user, $course), 403); // só para um curso que tem
+        abort_unless($this->avatar->enrolledOrPreview($user, $course), 403); // só para um curso que tem
 
-        if ($this->alex->pendingMinutes($user, $course)) {
+        if ($this->avatar->pendingMinutes($user, $course)) {
             return back()->with('status', __('Já tens uma compra de minutos deste curso à espera do pagamento.'));
         }
         $user->ensureNif($request); // como nos cursos: o NIF, para a fatura
@@ -82,20 +82,20 @@ class AlexController extends Controller
         return back()->with('status', __('Compra registada. Vais receber por email os dados de pagamento; os minutos ficam disponíveis assim que o pagamento for confirmado.'));
     }
 
-    public function end(Request $request, AlexConversation $conversation): JsonResponse
+    public function end(Request $request, AvatarConversation $conversation): JsonResponse
     {
         abort_unless($conversation->user_id === $request->user()->id, 403);
-        $this->alex->end($conversation);
+        $this->avatar->end($conversation);
 
-        return response()->json(['ok' => true, 'left' => $this->alex->minutesLeft($request->user(), $conversation->course_id ? \App\Models\Course::find($conversation->course_id) : null)]);
+        return response()->json(['ok' => true, 'left' => $this->avatar->minutesLeft($request->user(), $conversation->course_id ? \App\Models\Course::find($conversation->course_id) : null)]);
     }
 
     /** Avisos do Tavus (fim da sala, transcrição), assinados com o segredo da conversa. */
     public function webhook(Request $request): Response
     {
         $body = $request->getContent();
-        abort_unless($this->alex->validSignature($body, $request->header('X-Tavus-Signature')), 401);
-        $this->alex->handleCallback(json_decode($body, true) ?: []);
+        abort_unless($this->avatar->validSignature($body, $request->header('X-Tavus-Signature')), 401);
+        $this->avatar->handleCallback(json_decode($body, true) ?: []);
 
         return response()->noContent();
     }

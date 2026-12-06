@@ -1,38 +1,39 @@
 import { useEffect } from 'react';
 import { t } from '@/i18n';
-import { AlexBuy, AlexCallView, AlexStart } from './AlexCall';
-import { dismissAlex, dock, endAlex, isActive, startAlex, useAlexCall } from './alexStore';
+import { AvatarBuy, AvatarCallView, AvatarStart } from './AvatarCall';
+import { avatarPhoto } from './avatarPhoto';
+import { dismissAvatar, dock, endAvatar, isActive, startAvatar, useAvatarCall } from './avatarStore';
 
-/** Começa a avaliação final com o Alex (termina antes a conversa que estiver aberta). */
+/** Começa a avaliação final com o avatar (termina antes a conversa que estiver aberta). */
 export async function startEvaluationCall(lesson, place = 'avaliacao') {
-    await endAlex();
-    dismissAlex();
-    startAlex({ place, lesson }); // 'avaliacao' (final do curso) ou 'teste' (teste com avatar de um módulo)
+    await endAvatar();
+    dismissAvatar();
+    startAvatar({ place, lesson }); // 'avaliacao' (final do curso) ou 'teste' (teste com avatar de um módulo)
 }
 
 /** Termina a avaliação final e limpa a conversa. */
 export async function endEvaluationCall() {
-    await endAlex();
-    dismissAlex();
+    await endAvatar();
+    dismissAvatar();
 }
 
 // A avaliação final no painel do avatar: a conversa fica sempre aqui (nunca na janela flutuante)
-export function AlexEvaluationPanel({ onClose }) {
+export function AvatarEvaluationPanel({ onClose }) {
     useEffect(() => {
         dock(true);
         return () => dock(false);
     }, []);
     return (
         <div className="ax-docked">
-            <AlexCallView onClose={onClose} />
+            <AvatarCallView onClose={onClose} />
         </div>
     );
 }
 
-// O Alex dentro do painel do avatar da aula. Com o painel aberto, a conversa fica aqui;
+// O avatar dentro do painel do avatar da aula. Com o painel aberto, a conversa fica aqui;
 // ao fechar o painel ou mudar de página, passa para a janela flutuante e não cai.
-export default function AlexLessonPanel({ alex, open, onStart }) {
-    const s = useAlexCall();
+export default function AvatarLessonPanel({ avatar, open, onStart }) {
+    const s = useAvatarCall();
     const inCall = s.status !== 'idle';
 
     useEffect(() => {
@@ -41,21 +42,21 @@ export default function AlexLessonPanel({ alex, open, onStart }) {
         return () => dock(false);
     }, [open, inCall]);
 
-    // O vídeo da aula fica em pausa enquanto o aluno fala com o Alex
+    // O vídeo da aula fica em pausa enquanto o aluno fala com o avatar
     useEffect(() => { if (isActive(s)) onStart?.(); }, [s.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
     if (inCall) {
         return (
             <div className="ax-docked">
-                <AlexCallView onClose={dismissAlex} />
+                <AvatarCallView onClose={dismissAvatar} />
             </div>
         );
     }
     return (
         <div className="ax-intro">
-            <img src="/images/alex.png" alt={t('Alex, o tutor do curso, numa oficina')} />
+            <img src={avatarPhoto(avatar?.photo, avatar?.name)} alt="" />
             <div>
-                <AlexStart alex={alex} />
+                <AvatarStart avatar={avatar} />
             </div>
         </div>
     );
@@ -67,11 +68,11 @@ export default function AlexLessonPanel({ alex, open, onStart }) {
  * place: 'teste' | 'roleplay'. (Sem avatar por link desde 2026-11-27.)
  */
 // Teste com avatar: a lista dos testes e da avaliação final (a mesma do botão Avaliação); escolhido, abre a página amarela (onPick)
-export function AlexActivityPanel({ place, lesson, minutes, canStart, onStart, alex = null, tests = [], final = null, onPick = null }) {
-    const s = useAlexCall();
+export function AvatarActivityPanel({ place, lesson, minutes, canStart, onStart, avatar = null, tests = [], final = null, onPick = null }) {
+    const s = useAvatarCall();
     // O roleplay gasta os minutos de avatar do curso; acabados, compram-se mais (o teste com avatar não gasta)
-    const left = s.left ?? alex?.left ?? 0;
-    const metered = place === 'roleplay' && !!alex;
+    const left = s.left ?? avatar?.left ?? 0;
+    const metered = place === 'roleplay' && !!avatar;
     const mine = s.place === place && s.status !== 'idle';
 
     useEffect(() => {
@@ -84,14 +85,14 @@ export function AlexActivityPanel({ place, lesson, minutes, canStart, onStart, a
     if (mine) {
         return (
             <div className="ax-docked">
-                <AlexCallView onClose={dismissAlex} />
+                <AvatarCallView onClose={dismissAvatar} />
             </div>
         );
     }
     const start = async () => {
-        await endAlex();
-        dismissAlex();
-        startAlex({ place, lesson: lesson.ulid });
+        await endAvatar();
+        dismissAvatar();
+        startAvatar({ place, lesson: lesson.ulid });
     };
     if (place === 'teste') {
         const list = tests.length ? tests : [{ ulid: lesson.ulid, title: lesson.title, module: null, minutes: lesson.minutes, done: lesson.done }];
@@ -110,14 +111,14 @@ export function AlexActivityPanel({ place, lesson, minutes, canStart, onStart, a
                 {lesson.role && <p className="ax-brief"><b>{t('O avatar faz de')}</b>{lesson.role}</p>}
                 {lesson.body && <p className="ax-brief"><b>{t('A situação')}</b>{lesson.body}</p>}
                 {canStart && metered && left <= 0 ? (
-                    <AlexBuy alex={alex} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para fazer o roleplay.', { n: alex.total ?? 30 })} />
+                    <AvatarBuy avatar={avatar} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para fazer o roleplay.', { n: avatar.total ?? 30 })} />
                 ) : canStart ? (
                     <>
                         <button type="button" className="ui-btn ui-btn-accent" onClick={start} disabled={isActive(s)}>
                             {t('Começar o roleplay')}
                         </button>
                         {metered && (
-                            <p className="ax-hint">{t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: alex.total ?? 30 })}</p>
+                            <p className="ax-hint">{t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: avatar.total ?? 30 })}</p>
                         )}
                     </>
                 ) : (

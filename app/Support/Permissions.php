@@ -15,8 +15,8 @@ class Permissions
         'cursos.criar' => 'Criar e editar os próprios cursos',
         'cursos.publicar' => 'Publicar os próprios cursos no catálogo',
         'cursos.todos' => 'Editar qualquer curso do catálogo',
-        'cursos.alex' => 'Ligar o avatar (Alex) nos próprios cursos',
-        'cursos.alex.gerir' => 'Desligar e bloquear o avatar (Alex) em qualquer curso',
+        'cursos.avatar' => 'Ligar o avatar nos próprios cursos',
+        'cursos.avatar.gerir' => 'Desligar e bloquear o avatar em qualquer curso',
         'equipa' => 'Acompanhar a sua equipa, enviar lembretes e atribuir cursos',
         'pedidos' => 'Tratar pedidos e autorizar compras',
         'equipas' => 'Criar e gerir equipas de empresas',
@@ -27,9 +27,9 @@ class Permissions
 
     public const DEFAULTS = [
         'aluno' => ['aprender'],
-        'formador' => ['cursos.criar', 'cursos.publicar', 'cursos.alex'],
+        'formador' => ['cursos.criar', 'cursos.publicar', 'cursos.avatar'],
         'team_leader' => ['aprender', 'equipa'],
-        'gestor_cursos' => ['pedidos', 'equipas', 'cursos.alex.gerir', 'opinioes'],
+        'gestor_cursos' => ['pedidos', 'equipas', 'cursos.avatar.gerir', 'opinioes'],
     ];
 
     /** Perfis pela ordem em que aparecem, com o nome a mostrar e uma frase. */

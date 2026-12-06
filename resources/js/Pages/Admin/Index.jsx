@@ -28,7 +28,7 @@ const MENU = [
 const courseUrl = (ulid) => `/administracao/cursos/${ulid}`;
 
 export default function Index({ section, sections, days, data }) {
-    const Section = { geral: Overview, vendas: Sales, cliques: Clicks, conclusao: CompletionSection, catalogo: Catalog, 'formador-ia': AlexSection, pessoas: People, permissoes: Permissions, registo: ActivityLog }[section];
+    const Section = { geral: Overview, vendas: Sales, cliques: Clicks, conclusao: CompletionSection, catalogo: Catalog, 'formador-ia': AvatarSection, pessoas: People, permissoes: Permissions, registo: ActivityLog }[section];
 
     return (
         <StudentLayout>
@@ -189,8 +189,8 @@ function Catalog({ data }) {
     );
 }
 
-/* ---------- Formador IA (avatar Alex) ---------- */
-function AlexSection({ data }) {
+/* ---------- Formador IA (avatar) ---------- */
+function AvatarSection({ data }) {
     const [busy, setBusy] = useState(null);
     const [confirm, confirmDialog] = useConfirm();
     const on = data.courses.filter((c) => c.enabled);
@@ -198,7 +198,7 @@ function AlexSection({ data }) {
     const set = async (c, blocked) => {
         if (blocked && !(await confirm({
             title: t('Desligar o avatar em “:title”?', { title: c.title }),
-            body: t('Os alunos deixam de falar com o Alex neste curso e o formador já não o pode voltar a ligar, até o desbloqueares.'),
+            body: t('Os alunos deixam de falar com o avatar neste curso e o formador já não o pode voltar a ligar, até o desbloqueares.'),
             action: t('Desligar e bloquear'),
             danger: true,
         }))) return;
@@ -208,7 +208,7 @@ function AlexSection({ data }) {
 
     return (
         <>
-            <Head2 title={t('Formador IA')} sub={t('Os cursos com o avatar (Alex). O formador liga-o no editor; aqui podes desligá-lo e bloqueá-lo, por exemplo por causa do gasto no Tavus.')} />
+            <Head2 title={t('Formador IA')} sub={t('Os cursos com o avatar. O formador liga-o no editor; aqui podes desligá-lo e bloqueá-lo, por exemplo por causa do gasto no Tavus.')} />
             <Box title={t(':n cursos com o avatar ligado', { n: on.length })} pad={false}>
                 {data.courses.length ? (
                     <div className="overflow-x-auto px-3 py-1">
@@ -218,7 +218,7 @@ function AlexSection({ data }) {
                                 <tr key={c.ulid}>
                                     <td>
                                         <b className="font-semibold">{c.title}</b><br />
-                                        <small className="text-muted">{[c.instructor, c.status === 'published' ? t('Publicado') : t('Rascunho'), c.ownPal ? t('Alex próprio') : t('Alex geral')].filter(Boolean).join(' · ')}</small>
+                                        <small className="text-muted">{[c.instructor, c.status === 'published' ? t('Publicado') : t('Rascunho'), c.ownPal ? t('Avatar próprio') : t('Avatar geral')].filter(Boolean).join(' · ')}</small>
                                     </td>
                                     <td>{c.blocked ? <Chip tone="bad">{t('Bloqueado')}</Chip> : <Chip tone="ok">{t('Ativo')}</Chip>}</td>
                                     <td className="num">{fmtInt(c.talks)}</td>

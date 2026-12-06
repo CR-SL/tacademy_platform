@@ -98,11 +98,11 @@ export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'wei
 }
 
 // A persona do Tavus que faz esta atividade (opção 1, 2026-11-27): o guião (casos, regras, como avalia) e os documentos
-// estão na persona; a plataforma diz só quem é o aluno e "começa". O Alex do curso fica só para tirar dúvidas.
-export function PersonaField({ value, onChange, canAlex, id, what }) {
+// estão na persona; a plataforma diz só quem é o aluno e "começa". O avatar do curso fica só para tirar dúvidas.
+export function PersonaField({ value, onChange, canAvatar, id, what }) {
     return (
         <div className="mb-4">
-            <PalInput id={`${id}-pal`} label={t('PAL ID da persona no Tavus')} value={value ?? ''} disabled={!canAlex} onChange={onChange} />
+            <PalInput id={`${id}-pal`} label={t('PAL ID da persona no Tavus')} value={value ?? ''} disabled={!canAvatar} onChange={onChange} />
             <p className="mt-1.5 text-[12.5px] text-muted">{t('O guião :what (o que faz, os casos, como avalia) e os documentos ficam na persona, no Tavus. A plataforma só lhe diz quem é o aluno e que comece.', { what })}</p>
         </div>
     );
@@ -117,7 +117,7 @@ export function ExtraInstruction({ value, onChange, id, placeholder }) {
         </Field>
     );
 }
-export function TestEditor({ l, set, canAlex, id }) {
+export function TestEditor({ l, set, canAvatar, id }) {
     return (
         <div>
             <span className="mb-1.5 block font-display text-[13px] font-semibold uppercase tracking-[0.04em]">{t('Tipo de teste')}</span>
@@ -127,7 +127,7 @@ export function TestEditor({ l, set, canAlex, id }) {
             {l.evaluation === 'avatar' ? (
                 <div className="mt-3">
                     <Hint>{t('O avatar apresenta casos práticos e o aluno responde a falar. A nota (0 a 100%) vem da plataforma dos avatares.')}</Hint>
-                    <PersonaField id={id} canAlex={canAlex} what={t('do teste')} value={l.evaluation_pal_id}
+                    <PersonaField id={id} canAvatar={canAvatar} what={t('do teste')} value={l.evaluation_pal_id}
                         onChange={(v) => set((x) => { x.evaluation_pal_id = v; })} />
                     <ExtraInstruction id={id} value={l.evaluation_prompt} placeholder={t('Ex.: nesta turma, foca-te mais no diagnóstico de fugas.')}
                         onChange={(v) => set((x) => { x.evaluation_prompt = v; })} />
@@ -166,11 +166,11 @@ export function ExerciseEditor({ l, set, id, attachments }) {
     );
 }
 
-export function RoleplayEditor({ l, set, canAlex, id }) {
+export function RoleplayEditor({ l, set, canAvatar, id }) {
     return (
         <div>
             <Hint>{t('O aluno conversa com o avatar numa situação real. Gasta os minutos de avatar do curso.')}</Hint>
-            <PersonaField id={id} canAlex={canAlex} what={t('do roleplay')} value={l.evaluation_pal_id}
+            <PersonaField id={id} canAvatar={canAvatar} what={t('do roleplay')} value={l.evaluation_pal_id}
                 onChange={(v) => set((x) => { x.evaluation_pal_id = v; })} />
             <Field label={t('Papel do avatar (o aluno vê)')} id={`${id}-role`} required className="mb-3">
                 <input id={`${id}-role`} className={inputCls} value={l.roleplay_role ?? ''} maxLength={255}

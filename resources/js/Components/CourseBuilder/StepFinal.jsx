@@ -4,7 +4,7 @@ import { ExtraInstruction, Hint, PersonaField, QuestionsEditor, blankQuestion } 
 import { t } from '@/i18n';
 
 // Passo 4 · Avaliação final do curso (fase 2, 2026-11-27): perguntas, avatar ou nenhuma; e o peso na nota final.
-export default function StepFinal({ c, update, canAlex }) {
+export default function StepFinal({ c, update, canAvatar }) {
     const mode = c.final_mode ?? 'none';
     const setMode = (k) => update((d) => {
         d.final_mode = k;
@@ -28,7 +28,7 @@ export default function StepFinal({ c, update, canAlex }) {
                 {mode === 'avatar' && (
                     <div className="mt-4">
                         <Hint>{t('O avatar faz perguntas sobre todo o curso. A nota (0 a 100%) vem da plataforma dos avatares. Não gasta os minutos do curso.')}</Hint>
-                        <PersonaField id="f-final" canAlex={canAlex} what={t('da avaliação final')} value={c.final_pal_id}
+                        <PersonaField id="f-final" canAvatar={canAvatar} what={t('da avaliação final')} value={c.final_pal_id}
                             onChange={(v) => update((d) => { d.final_pal_id = v; })} />
                         <ExtraInstruction id="f-final" value={c.final_prompt} placeholder={t('Ex.: dá mais peso ao módulo de diagnóstico.')}
                             onChange={(v) => update((d) => { d.final_prompt = v; })} />

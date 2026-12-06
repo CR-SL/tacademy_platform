@@ -2,7 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\AlexConversation;
+use App\Models\AvatarConversation;
 use App\Models\Certificate;
 use App\Models\ContactRequest;
 use App\Models\CourseMessage;
@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 /**
  * "Apagar a minha conta" (RGPD, auditoria ponto 11). Diferente de "desativar" (gestão), que se pode desfazer.
  *
- * Apaga: progresso, testes, notas, mensagens com o formador, conversas com o Alex (e transcrições), inscrições,
+ * Apaga: progresso, testes, notas, mensagens com o formador, conversas com o avatar (e transcrições), inscrições,
  * certificados, avaliações, notificações, sessões e o pedido de nova palavra-passe.
  * Fica, sem dados pessoais:
  *  - a linha da conta, com o nome "Conta apagada" e um email que não existe (o email verdadeiro fica livre para
@@ -43,7 +43,7 @@ class AccountEraser
             QuizAttempt::where('user_id', $id)->delete();
             LessonNote::where('user_id', $id)->delete();
             CourseMessage::where('student_id', $id)->orWhere('sender_id', $id)->delete();
-            AlexConversation::where('user_id', $id)->delete();
+            AvatarConversation::where('user_id', $id)->delete();
             Enrollment::where('user_id', $id)->delete();
             Certificate::where('user_id', $id)->delete();
             CourseView::where('user_id', $id)->update(['user_id' => null]);

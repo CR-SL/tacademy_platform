@@ -99,8 +99,8 @@ class ActivityRecorder
             if ($c->wasChanged('price') && (float) $c->getOriginal('price') !== (float) $c->price) {
                 Activity::log('curso.preco_mudado', $c, ['antes' => (float) $c->getOriginal('price'), 'depois' => (float) $c->price]);
             }
-            if ($c->wasChanged('alex_blocked')) {
-                Activity::log($c->alex_blocked ? 'curso.formador_ia_bloqueado' : 'curso.formador_ia_desbloqueado', $c);
+            if ($c->wasChanged('avatar_blocked')) {
+                Activity::log($c->avatar_blocked ? 'curso.formador_ia_bloqueado' : 'curso.formador_ia_desbloqueado', $c);
             }
         });
         Course::deleted(fn (Course $c) => Activity::log('curso.apagado', $c));

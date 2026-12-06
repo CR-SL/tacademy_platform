@@ -24,7 +24,7 @@ export function readyItems(c, shortMax, previewed) {
     }));
     if (todo.length > 2) items.push({ id: 'more', step: 1, lesson: todo[2].l.key, ok: false, label: t('Mais :n atividades por completar', { n: todo.length - 2 }) });
     // Avatar de ajuda ligado (passo 3): a persona do Tavus que tira as dúvidas
-    if (c.alex_enabled) items.push({ id: 'help', step: 2, label: t('Nome e PAL ID do avatar de ajuda'), ok: !!(c.alex_pal_id ?? '').trim() && !!(c.alex_name ?? '').trim() });
+    if (c.avatar_enabled) items.push({ id: 'help', step: 2, label: t('Nome e PAL ID do avatar de ajuda'), ok: !!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim() });
     // Avaliação final (passo 4): com perguntas, têm de estar prontas
     if (c.final_mode === 'questions') items.push({ id: 'final', step: 3, label: t('Perguntas da avaliação final'), ok: questionsReady(c.final_quiz) });
     if (c.final_mode === 'avatar') items.push({ id: 'final', step: 3, label: t('PAL ID da avaliação final'), ok: !!(c.final_pal_id ?? '').trim() });

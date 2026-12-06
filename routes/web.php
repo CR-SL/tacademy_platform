@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AdminController;
-use App\Http\Controllers\AlexController;
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\Admin\AreaController;
 use App\Http\Controllers\Admin\PeopleController as AdminPeopleController;
 use App\Http\Controllers\CatalogController;
@@ -69,14 +69,14 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function ()
     Route::delete('/paineis/{view}', [PanelLayoutController::class, 'destroy'])->middleware('throttle:120,1')->name('panels.destroy');
     Route::post('/mensagens', [CourseMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
     Route::post('/mensagens/lidas', [CourseMessageController::class, 'read'])->middleware('throttle:120,1')->name('messages.read');
-    // Conversas com o Alex (Tavus): o limite diário está no AlexService; aqui só se trava o abuso de pedidos
-    Route::post('/alex/conversas', [AlexController::class, 'store'])->middleware('throttle:10,1')->name('alex.start');
-    Route::post('/alex/conversas/{conversation}/terminar', [AlexController::class, 'end'])->middleware('throttle:30,1')->name('alex.end');
-    Route::post('/alex/minutos/{course:slug}', [AlexController::class, 'buy'])->middleware('throttle:10,1')->name('alex.buy');
+    // Conversas com o avatar (Tavus): o limite diário está no AvatarService; aqui só se trava o abuso de pedidos
+    Route::post('/avatar/conversas', [AvatarController::class, 'store'])->middleware('throttle:10,1')->name('avatar.start');
+    Route::post('/avatar/conversas/{conversation}/terminar', [AvatarController::class, 'end'])->middleware('throttle:30,1')->name('avatar.end');
+    Route::post('/avatar/minutos/{course:slug}', [AvatarController::class, 'buy'])->middleware('throttle:10,1')->name('avatar.buy');
 });
 
-// Avisos do Tavus sobre as conversas do Alex (assinados; sem sessão nem CSRF)
-Route::post('/webhooks/tavus', [AlexController::class, 'webhook'])->middleware('throttle:120,1')->name('alex.webhook');
+// Avisos do Tavus sobre as conversas do avatar (assinados; sem sessão nem CSRF)
+Route::post('/webhooks/tavus', [AvatarController::class, 'webhook'])->middleware('throttle:120,1')->name('avatar.webhook');
 
 // Avisos do browser sobre o que a política de conteúdo (CSP) bloquearia: ficam no registo (ver SecurityHeaders)
 Route::post('/csp-report', function (\Illuminate\Http\Request $request) {
@@ -188,7 +188,7 @@ Route::middleware(['auth', 'verified'])->prefix('administracao')->name('admin.')
     Route::delete('/pessoas/{user}', [AdminPeopleController::class, 'destroy'])->middleware('can:pessoas')->name('people.destroy');
     Route::post('/pessoas/{id}/reativar', [AdminPeopleController::class, 'restore'])->middleware('can:pessoas')->name('people.restore');
     Route::put('/permissoes', [AdminPeopleController::class, 'permissions'])->middleware('can:pessoas')->name('permissions');
-    Route::put('/formador-ia/{course}', [AdminController::class, 'alex'])->middleware('can:cursos.alex.gerir')->name('alex');
+    Route::put('/formador-ia/{course}', [AdminController::class, 'avatar'])->middleware('can:cursos.avatar.gerir')->name('avatar');
     Route::middleware('can:cursos.todos')->group(function () {
         Route::post('/areas', [AreaController::class, 'store'])->name('areas.store');
         Route::put('/areas/{category}', [AreaController::class, 'update'])->name('areas.update');

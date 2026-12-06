@@ -399,12 +399,12 @@ class CourseBuilderTest extends TestCase
         $formador = $this->user('formador');
         $this->actingAs($formador)->postJson('/formador/cursos', $this->payload());
         $course = Course::firstOrFail();
-        $course->update(['alex_enabled' => true, 'alex_name' => null, 'alex_pal_id' => null]);
+        $course->update(['avatar_enabled' => true, 'avatar_name' => null, 'avatar_pal_id' => null]);
 
         $this->assertContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
-        $course->update(['alex_pal_id' => 'p-ajuda']); // falta o nome
+        $course->update(['avatar_pal_id' => 'p-ajuda']); // falta o nome
         $this->assertContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
-        $course->update(['alex_name' => 'Sofia']);
+        $course->update(['avatar_name' => 'Sofia']);
         $this->assertNotContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
     }
 
@@ -619,43 +619,43 @@ class CourseBuilderTest extends TestCase
     {
         $formador = $this->user('formador');
         $gestor = $this->user('gestor_cursos');
-        $alex = ['alex_enabled' => true, 'alex_pal_id' => 'p-curso', 'alex_face_id' => 'f-curso'];
+        $avatar = ['avatar_enabled' => true, 'avatar_pal_id' => 'p-curso', 'avatar_face_id' => 'f-curso'];
 
         // O formador liga o avatar no seu curso, com o PAL e o rosto do curso
-        $this->actingAs($formador)->postJson('/formador/cursos', $this->payload($alex))->assertCreated();
+        $this->actingAs($formador)->postJson('/formador/cursos', $this->payload($avatar))->assertCreated();
         $course = Course::firstOrFail();
-        $this->assertTrue($course->alex_enabled);
-        $this->assertSame('p-curso', $course->alex_pal_id);
-        $this->assertSame('f-curso', $course->alex_face_id);
+        $this->assertTrue($course->avatar_enabled);
+        $this->assertSame('p-curso', $course->avatar_pal_id);
+        $this->assertSame('f-curso', $course->avatar_face_id);
         $this->actingAs($formador)->get("/formador/cursos/{$course->ulid}/editar")
-            ->assertInertia(fn ($p) => $p->where('canAlex', true)->where('canManageAlex', false));
+            ->assertInertia(fn ($p) => $p->where('canAvatar', true)->where('canManageAvatar', false));
 
         // O formador não se desbloqueia a si próprio
-        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload([...$alex, 'alex_blocked' => true]))->assertOk();
-        $this->assertFalse($course->fresh()->alex_blocked);
+        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload([...$avatar, 'avatar_blocked' => true]))->assertOk();
+        $this->assertFalse($course->fresh()->avatar_blocked);
 
         // O gestor de cursos (sem editar cursos) desliga e bloqueia na Administração › Formador IA
         $this->actingAs($gestor)->get('/administracao/formador-ia')->assertOk()
             ->assertInertia(fn ($p) => $p->where('data.courses.0.ulid', $course->ulid)->where('data.courses.0.enabled', true));
         $this->actingAs($gestor)->put("/administracao/formador-ia/{$course->ulid}", ['blocked' => true])->assertRedirect();
         $course->refresh();
-        $this->assertFalse($course->alex_enabled);
-        $this->assertTrue($course->alex_blocked);
+        $this->assertFalse($course->avatar_enabled);
+        $this->assertTrue($course->avatar_blocked);
 
         // Bloqueado: o formador já não o liga
-        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload($alex))->assertOk();
-        $this->assertFalse($course->fresh()->alex_enabled);
+        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload($avatar))->assertOk();
+        $this->assertFalse($course->fresh()->avatar_enabled);
         $this->actingAs($formador)->put("/administracao/formador-ia/{$course->ulid}", ['blocked' => false])->assertForbidden();
 
         // O admin desbloqueia no editor; o avatar fica desligado até o formador o ligar
-        $this->actingAs($this->user('admin'))->putJson("/formador/cursos/{$course->ulid}", $this->payload(['alex_enabled' => false, 'alex_blocked' => false]))->assertOk();
-        $this->assertFalse($course->fresh()->alex_blocked);
-        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload($alex))->assertOk();
-        $this->assertTrue($course->fresh()->alex_enabled);
+        $this->actingAs($this->user('admin'))->putJson("/formador/cursos/{$course->ulid}", $this->payload(['avatar_enabled' => false, 'avatar_blocked' => false]))->assertOk();
+        $this->assertFalse($course->fresh()->avatar_blocked);
+        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $this->payload($avatar))->assertOk();
+        $this->assertTrue($course->fresh()->avatar_enabled);
 
         // As permissões por omissão: o formador liga, o gestor de cursos desliga e bloqueia
-        $this->assertTrue($formador->canDo('cursos.alex'));
-        $this->assertTrue($gestor->canDo('cursos.alex.gerir'));
-        $this->assertFalse($formador->canDo('cursos.alex.gerir'));
+        $this->assertTrue($formador->canDo('cursos.avatar'));
+        $this->assertTrue($gestor->canDo('cursos.avatar.gerir'));
+        $this->assertFalse($formador->canDo('cursos.avatar.gerir'));
     }
 }

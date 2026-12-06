@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\AlexConversation;
+use App\Models\AvatarConversation;
 use App\Models\Course;
 use App\Models\Role;
 use App\Models\User;
@@ -28,7 +28,7 @@ class AdminController extends Controller
 
     private const NEEDS = [
         'geral' => 'estatisticas', 'vendas' => 'estatisticas', 'cliques' => 'estatisticas', 'conclusao' => 'estatisticas',
-        'catalogo' => 'cursos.todos', 'formador-ia' => 'cursos.alex.gerir', 'pessoas' => 'pessoas',
+        'catalogo' => 'cursos.todos', 'formador-ia' => 'cursos.avatar.gerir', 'pessoas' => 'pessoas',
         'permissoes' => null, // só o admin: quem muda permissões podia dar a si próprio todas as outras
         'registo' => null, // só o admin (decisão do utilizador): não é uma permissão que se dê a outros perfis
     ];
@@ -74,7 +74,7 @@ class AdminController extends Controller
                     'areas' => \App\Models\Category::withCount('courses')->orderBy('name')->get(['id', 'name', 'slug']),
                 ],
                 'conclusao' => ['completion' => $this->stats->completion()->values()],
-                'formador-ia' => $this->alexCourses($request),
+                'formador-ia' => $this->avatarCourses($request),
                 'pessoas' => $this->people($request),
                 'permissoes' => $this->permissions(),
                 'registo' => $this->activity($request),
@@ -106,24 +106,24 @@ class AdminController extends Controller
     }
 
     /** Formador IA: cursos com o avatar ligado ou bloqueado, e as conversas dos últimos 30 dias. */
-    private function alexCourses(Request $request): array
+    private function avatarCourses(Request $request): array
     {
         $since = now()->subDays(30);
-        $talks = AlexConversation::where('created_at', '>=', $since)->whereNotNull('course_id')
+        $talks = AvatarConversation::where('created_at', '>=', $since)->whereNotNull('course_id')
             ->whereIn('status', ['active', 'ended'])->get(['course_id', 'created_at', 'ended_at'])->groupBy('course_id');
 
         return [
             'courses' => Course::with('instructor')
-                ->where(fn ($q) => $q->where('alex_enabled', true)->orWhere('alex_blocked', true))
-                ->orderByDesc('alex_enabled')->orderBy('title')->get()
+                ->where(fn ($q) => $q->where('avatar_enabled', true)->orWhere('avatar_blocked', true))
+                ->orderByDesc('avatar_enabled')->orderBy('title')->get()
                 ->map(fn (Course $c) => [
                     'ulid' => $c->ulid,
                     'title' => $c->title ?: __('Curso sem título'),
                     'instructor' => $c->instructor?->name,
                     'status' => $c->status,
-                    'enabled' => (bool) $c->alex_enabled,
-                    'blocked' => (bool) $c->alex_blocked,
-                    'ownPal' => (bool) $c->alex_pal_id,
+                    'enabled' => (bool) $c->avatar_enabled,
+                    'blocked' => (bool) $c->avatar_blocked,
+                    'ownPal' => (bool) $c->avatar_pal_id,
                     'talks' => $talks->get($c->id)?->count() ?? 0,
                     'minutes' => (int) round(($talks->get($c->id) ?? collect())->sum(
                         fn ($t) => $t->ended_at ? $t->created_at->diffInSeconds($t->ended_at) : 0,
@@ -134,10 +134,10 @@ class AdminController extends Controller
     }
 
     /** Formador IA: desligar e bloquear o avatar num curso, ou desbloquear (fica desligado até o formador o ligar). */
-    public function alex(Request $request, Course $course): RedirectResponse
+    public function avatar(Request $request, Course $course): RedirectResponse
     {
         $blocked = $request->validate(['blocked' => ['required', 'boolean']])['blocked'];
-        $course->forceFill($blocked ? ['alex_enabled' => false, 'alex_blocked' => true] : ['alex_blocked' => false])->save();
+        $course->forceFill($blocked ? ['avatar_enabled' => false, 'avatar_blocked' => true] : ['avatar_blocked' => false])->save();
 
         return back()->with('status', $blocked
             ? __('Avatar desligado em “:title”. O formador já não o pode ligar.', ['title' => $course->title ?: __('Curso sem título')])

@@ -26,8 +26,8 @@ return [
     'private_files' => (bool) env('COURSE_FILES_PRIVATE', env('RAILWAY_ENVIRONMENT') === null),
     'seed_demo_password' => env('SEED_DEMO_PASSWORD'),
 
-    // Dias que se guardam as transcrições das conversas com o Alex (RGPD). Depois, só fica a conversa sem o texto.
-    'alex_transcript_days' => (int) env('ALEX_TRANSCRIPT_DAYS', 90),
+    // Dias que se guardam as transcrições das conversas com o avatar (RGPD). Depois, só fica a conversa sem o texto.
+    'avatar_transcript_days' => (int) env('AVATAR_TRANSCRIPT_DAYS', env('ALEX_TRANSCRIPT_DAYS', 90)),
 
     /*
      | Sites aceites no link das aulas de avatar (abrem dentro da aula, com câmara e microfone). Só estes, para uma
@@ -38,7 +38,7 @@ return [
 
     /*
      | Política de conteúdo (CSP) completa: por defeito só reporta (Content-Security-Policy-Report-Only) o que
-     | bloquearia, para o registo (/csp-report). Depois de uns dias sem avisos, incluindo uma conversa com o Alex,
+     | bloquearia, para o registo (/csp-report). Depois de uns dias sem avisos, incluindo uma conversa com o avatar,
      | pôr CSP_ENFORCE=true. Ver App\Http\Middleware\SecurityHeaders.
      */
     'csp_enforce' => (bool) env('CSP_ENFORCE', false),

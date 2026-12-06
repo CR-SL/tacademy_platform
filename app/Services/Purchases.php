@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use App\Mail\PlatformMail;
-use App\Models\AlexMinute;
+use App\Models\AvatarMinute;
 use App\Models\ContactRequest;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +48,7 @@ class Purchases
             $locked->update(['status' => 'concluido', 'payment_ref' => $paymentRef, 'assigned_to' => $locked->assigned_to ?? $by]);
 
             if ($r->kind === 'minutos') {
-                AlexMinute::create(['user_id' => $student->id, 'course_id' => $r->course_id, 'minutes' => $r->minutes, 'contact_request_id' => $r->id]);
+                AvatarMinute::create(['user_id' => $student->id, 'course_id' => $r->course_id, 'minutes' => $r->minutes, 'contact_request_id' => $r->id]);
             } else {
                 $this->teams->enroll($student, $r->course_id, null);
             }

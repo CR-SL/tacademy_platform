@@ -4,7 +4,7 @@ import StudentLayout, { initials } from '@/Layouts/StudentLayout';
 import { exportTeamCsv } from '@/Components/Teams/TeamReport';
 import { btn, Drawer, FlashToast, inputCls } from '@/Components/Teams/ui';
 import { Field } from '@/Components/ui';
-import PanelBoard, { alexDef, Bar, Crumb, PanelsMenu } from '@/Components/Panels/PanelBoard';
+import PanelBoard, { avatarDef, Bar, Crumb, PanelsMenu } from '@/Components/Panels/PanelBoard';
 import usePanelBoard from '@/Components/Panels/usePanelBoard';
 
 import { t } from '@/i18n';
@@ -102,7 +102,7 @@ export default function Show({ team, report, otherCourses, changeTypes, savedLay
                 ? <Person team={team} report={report} member={selected} course={course} onAction={(mode, ids) => setAction({ mode, members: ids })} />
                 : <p className="pn-empty">{t('A equipa ainda não tem pessoas.')}</p>,
         },
-        alex: alexDef(19),
+        avatar: avatarDef(19),
     };
     const board = usePanelBoard({ view: 'equipas', panels, saved: savedLayout });
 

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import CourseDrawer from '@/Components/Learn/CourseDrawer';
 import StudentLayout from '@/Layouts/StudentLayout';
 import { levelLabels } from '@/Components/CourseBuilder/format';
-import PanelBoard, { alexDef, EmptyPanel, PanelsMenu } from '@/Components/Panels/PanelBoard';
+import PanelBoard, { avatarDef, EmptyPanel, PanelsMenu } from '@/Components/Panels/PanelBoard';
 import usePanelBoard from '@/Components/Panels/usePanelBoard';
 import { tilt, untilt } from '@/Components/ui/tilt';
 
@@ -110,7 +110,7 @@ export default function MyCourses({ courses, detail, savedLayout }) {
         return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
     }, [shown, waiting]);
 
-    // As caixas mudaram de nome a 2026-11-24 (desenho do colega: lista mais estreita, Alex mais largo e com título),
+    // As caixas mudaram de nome a 2026-11-24 (desenho do colega: lista mais estreita, avatar mais largo e com título),
     // para que quem tinha a disposição antiga guardada passe a ver a nova
     const panels = {
         meus: {
@@ -121,7 +121,7 @@ export default function MyCourses({ courses, detail, savedLayout }) {
                 ? <CoursesList courses={courses} filter={filter} onOpen={open} />
                 : <EmptyPanel title={t('Ainda não tens cursos')} text={t('Quando te inscreveres num curso, aparece aqui.')} href="/plataforma/cursos" cta={t('Ver o catálogo')} />,
         },
-        formador: alexDef(19),
+        formador: avatarDef(19),
     };
     const board = usePanelBoard({ view: 'cursos', panels, saved: savedLayout });
 

@@ -12,7 +12,7 @@ import MicCheck from '@/Components/Learn/MicCheck';
 import { ModulesRail, ModuleSheet, ModulesStrip } from '@/Components/Learn/LessonModules';
 import { IconCheck, IconDoc, IconDown, IconDownload, IconHelp, IconLeft, IconPen, IconRight, IconSide, IconSwap, IconUser, IconVideo, IconX } from '@/Components/Learn/LessonIcons';
 import { FlashToast, Toast, useFocusTrap } from '@/Components/ui';
-import AlexLessonPanel, { AlexActivityPanel, AlexEvaluationPanel, AvatarTestPicker, endEvaluationCall, startEvaluationCall } from '@/Components/Alex/AlexLessonPanel';
+import AvatarLessonPanel, { AvatarActivityPanel, AvatarEvaluationPanel, AvatarTestPicker, endEvaluationCall, startEvaluationCall } from '@/Components/Avatar/AvatarLessonPanel';
 import { PlatformNav } from '@/Layouts/StudentLayout';
 import '../../../css/lesson.css';
 
@@ -51,7 +51,7 @@ const fileSize = (b) => (!b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b
 // O aluno mantém os painéis e os tamanhos ao passar de aula (até recarregar a página)
 // place: em que lugar está cada painel (L1/L2 à esquerda, R1/R2 à direita; 1 em cima, 2 em baixo)
 const PLACES = { ask: 'L1', video: 'L2', material: 'R1', notes: 'R2' };
-// video/ask: o vídeo e o Alex ficam abertos ou fechados como o aluno os deixou, também ao mudar de módulo (2026-11-16)
+// video/ask: o vídeo e o avatar ficam abertos ou fechados como o aluno os deixou, também ao mudar de módulo (2026-11-16)
 const memory = { video: true, ask: false, material: true, notes: true, rail: false, splitX: null, splitR: 55, splitL: 55, splitRow: 60, splitM: 38, place: PLACES };
 
 function useMobile() {
@@ -105,12 +105,12 @@ const clampSplit = (v) => Math.max(MIN_PANEL, Math.min(100 - MIN_PANEL, v));
 // A aula conclui-se sozinha: o vídeo aos 90%; documento, texto e avatar ao abrir; o teste ao passar.
 export default function Lesson({ course, mode, program, lesson, progress, prev, next, notes, finalEvaluation = { mode: 'none', quiz: null }, avatarTest = null, avatarTests = [] }) {
     const mobile = useMobile();
-    const { alex: alexProp } = usePage().props; // o Alex neste curso (curso com o Alex), ou null
+    const { avatar: avatarProp } = usePage().props; // o avatar neste curso (curso com o avatar), ou null
     // O que o formador ligou nesta aula (2026-11-25): vídeo, material, notas, avatar; e a avaliação
     const parts = lesson.parts ?? [];
     const evalKind = lesson.evaluation ?? (lesson.type === 'quiz' ? 'quiz' : 'none');
     // O avatar de ajuda (curso com o avatar ligado): tirar dúvidas nesta aula
-    const askAlex = alexProp?.help && parts.includes('avatar') ? alexProp : null;
+    const askAvatar = avatarProp?.help && parts.includes('avatar') ? avatarProp : null;
     // Teste com avatar ou roleplay (fase 2): faz-se na caixa do avatar, que abre logo
     const activity = lesson.activity ?? null;
     const avatarHere = parts.includes('avatar') || !!activity;
@@ -140,7 +140,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
 
     // Painéis
     // Abrem como o aluno os deixou na aula anterior (sem nenhum aberto, o vídeo abre)
-    const [showVideo, setShowVideo] = useState(() => hasPlayer && (memory.video || !(memory.material || memory.notes || (askAlex && memory.ask))));
+    const [showVideo, setShowVideo] = useState(() => hasPlayer && (memory.video || !(memory.material || memory.notes || (askAvatar && memory.ask))));
     const [showMaterial, setShowMaterial] = useState(() => {
         if (!materialWorth) return false;
         if (!hasPlayer) return true;
@@ -148,7 +148,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     });
     const [showNotes, setShowNotes] = useState(() => nothing || (!avatarOnly && (mobile ? hasPlayer : memory.notes)));
     const [showChecks, setShowChecks] = useState(false);
-    const [ask, setAsk] = useState(() => avatarOnly || (!!askAlex && !mobile && memory.ask));
+    const [ask, setAsk] = useState(() => avatarOnly || (!!askAvatar && !mobile && memory.ask));
     const [evaluation, setEvaluation] = useState(null); // null | 'intro' | 'run'
     const beforeEvaluation = useRef(null);
     const introBox = useRef(null);
@@ -178,7 +178,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         Object.assign(memory, { notes: showNotes, rail, splitX, splitR, splitL, splitRow, splitM, place });
         // Numa aula sem vídeo o conteúdo está no Material (abre sempre): o vídeo e o Material ficam como estavam
         if (hasPlayer) Object.assign(memory, { video: showVideo, material: showMaterial });
-        if (askAlex && !avatarOnly) memory.ask = ask; // a aula só de avatar não muda o que as outras abrem
+        if (askAvatar && !avatarOnly) memory.ask = ask; // a aula só de avatar não muda o que as outras abrem
     }, [showMaterial, showNotes, rail, splitX, splitR, splitL, splitRow, splitM, place, showVideo, ask, evaluation]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // No telemóvel só cabe um painel em baixo: material ou notas
@@ -240,7 +240,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         setAsk(true);
         pauseVideo(); // o vídeo fica em pausa enquanto o aluno fala com o avatar
     };
-    // O Alex (cursos com o Alex): abre e fecha o painel do avatar a partir da barra de baixo
+    // O avatar (cursos com o avatar): abre e fecha o painel do avatar a partir da barra de baixo
     const toggleAsk = () => {
         if (picker) { setPicker(false); if (!ask) openAsk(); return; } // da lista das avaliações passa à conversa
         if (!ask) { openAsk(); return; }
@@ -263,11 +263,11 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         setShowVideo(false); setShowMaterial(false); setShowNotes(false); setShowChecks(false); setAsk(false); setRail(false); setSheet(null);
         setEndsAt(Date.now() + evaluationMin * 60 * 1000);
         setEvaluation('run');
-        if (alexProp && evalTarget) startEvaluationCall(evalTarget.ulid, evalTarget.place); // o teste com avatar ou a avaliação final
+        if (avatarProp && evalTarget) startEvaluationCall(evalTarget.ulid, evalTarget.place); // o teste com avatar ou a avaliação final
     };
     const endEvaluation = () => {
         // Depois de terminar, o programa e o próximo teste com avatar atualizam-se (o teste fica feito)
-        if (alexProp) endEvaluationCall().then(() => router.reload({ only: ['program', 'course', 'progress', 'avatarTest', 'flash'] }));
+        if (avatarProp) endEvaluationCall().then(() => router.reload({ only: ['program', 'course', 'progress', 'avatarTest', 'flash'] }));
         const p = beforeEvaluation.current;
         if (p) {
             if (p.place.video !== place.video) { resumeAt.current = player.current?.time() ?? null; player.current?.flush(); }
@@ -294,9 +294,9 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     }, []);
 
     const running = evaluation === 'run';
-    const alexEvaluation = alexProp?.evaluation ?? null; // avaliação final com o avatar
+    const avatarEvaluation = avatarProp?.evaluation ?? null; // avaliação final com o avatar
     const [evalTarget, setEvalTarget] = useState(null); // { place: 'teste' | 'avaliacao', ulid, title, minutes }
-    const finalTarget = { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: alexEvaluation?.minutes ?? EVALUATION_MIN };
+    const finalTarget = { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: avatarEvaluation?.minutes ?? EVALUATION_MIN };
     const openIntro = (target) => { if (running) return; setPicker(false); setEvalTarget(target); setEvaluation('intro'); setSheet(null); };
     // Botão Avaliação (2026-12-03): abre na caixa do avatar a lista dos testes com avatar e a avaliação final
     const [picker, setPicker] = useState(false);
@@ -311,7 +311,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     useEffect(() => { if (!ask && pickerBefore.current) restorePanels(); if (!ask) setPicker(false); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
     // A avaliação final na lista: as regras (perguntas, nota mínima, tentativas) e, feita, a nota
     const finalQuiz = finalEvaluation.quiz;
-    const finalPick = finalMode === 'avatar' ? { kind: 'avatar', done: !!alexEvaluation?.done, minutes: finalTarget.minutes, pass: finalEvaluation.pass ?? 70 }
+    const finalPick = finalMode === 'avatar' ? { kind: 'avatar', done: !!avatarEvaluation?.done, minutes: finalTarget.minutes, pass: finalEvaluation.pass ?? 70 }
         : finalMode === 'questions' && finalQuiz ? {
             kind: 'questions', done: !!finalEvaluation.done, questions: finalQuiz.questions.length, pass: finalQuiz.passing, max: finalQuiz.max,
             used: finalQuiz.attempts.length, score: Math.round(Math.max(0, ...finalQuiz.attempts.map((x) => x.score ?? 0))),
@@ -341,7 +341,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         if (picker) restorePanels(); // da lista do botão: os painéis voltam a como estavam
         openIntro(target.place === 'avaliacao' ? finalTarget : target);
     };
-    const evaluationMin = evalTarget?.minutes ?? alexEvaluation?.minutes ?? EVALUATION_MIN;
+    const evaluationMin = evalTarget?.minutes ?? avatarEvaluation?.minutes ?? EVALUATION_MIN;
     const videoOn = hasPlayer && showVideo;
     const avatarOn = ask || running;
     const materialOn = showMaterial && !showChecks;
@@ -472,7 +472,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
             {hasPlayer && <button type="button" className="al-sw" data-tip={t('Vídeo')} aria-label={t('Vídeo')} aria-pressed={videoOn} disabled={finalOpen} onClick={toggleVideo}><IconVideo /></button>}
             {(materialWorth || finalOpen) && <button type="button" className="al-sw" data-tip={t('Material')} aria-label={t('Material')} aria-pressed={showMaterial} onClick={finalOpen ? closeFinal : toggleMaterial}><IconDoc /></button>}
             <button type="button" className="al-sw" data-tip={t('Notas')} aria-label={t('Notas')} aria-pressed={showNotes} disabled={finalOpen} onClick={toggleNotes}><IconPen /></button>
-            {avatarHere && <button type="button" className="al-sw" data-tip={askAlex?.name || 'Alex'} aria-label={t('Falar com :name', { name: askAlex?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running || finalOpen} onClick={toggleAsk}><IconUser /></button>}
+            {avatarHere && <button type="button" className="al-sw" data-tip={askAvatar?.name || 'Alex'} aria-label={t('Falar com :name', { name: askAvatar?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running || finalOpen} onClick={toggleAsk}><IconUser /></button>}
             <span className="div" />
             {finalOpen && <span className="al-lock">{t('Avaliação final: as outras caixas ficam fechadas')}</span>}
             {/* Teste da aula (questionário): abre no Material */}
@@ -494,8 +494,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
             <section key="ask" className={`al-panel al-a ${avatarOn ? '' : 'off'}`} aria-label={t('Avatar')} style={{ flexGrow: grow }}>
                 {panelBar('ask', <IconUser />, true)}
                 {running && <EvaluationEnd endsAt={endsAt} onEnd={endEvaluation} />}
-                {running && alexProp ? (
-                    <AlexEvaluationPanel onClose={endEvaluation} />
+                {running && avatarProp ? (
+                    <AvatarEvaluationPanel onClose={endEvaluation} />
                 ) : running ? (
                     <div className="al-a-stage">
                         <span className="al-orb" aria-hidden="true" />
@@ -505,11 +505,11 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                     <AvatarTestPicker tests={avatarTests} final={finalPick} onPick={pick}
                         current={avatarTests.some((x) => x.ulid === lesson.ulid) ? lesson.ulid : avatarTest?.ulid} />
                 ) : activity ? (
-                    <AlexActivityPanel place={activity} lesson={{ ...lesson, done }} minutes={lesson.minutes}
+                    <AvatarActivityPanel place={activity} lesson={{ ...lesson, done }} minutes={lesson.minutes}
                         tests={avatarTests} final={finalPick} onPick={pick}
-                        canStart={!!alexProp && canSave} onStart={pauseVideo} alex={alexProp} />
-                ) : askAlex ? (
-                    <AlexLessonPanel alex={askAlex} open={avatarOn} onStart={pauseVideo} />
+                        canStart={!!avatarProp && canSave} onStart={pauseVideo} avatar={avatarProp} />
+                ) : askAvatar ? (
+                    <AvatarLessonPanel avatar={askAvatar} open={avatarOn} onStart={pauseVideo} />
                 ) : avatarHere ? (
                     // A aula tem avatar, mas este aluno ainda não o pode usar: diz porquê em vez de uma caixa vazia
                     <div className="al-a-stage">
@@ -698,10 +698,10 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                                 <p>{evalTarget?.place === 'teste'
                                     ? t('O teste é feito com o avatar: vai apresentar-te casos práticos. Podes usar o microfone para responder ou escrever a tua resposta.')
                                     : t('O teste final é feito com o avatar. Podes usar o microfone para responder às perguntas ou escrever a tua resposta.')}</p>
-                                {!alexProp ? (
+                                {!avatarProp ? (
                                     <p>{t('O avatar ainda não está disponível. Fala com o formador do curso.')}</p>
-                                ) : evalTarget?.place !== 'teste' && alexEvaluation?.done ? (
-                                    <p>{alexEvaluation.module ? t('Já fizeste a avaliação deste módulo com o avatar.') : t('Já fizeste a avaliação final deste curso com o avatar.')}</p>
+                                ) : evalTarget?.place !== 'teste' && avatarEvaluation?.done ? (
+                                    <p>{avatarEvaluation.module ? t('Já fizeste a avaliação deste módulo com o avatar.') : t('Já fizeste a avaliação final deste curso com o avatar.')}</p>
                                 ) : (
                                     <>
                                         <p>{t('Tens :min minutos. O tempo que falta aparece no botão Terminar.', { min: evaluationMin })}</p>

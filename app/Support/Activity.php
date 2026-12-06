@@ -190,13 +190,13 @@ class Activity
     }
 
     /**
-     * Transcrições das conversas com o Alex: apagam-se ao fim de 90 dias (RGPD, auditoria ponto 11).
+     * Transcrições das conversas com o avatar: apagam-se ao fim de 90 dias (RGPD, auditoria ponto 11).
      * A conversa (datas, minutos, resultado da avaliação) fica; só o texto do que se disse sai. Devolve quantas.
      */
     public static function pruneTranscripts(): int
     {
-        return \App\Models\AlexConversation::whereNotNull('transcript')
-            ->where('created_at', '<', now()->subDays((int) config('tacademy.alex_transcript_days', 90)))
+        return \App\Models\AvatarConversation::whereNotNull('transcript')
+            ->where('created_at', '<', now()->subDays((int) config('tacademy.avatar_transcript_days', 90)))
             ->update(['transcript' => null]);
     }
 

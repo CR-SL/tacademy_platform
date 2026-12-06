@@ -6,8 +6,8 @@ use App\Models\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** Uma conversa com o Alex (Tavus). O `tavus_id` é o conversation_id do Tavus. */
-class AlexConversation extends Model
+/** Uma conversa com o avatar (Tavus). O `tavus_id` é o conversation_id do Tavus. */
+class AvatarConversation extends Model
 {
     use HasUlid;
 

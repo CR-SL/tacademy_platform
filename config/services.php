@@ -18,18 +18,18 @@ return [
         'key' => env('POSTMARK_API_KEY'),
     ],
 
-    // O Alex (avatar do Tavus) pela API. A chave fica só no servidor (.env e Railway).
-    // O pal_id e o face_id não são secretos: só identificam o Alex e o rosto dele.
-    // Os cursos com o Alex ligam-se no editor do curso (formador IA), por quem tem a permissão cursos.alex.
+    // O avatar do Tavus pela API. A chave fica só no servidor (.env e Railway).
+    // O pal_id e o face_id não são secretos: só identificam o avatar e o rosto dele.
+    // Os cursos com o avatar ligam-se no editor do curso (formador IA), por quem tem a permissão cursos.avatar.
     'tavus' => [
         'api_key' => env('TAVUS_API_KEY'),
         'base_url' => env('TAVUS_BASE_URL', 'https://tavusapi.com'),
         'pal_id' => env('TAVUS_PAL_ID', 'p18d6e1b675e'),
         'face_id' => env('TAVUS_FACE_ID', 'rdea4449f835'),
-        'minutes' => (int) env('TAVUS_ALEX_MINUTES', 15),
+        'minutes' => (int) env('TAVUS_AVATAR_MINUTES', env('TAVUS_ALEX_MINUTES', 15)),
         // Minutos de avatar incluídos em cada curso, por aluno: dúvidas e roleplays (2026-11-27)
         'course_minutes' => (int) env('TAVUS_COURSE_MINUTES', 30),
-        // Avaliação com o Alex (botão Avaliação da aula): 15 minutos, à parte das conversas do dia
+        // Avaliação com o avatar (botão Avaliação da aula): 15 minutos, à parte das conversas do dia
         'evaluation_minutes' => (int) env('TAVUS_EVALUATION_MINUTES', 15),
         'evaluation_pass' => 70,
         // Pacotes de minutos de avatar à venda (servem só no curso onde se compram): minutos => preço em euros, IVA

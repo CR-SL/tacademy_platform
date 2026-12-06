@@ -282,7 +282,7 @@ class LessonController extends Controller
         // O avatar de ajuda é do curso (fase 2): está em todas as atividades de um curso com o avatar ligado
         $sent = array_values(array_unique(array_merge(
             array_diff($parts, ['avatar']),
-            $lesson->module?->course?->alex_enabled ? ['avatar'] : [],
+            $lesson->module?->course?->avatar_enabled ? ['avatar'] : [],
         )));
         // Teste com avatar ou roleplay: faz-se na caixa do avatar
         $activity = $lesson->usesAvatar() ? ($kind === 'roleplay' ? 'roleplay' : 'teste') : null;

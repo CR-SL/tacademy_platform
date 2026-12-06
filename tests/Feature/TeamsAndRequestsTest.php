@@ -164,9 +164,9 @@ class TeamsAndRequestsTest extends TestCase
 
         // Na Equipa, a caixa do avatar fala com o avatar de dúvidas do curso que o team leader está a fazer
         config(['services.tavus.api_key' => 'test-key']);
-        $this->actingAs($leader)->get('/equipa')->assertInertia(fn ($p) => $p->where('alex', null));
-        $team->update(['alex_enabled' => true, 'alex_name' => 'Sofia', 'alex_pal_id' => 'p-obd']);
-        $this->actingAs($leader)->get('/equipa')->assertInertia(fn ($p) => $p->where('alex.place', 'inicio')->where('alex.name', 'Sofia'));
+        $this->actingAs($leader)->get('/equipa')->assertInertia(fn ($p) => $p->where('avatar', null));
+        $team->update(['avatar_enabled' => true, 'avatar_name' => 'Sofia', 'avatar_pal_id' => 'p-obd']);
+        $this->actingAs($leader)->get('/equipa')->assertInertia(fn ($p) => $p->where('avatar.place', 'inicio')->where('avatar.name', 'Sofia'));
     }
 
     public function test_staff_update_members_and_people_who_leave_lose_team_access(): void
@@ -293,7 +293,7 @@ class TeamsAndRequestsTest extends TestCase
         // O segundo clique (ou um segundo aviso do fornecedor) não dá os minutos outra vez
         $this->actingAs($gestor)->post("/gestao/pedidos/{$r->id}/autorizar", ['payment_ref' => 'MB Way 12/11']);
         $this->assertFalse(app(\App\Services\Purchases::class)->confirm($r->fresh(), 'MB Way 12/11'));
-        $this->assertSame(60, \App\Models\AlexMinute::bought($aluno->id, $course->id));
+        $this->assertSame(60, \App\Models\AvatarMinute::bought($aluno->id, $course->id));
         $this->assertSame('concluido', $r->fresh()->status);
     }
 

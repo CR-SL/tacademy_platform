@@ -2,8 +2,9 @@ import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@/i18n';
-import { dismissAlex, endAlex, isActive, startAlex, toggleCam, toggleMic, useAlexCall } from './alexStore';
-import '../../../css/alex.css';
+import { dismissAvatar, endAvatar, isActive, startAvatar, toggleCam, toggleMic, useAvatarCall } from './avatarStore';
+import '../../../css/avatar.css';
+import { avatarPhoto } from './avatarPhoto';
 
 const S = ({ children }) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
@@ -15,10 +16,10 @@ const IconCamOff = () => <S><path d="M16 16v1a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V8a2 
 
 const PLACE = { inicio: 'Dúvidas sobre o curso', aula: 'Aula' };
 
-// A janela do Alex: o aluno move-a pelo cabeçalho e muda-lhe o tamanho pelo canto de cima à esquerda.
+// A janela do avatar: o aluno move-a pelo cabeçalho e muda-lhe o tamanho pelo canto de cima à esquerda.
 // A posição conta a partir do canto de baixo à direita (r, b). Fica guardada neste browser e nunca sai do ecrã.
 // Duplo clique no cabeçalho repõe o lugar; duplo clique no canto repõe o tamanho.
-const BOX_KEY = 'ta-alex-janela';
+const BOX_KEY = 'ta-avatar-janela';
 const DEFAULT_BOX = { w: 380, h: 580, r: 16, b: 16 };
 const MIN = { w: 300, h: 380 };
 const GAP = 8; // margem mínima até às bordas do ecrã
@@ -148,16 +149,16 @@ function TimeLeft({ endsAt }) {
         const id = setInterval(() => {
             const s = left();
             setSecs(s);
-            if (s <= 0) { clearInterval(id); endAlex(); }
+            if (s <= 0) { clearInterval(id); endAvatar(); }
         }, 1000);
         return () => clearInterval(id);
     }, [endsAt]); // eslint-disable-line react-hooks/exhaustive-deps
     return <span className={`ax-time ${secs <= 120 ? 'low' : ''}`} ><span aria-hidden="true">{clock(secs)}</span><span className="sr-only">{t('Faltam :time', { time: clock(secs) })}</span></span>;
 }
 
-/** A conversa: vídeo do Alex, a tua câmara, microfone, câmara e Terminar. Igual na janela e no painel da aula. */
-export function AlexCallView({ onClose }) {
-    const s = useAlexCall();
+/** A conversa: vídeo do avatar, a tua câmara, microfone, câmara e Terminar. Igual na janela e no painel da aula. */
+export function AvatarCallView({ onClose }) {
+    const s = useAvatarCall();
     const busy = isActive(s);
     const note = {
         starting: t('A preparar a conversa…'),
@@ -169,7 +170,7 @@ export function AlexCallView({ onClose }) {
     return (
         <div className="ax-call">
             <div className="ax-stage">
-                {s.alexVideo ? <Video track={s.alexVideo} className="ax-alex" /> : <img className="ax-alex ax-poster" src="/images/alex.png" alt="" />}
+                {s.avatarVideo ? <Video track={s.avatarVideo} className="ax-avatar" /> : <img className="ax-avatar ax-poster" src={avatarPhoto(s.photo, s.name)} alt="" />}
                 {note && (
                     <div className={`ax-note ${s.status}`} role="status">
                         {busy && <span className="ax-dot" aria-hidden="true" />}
@@ -189,7 +190,7 @@ export function AlexCallView({ onClose }) {
                             aria-label={s.cam ? t('Desligar a câmara') : t('Ligar a câmara')} title={s.cam ? t('Desligar a câmara') : t('Ligar a câmara')}
                             disabled={s.status === 'starting'} onClick={toggleCam}>{s.cam ? <IconCam /> : <IconCamOff />}</button>
                         <span className="ax-sp" />
-                        <button type="button" className="ui-btn ui-btn-danger" onClick={endAlex}>{t('Terminar')}</button>
+                        <button type="button" className="ui-btn ui-btn-danger" onClick={endAvatar}>{t('Terminar')}</button>
                     </>
                 ) : (
                     <>
@@ -208,21 +209,21 @@ export function AlexCallView({ onClose }) {
  * (incluídos e comprados); acabados, a compra de um pacote de minutos para esse curso.
  */
 // hint: a linha dos minutos que faltam por baixo do botão (as caixas do avatar das páginas não a mostram, 2026-11-28)
-export function AlexStart({ alex, block = true, hint = true }) {
-    const s = useAlexCall();
-    const left = s.left ?? alex.left ?? 0;
+export function AvatarStart({ avatar, block = true, hint = true }) {
+    const s = useAvatarCall();
+    const left = s.left ?? avatar.left ?? 0;
     if (isActive(s)) {
         return <button type="button" className={`ui-btn ui-btn-line ${block ? 'ui-btn-block' : ''}`} disabled>{t('Conversa a decorrer')}</button>;
     }
     // Minutos de avatar do curso (2026-11-27; compra de minutos por curso a 2026-12-05)
     if (left <= 0) {
-        return <AlexBuy alex={alex} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para continuar a falar com o avatar.', { n: alex.total ?? 30 })} />;
+        return <AvatarBuy avatar={avatar} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para continuar a falar com o avatar.', { n: avatar.total ?? 30 })} />;
     }
     return (
         <>
             <button type="button" className={`ui-btn ui-btn-accent ${block ? 'ui-btn-block' : ''}`}
-                onClick={() => startAlex({ place: alex.place, lesson: alex.lesson, name: alex.name })}>{t('Falar com :name', { name: alex.name || 'Alex' })}</button>
-            {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: alex.total ?? 30 })}</p>}
+                onClick={() => startAvatar({ place: avatar.place, lesson: avatar.lesson, name: avatar.name, photo: avatar.photo })}>{t('Falar com :name', { name: avatar.name || 'Alex' })}</button>
+            {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: avatar.total ?? 30 })}</p>}
         </>
     );
 }
@@ -238,33 +239,33 @@ const LESSON_ONLY = ['teste', 'roleplay', 'avaliacao'];
 export const avatarAway = (s) => s.status !== 'idle' && !LESSON_ONLY.includes(s.place);
 
 /** A caixa de boas-vindas do Início (aluno sem cursos): também fica oculta durante a conversa. */
-export function AlexAway({ children }) {
-    const s = useAlexCall();
+export function AvatarAway({ children }) {
+    const s = useAvatarCall();
     return avatarAway(s) ? null : children;
 }
 
 const euro = (v) => new Intl.NumberFormat(document.documentElement.lang || 'pt-PT', { style: 'currency', currency: 'EUR' }).format(v);
 
 /**
- * Compra de um pacote de minutos de avatar para o curso (alex.shop): os minutos servem só nesse curso. Fica um pedido
+ * Compra de um pacote de minutos de avatar para o curso (avatar.shop): os minutos servem só nesse curso. Fica um pedido
  * à espera do pagamento; confirmado, os minutos entram. Quem ainda não tem NIF indica-o aqui (fica no perfil).
  */
-export function AlexBuy({ alex, lead }) {
+export function AvatarBuy({ avatar, lead }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [nif, setNif] = useState('');
     const { auth: { user } = {}, errors = {} } = usePage().props;
     const askNif = !user?.nif;
-    const buy = (minutes) => router.post(`/plataforma/alex/minutos/${encodeURIComponent(alex.shop)}`, askNif ? { minutes, nif } : { minutes }, {
+    const buy = (minutes) => router.post(`/plataforma/avatar/minutos/${encodeURIComponent(avatar.shop)}`, askNif ? { minutes, nif } : { minutes }, {
         preserveScroll: true,
         onStart: () => setBusy(true),
         onSuccess: () => setOpen(false),
         onFinish: () => setBusy(false),
     });
 
-    if (!alex.shop) return lead ? <p className="ax-hint">{lead}</p> : null;
-    if (alex.pending) {
-        return <p className="ax-hint">{t('A tua compra de :n minutos de avatar aguarda a confirmação do pagamento.', { n: alex.pending })}</p>;
+    if (!avatar.shop) return lead ? <p className="ax-hint">{lead}</p> : null;
+    if (avatar.pending) {
+        return <p className="ax-hint">{t('A tua compra de :n minutos de avatar aguarda a confirmação do pagamento.', { n: avatar.pending })}</p>;
     }
     return (
         <>
@@ -279,7 +280,7 @@ export function AlexBuy({ alex, lead }) {
                             {errors.nif && <span id="ax-nif-err" className="ui-err">{errors.nif}</span>}
                         </div>
                     )}
-                    {(alex.packs || []).map((p) => (
+                    {(avatar.packs || []).map((p) => (
                         <button key={p.minutes} type="button" className="ax-pack" disabled={busy} onClick={() => buy(p.minutes)}>
                             <b>{t(':n minutos', { n: p.minutes })}</b><span>{euro(p.price)}</span>
                         </button>
@@ -295,25 +296,25 @@ export function AlexBuy({ alex, lead }) {
 }
 
 /**
- * Vive fora das páginas (app.jsx): o som do Alex e a janela flutuante, quando a conversa não está
+ * Vive fora das páginas (app.jsx): o som do avatar e a janela flutuante, quando a conversa não está
  * dentro do painel da aula. Assim a conversa continua quando o aluno muda de página.
  */
-export default function AlexHost() {
-    const s = useAlexCall();
+export default function AvatarHost() {
+    const s = useAvatarCall();
     const audio = useRef(null);
     const { auth } = usePage().props;
     const [box, setBox] = useWindowBox();
 
     useEffect(() => {
-        if (audio.current) audio.current.srcObject = s.alexAudio ? new MediaStream([s.alexAudio]) : null;
-    }, [s.alexAudio]);
+        if (audio.current) audio.current.srcObject = s.avatarAudio ? new MediaStream([s.avatarAudio]) : null;
+    }, [s.avatarAudio]);
 
     // Ao sair da conta, a conversa termina
-    useEffect(() => { if (!auth?.user && isActive(s)) endAlex(); }, [auth?.user]); // eslint-disable-line react-hooks/exhaustive-deps
+    useEffect(() => { if (!auth?.user && isActive(s)) endAvatar(); }, [auth?.user]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const floating = s.status !== 'idle' && s.docked === 0;
     // Ao terminar a conversa, a janela flutuante fecha sozinha e a caixa do avatar volta às páginas (2026-11-28)
-    useEffect(() => { if (floating && s.status === 'ended') dismissAlex(); }, [floating, s.status]);
+    useEffect(() => { if (floating && s.status === 'ended') dismissAvatar(); }, [floating, s.status]);
     return (
         <>
             <audio ref={audio} autoPlay />
@@ -322,10 +323,10 @@ export default function AlexHost() {
                     style={{ '--ax-w': `${box.w}px`, '--ax-h': `${box.h}px`, '--ax-r': `${box.r}px`, '--ax-b': `${box.b}px` }}>
                     <ResizeCorner box={box} onChange={setBox} />
                     <MoveHeader box={box} onChange={setBox}>
-                        <img src="/images/alex.png" alt="" />
+                        <img src={avatarPhoto(s.photo, s.name)} alt="" />
                         <span><b>{s.name || (['teste', 'roleplay', 'avaliacao'].includes(s.place) ? t('Avatar') : 'Alex')}</b><small>{s.place ? t(PLACE[s.place]) : ''}</small></span>
                     </MoveHeader>
-                    <AlexCallView onClose={dismissAlex} />
+                    <AvatarCallView onClose={dismissAvatar} />
                 </section>,
                 document.body,
             )}

@@ -1,15 +1,16 @@
 import { Link, usePage } from '@inertiajs/react';
-import { AlexAway, AlexStart } from '@/Components/Alex/AlexCall';
+import { AvatarAway, AvatarStart } from '@/Components/Avatar/AvatarCall';
+import { avatarPhoto } from '@/Components/Avatar/avatarPhoto';
 import { useEffect, useRef, useState } from 'react';
 import { formatEuro, formatMinutes, levelLabels, plural } from '@/Components/CourseBuilder/format';
-import { alexDef, Bar, EmptyPanel } from '@/Components/Panels/PanelBoard';
+import { avatarDef, Bar, EmptyPanel } from '@/Components/Panels/PanelBoard';
 import { IconArrow, IconPlay } from '@/Components/Panels/icons';
 import WorkshopGame from '@/Components/Panels/WorkshopGame';
 
 import { t } from '@/i18n';
 
 // Caixas de aprender do Início (permissão "Fazer cursos"): os seus cursos, continuar, resultados, notas,
-// sugestões, pausa e o Alex. Os lugares iniciais são os do Início do aluno de sempre.
+// sugestões, pausa e o avatar. Os lugares iniciais são os do Início do aluno de sempre.
 
 // Resumo da lista de tarefas: "1 mensagem por ler · 2 testes por fazer"
 const KIND_SUMMARY = {
@@ -237,7 +238,7 @@ export function learningBoxes({ courses, resume, results, notes, suggestions, do
             summary: results[0] ? t('Último: :score%', { score: results[0].score }) : t('Sem testes feitos'),
             body: <ResultsPanel results={results} />,
         },
-        alex: alexDef(19),
+        avatar: avatarDef(19),
         documentos: {
             title: t('Os meus documentos'), x: 18, y: 12, w: 6, h: 22,
             summary: plural(documents.length, t('1 documento'), t(':n documentos')),
@@ -266,7 +267,7 @@ export function learningBoxes({ courses, resume, results, notes, suggestions, do
 
 /** Primeiro uso (opção A, 2026-11-08): boas-vindas e três cursos reais do catálogo. */
 export function Welcome({ firstName, starter }) {
-    const { alex } = usePage().props;
+    const { avatar } = usePage().props;
     return (
         <div className="pn-root mx-auto max-w-[1180px] py-4 sm:py-10">
             <h1 className="pn-disp text-[clamp(32px,4.4vw,52px)] leading-[1.02]">{t('Olá')}{firstName ? `, ${firstName}` : ''}.</h1>
@@ -305,18 +306,18 @@ export function Welcome({ firstName, starter }) {
 
             {/* O avatar de dúvidas do curso logo no primeiro uso: o aluno fica a saber que pode falar com ele */}
             {/* Durante a conversa (na janela flutuante) esta caixa fica oculta */}
-            {alex?.place && (
-                <AlexAway>
-                    <section aria-labelledby="w-alex" className="w-alex mt-10">
-                        <img src="/images/alex.png" alt="" />
-                        <div className="w-alex-c">
+            {avatar?.place && (
+                <AvatarAway>
+                    <section aria-labelledby="w-avatar" className="w-avatar mt-10">
+                        <img src={avatarPhoto(avatar.photo, avatar.name)} alt="" />
+                        <div className="w-avatar-c">
                             <span className="pn-lab">{t('Avatar do curso')}</span>
-                            <h2 id="w-alex" className="pn-disp text-[24px] leading-[1.1]">{t('Conhece :name', { name: alex.name })}</h2>
-                            <p className="max-w-[52ch] text-[14.5px] text-text">{t('Um avatar com vídeo e voz que te tira dúvidas sobre o curso “:course”, a qualquer hora.', { course: alex.course })}</p>
-                            <AlexStart alex={alex} block={false} hint={false} />
+                            <h2 id="w-avatar" className="pn-disp text-[24px] leading-[1.1]">{t('Conhece :name', { name: avatar.name })}</h2>
+                            <p className="max-w-[52ch] text-[14.5px] text-text">{t('Um avatar com vídeo e voz que te tira dúvidas sobre o curso “:course”, a qualquer hora.', { course: avatar.course })}</p>
+                            <AvatarStart avatar={avatar} block={false} hint={false} />
                         </div>
                     </section>
-                </AlexAway>
+                </AvatarAway>
             )}
         </div>
     );

@@ -31,6 +31,7 @@ php artisan optimize
 
 - **Cron:** `* * * * * php /caminho/artisan schedule:run` (limpa o registo de atividade todos os dias).
 - **Uploads:** os vídeos vão aos pedaços de 1,5 MB (até 1 GB por vídeo); `upload_max_filesize`/`post_max_size` do PHP e `client_max_body_size` do nginx com pelo menos 10 MB. Contar com espaço em disco para os vídeos.
+- **Avatares:** o código chama-lhes "avatar" (`AvatarController`, `AvatarService`, tabelas `avatar_*`); o Alex é só o nome por omissão, e cada curso pode ter o seu (nome, PAL ID e FACE ID no passo Avatar do editor). As variáveis antigas `ALEX_TRANSCRIPT_DAYS` e `TAVUS_ALEX_MINUTES` ainda funcionam, mas os nomes novos são `AVATAR_TRANSCRIPT_DAYS` e `TAVUS_AVATAR_MINUTES`.
 - **Atenção à APP_KEY:** se importares a base de dados, usa a mesma `APP_KEY` que a gerou (vem no `.env`).
 
 ## 3. Por fazer
@@ -47,7 +48,7 @@ php artisan optimize
 **Compras na aplicação**
 Há duas compras pessoais, as duas já com o NIF (pedido na compra a quem não o tem no perfil) e o telefone:
 - **Curso:** `PurchaseController::store` cria um pedido `compra` "A aguardar pagamento", com o valor.
-- **Minutos de avatar:** cada curso com avatar inclui 30 minutos; acabados, o aluno compra um pacote de minutos que serve **só nesse curso** (`AlexController::buy`, pedido `minutos` com o curso e os minutos). Os minutos comprados ficam na tabela `alex_minutes`.
+- **Minutos de avatar:** cada curso com avatar inclui 30 minutos; acabados, o aluno compra um pacote de minutos que serve **só nesse curso** (`AvatarController::buy`, pedido `minutos` com o curso e os minutos). Os minutos comprados ficam na tabela `avatar_minutes`.
 
 Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referência. Essa confirmação está toda em **`App\Services\Purchases::confirm($pedido, $referencia)`**: passa o pedido a "concluido", dá o curso ou os minutos e envia o email. Só funciona uma vez por pedido (um segundo aviso devolve `false`).
 
@@ -63,7 +64,7 @@ Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referênc
 **Outros pendentes**
 - [ ] Documentos legais (em revisão): criar as páginas de privacidade, termos e cookies, com links no rodapé e no registo.
 - [ ] Curso AVAC: definir o preço e publicar.
-- [ ] Avaliação com o Alex: a nota vem da outra plataforma (dos avatares), por uma API ainda por fazer; até lá a avaliação não fica concluída. O cálculo da nota final (40% módulos / 60% teste) depende disso.
+- [ ] Avaliação com o avatar: a nota vem da outra plataforma (dos avatares), por uma API ainda por fazer; até lá a avaliação não fica concluída. O cálculo da nota final (40% módulos / 60% teste) depende disso.
 - [ ] Certificado em PDF (hoje só existe o registo e o número).
-- [ ] Depois de uns dias sem avisos em `/csp-report` (incluindo uma conversa com o Alex), pôr `CSP_ENFORCE=true`.
+- [ ] Depois de uns dias sem avisos em `/csp-report` (incluindo uma conversa com o avatar), pôr `CSP_ENFORCE=true`.
 - [ ] Quando o servidor estiver no ar, desligar o Railway.

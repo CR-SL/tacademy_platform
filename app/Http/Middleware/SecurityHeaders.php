@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  *   - sempre aplicada: o que não pode partir nada (base-uri, object-src, frame-ancestors) e os sites que podem
  *     aparecer em iframes (o avatar do Tavus);
  *   - a completa (scripts com nonce, ligações, imagens…): só reporta para /csp-report até CSP_ENFORCE=true.
- *     Assim vê-se no registo se alguma coisa (o Alex, o leitor de vídeo) ficaria bloqueada antes de a ligar.
+ *     Assim vê-se no registo se alguma coisa (o avatar, o leitor de vídeo) ficaria bloqueada antes de a ligar.
  */
 class SecurityHeaders
 {
@@ -83,7 +83,7 @@ class SecurityHeaders
             "object-src 'none'",
             "frame-ancestors 'self'",
             'frame-src '.self::frameSources(),
-            // strict-dynamic: os scripts carregados pelos da página (o Daily do Alex) também passam
+            // strict-dynamic: os scripts carregados pelos da página (o Daily do avatar) também passam
             "script-src 'nonce-$nonce' 'strict-dynamic' 'wasm-unsafe-eval' 'self' https:",
             // Estilos inline: o React usa o atributo style
             "style-src 'self' 'unsafe-inline'",

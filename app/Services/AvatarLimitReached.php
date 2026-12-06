@@ -5,7 +5,7 @@ namespace App\Services;
 use RuntimeException;
 
 /** Acabaram os minutos de avatar do curso (os incluídos e os comprados). */
-class AlexLimitReached extends RuntimeException
+class AvatarLimitReached extends RuntimeException
 {
     public function __construct()
     {

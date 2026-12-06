@@ -74,7 +74,7 @@ export default function TemplatePicker({ onStart }) {
                     <h2 className="font-display text-[17px] font-bold">{model ? t(model.name) : t('Em branco')}</h2>
                     <small className="mb-3.5 block text-[12.5px] text-muted">
                         {model
-                            ? t(':n atividades · :alex', { n: count, alex: model.alex ? t('com o Alex') : t('sem avatar') })
+                            ? t(':n atividades · :avatar', { n: count, avatar: model.avatar ? t('com avatar') : t('sem avatar') })
                             : t('1 módulo · 1 aula')}
                     </small>
                     {model ? (
@@ -112,7 +112,7 @@ export default function TemplatePicker({ onStart }) {
                     <button type="button" onClick={() => onStart(model?.id ?? null, modules, lessons)} className="ui-btn ui-btn-accent w-full justify-center">
                         {model ? t('Começar com este modelo →') : t('Começar em branco →')}
                     </button>
-                    {model?.alex && <p className="mt-2.5 text-[12.5px] text-muted">{t('O Alex fica ligado no curso. Se o teu perfil não puder ligar o avatar, o editor avisa no passo 3.')}</p>}
+                    {model?.avatar && <p className="mt-2.5 text-[12.5px] text-muted">{t('O avatar fica ligado no curso. Se o teu perfil não puder ligar o avatar, o editor avisa no passo 3.')}</p>}
                     <p className="mt-2.5 text-[12.5px] text-muted">{t('Os nomes das aulas, as partes e as avaliações mudam-se depois no editor.')}</p>
                 </aside>
             </div>
