@@ -63,12 +63,12 @@ class AccountEraser
                 'name' => __(self::ERASED_NAME),
                 'email' => self::erasedEmail($user),
                 'phone' => null,
+                'nif' => null,
                 'avatar_url' => null,
                 'password' => Hash::make(Str::random(64)),
                 'remember_token' => null,
                 'company_id' => null,
                 'panel_layouts' => null,
-                'alex_credits' => 0,
                 'email_reminders' => false,
                 'erased_at' => now(),
             ])->save();

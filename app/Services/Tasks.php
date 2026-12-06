@@ -124,6 +124,11 @@ class Tasks
             $counts['ftests'] = app(InstructorArea::class)->attentionCount($user);
         }
 
+        // Equipa t.academy: opiniões e respostas dos formadores por aprovar
+        if ($user->canDo('opinioes')) {
+            $counts['opinions'] = app(Opinions::class)->pendingCount();
+        }
+
         return array_filter($counts);
     }
 

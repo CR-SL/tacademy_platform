@@ -64,6 +64,27 @@ class ProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_phone_and_nif_can_be_changed(): void
+    {
+        $user = User::factory()->create(['phone' => '912345678', 'nif' => '123456789']);
+
+        $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '213 456 789', 'nif' => '501 964 843'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['213 456 789', '501964843'], [$user->fresh()->phone, $user->fresh()->nif]);
+
+        // O telefone é obrigatório; o NIF pode ficar vazio
+        $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '', 'nif' => ''])
+            ->assertSessionHasErrors('phone');
+        $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '213 456 789', 'nif' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(['213 456 789', null], [$user->fresh()->phone, $user->fresh()->nif]);
+
+        // Quem não envia os campos não os perde
+        $user->update(['phone' => '912345678']);
+        $this->actingAs($user)->patch('/profile', ['name' => 'Outro nome', 'email' => $user->email])->assertSessionHasNoErrors();
+        $this->assertSame('912345678', $user->fresh()->phone);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();

@@ -20,7 +20,7 @@ class ContactRequest extends Model
     public const KINDS = [
         'esclarecimento' => 'Esclarecimento',
         'compra' => 'Compra de curso',
-        'creditos' => 'Compra de créditos de avatar',
+        'minutos' => 'Compra de minutos de avatar',
         'alteracao' => 'Alteração de equipa',
     ];
 
@@ -50,7 +50,7 @@ class ContactRequest extends Model
 
     public const OPEN = ['novo', 'em_esclarecimento', 'aguardar_pagamento', 'pago', 'equipa_criada'];
 
-    /** Estados em que uma compra pessoal ou de créditos ainda se pode autorizar. */
+    /** Estados em que uma compra pessoal ou de minutos ainda se pode autorizar. */
     public const AUTHORIZABLE = ['aguardar_pagamento', 'pago'];
 
     public const CHANGE_TYPES = [
@@ -63,7 +63,7 @@ class ContactRequest extends Model
 
     protected $fillable = [
         'kind',
-        'credits',
+        'minutes', // minutos de avatar de uma compra "minutos" (servem só no curso do pedido)
         'amount', // preço pago (compra pessoal), para a receita não mudar quando o preço do curso muda
         'payment_ref', // referência do pagamento, escrita pelo gestor ao autorizar
         'type',
@@ -91,6 +91,7 @@ class ContactRequest extends Model
             'consent_at' => 'datetime',
             'people' => 'array',
             'packs' => 'integer',
+            'minutes' => 'integer',
         ];
     }
 
@@ -110,11 +111,11 @@ class ContactRequest extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
-    /** Compra pessoal ou de créditos que envolve dinheiro: só se autoriza com a referência do pagamento. */
+    /** Compra pessoal ou de minutos que envolve dinheiro: só se autoriza com a referência do pagamento. */
     public function needsPayment(): bool
     {
         // Pedidos antigos não têm o preço guardado (amount vazio): conta como pago
-        return $this->kind === 'creditos'
+        return $this->kind === 'minutos'
             || ($this->kind === 'compra' && $this->type === 'particular' && ($this->amount === null || (float) $this->amount > 0));
     }
 

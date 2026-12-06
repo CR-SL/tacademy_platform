@@ -174,7 +174,7 @@ class LearningTest extends TestCase
         Enrollment::where('user_id', $u->id)->update(['enrolled_at' => now()->subMonths(13)]);
         $this->assertSame('expired', app(\App\Services\LearningService::class)->access($u, $this->course)['mode']);
 
-        $this->actingAs($u)->post('/cursos/curso-de-teste/comprar')->assertRedirect();
+        $this->actingAs($u)->post('/cursos/curso-de-teste/comprar', ['nif' => '123456789'])->assertRedirect();
         $r = \App\Models\ContactRequest::where('user_id', $u->id)->firstOrFail();
         $this->actingAs($this->user('gestor_cursos'))->post("/gestao/pedidos/{$r->id}/autorizar", ['payment_ref' => 'Transferência 14/11'])->assertRedirect();
 

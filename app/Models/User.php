@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasUlid;
+use App\Rules\Nif;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -31,6 +32,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'email',
         'password',
         'phone',
+        'nif',
         'avatar_url',
         'theme',
         'email_reminders',
@@ -49,11 +51,45 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'last_active_at' => 'datetime',
             'password' => 'hashed',
-            'alex_credits' => 'integer',
             'panel_layouts' => 'array',
             'email_reminders' => 'boolean',
             'erased_at' => 'datetime',
         ];
+    }
+
+    /** Telefone (obrigatório) e NIF (opcional; só é pedido ao comprar), iguais no registo e no perfil. */
+    public static function contactRules(): array
+    {
+        return [
+            'phone' => ['required', 'string', 'max:30', function ($attribute, $value, $fail) {
+                if (! preg_match('/^\+?[\d\s().\-]+$/', $value) || strlen(preg_replace('/\D/', '', $value)) < 9) {
+                    $fail(__('Este número de telefone não é válido.'));
+                }
+            }],
+            'nif' => ['nullable', 'string', 'max:30', new Nif],
+        ];
+    }
+
+    /** Os valores de contactRules já arrumados para guardar. */
+    public static function contactValues(array $data): array
+    {
+        $phone = trim(preg_replace('/\s+/', ' ', (string) ($data['phone'] ?? '')));
+
+        return ['phone' => $phone === '' ? null : $phone, 'nif' => Nif::normalize($data['nif'] ?? null)];
+    }
+
+    /**
+     * Comprar (cursos com valor, pacotes do Alex) pede o NIF, para a fatura. Quem ainda não o tem no perfil
+     * indica-o no pedido de compra (campo nif) e fica guardado; sem um NIF válido, a compra não avança.
+     */
+    public function ensureNif(\Illuminate\Http\Request $request): void
+    {
+        if ($this->nif) return;
+        $nif = $request->validate(
+            ['nif' => ['required', 'string', 'max:30', new Nif]],
+            ['nif.required' => __('Para comprar, indica o teu NIF.')],
+        )['nif'];
+        $this->update(['nif' => Nif::normalize($nif)]);
     }
 
     /** A própria pessoa apagou a conta (RGPD, ver AccountEraser): sem dados pessoais e não se reativa. */

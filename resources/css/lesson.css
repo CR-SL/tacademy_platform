@@ -331,3 +331,44 @@ a.al-les:hover { background: var(--al-hover); }
 .al-m-scroll.al-exam, #al-quiz.al-exam { background: var(--color-raised); }
 .al-card #al-quiz, .al-card.flush .qz { --qz-bg: var(--color-surface); }
 .al-card.flush .qz { padding: 8px 0; justify-items: start; }
+
+/* Anexos na caixa do Material (2026-12-05): imagens com zoom e galeria; Google Slides e Forms depois de «Abrir aqui» */
+.al-av { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--color-raised); }
+.al-av:fullscreen .al-fv { margin-top: 0; }
+.al-av .al-fv { gap: 4px; padding: 4px 8px; }
+.al-av .al-fv b { margin-left: 4px; }
+.al-av .al-tb-b:disabled { opacity: .35; cursor: default; background: none; }
+.al-av-tag { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--color-muted); }
+.al-av-zoom { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 0 4px; border-left: 1px solid var(--color-line); border-right: 1px solid var(--color-line); }
+.al-av-z { min-width: 50px; text-align: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.al-ext.image { width: 46px; min-width: 46px; height: 32px; padding: 0; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08); }
+.al-ext.slides { background: #E8A400; color: #fff; }
+.al-ext.forms { background: #6C4BC4; color: #fff; }
+
+.al-iv-wrap { position: relative; flex: 1; min-height: 0; display: flex; background: #1b1c1f; }
+.al-iv { flex: 1; min-width: 0; overflow: auto; display: grid; place-items: center; cursor: zoom-in; scrollbar-width: thin; }
+.al-iv.zoomed { place-items: start; cursor: zoom-out; }
+.al-iv img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; user-select: none; }
+.al-iv.zoomed img { max-width: none; max-height: none; }
+.al-iv-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .92); color: #111; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); }
+.al-iv-nav:hover { background: #fff; }
+.al-iv-nav.l { left: 12px; } .al-iv-nav.r { right: 12px; }
+.al-iv-foot { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #1b1c1f; border-top: 1px solid rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .75); font-size: 12.5px; }
+.al-iv-foot > span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.al-iv-thumbs { display: flex; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.al-iv-thumbs button { flex: none; width: 44px; height: 30px; padding: 0; background-size: cover; background-position: center; opacity: .5; box-shadow: inset 0 0 0 2px transparent; }
+.al-iv-thumbs button:hover { opacity: .8; }
+.al-iv-thumbs button.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--color-accent); }
+
+.al-gv { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; }
+.al-gate { flex: 1; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 24px; background: var(--color-surface); }
+.al-gate-card { width: min(440px, 100%); background: var(--color-raised); box-shadow: 0 0 0 1px var(--color-line); padding: 24px 24px 20px; }
+.al-gate-card p { margin: 0 0 12px; font-size: 13.5px; color: var(--al-body); }
+.al-gate-mark { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.al-gate-mark .al-ext { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; font-size: 10.5px; }
+.al-gate-mark small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-ink); }
+.al-gate-mark b { font-size: 15.5px; font-weight: 600; }
+.al-gate-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.al-pill.ghost { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 1.5px var(--color-line); text-decoration: none; }
+.al-pill.ghost:hover { opacity: 1; box-shadow: inset 0 0 0 1.5px var(--color-ink); }
+.al-gate-keep { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 12.5px; color: var(--color-muted); }

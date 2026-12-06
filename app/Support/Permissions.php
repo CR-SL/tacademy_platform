@@ -20,6 +20,7 @@ class Permissions
         'equipa' => 'Acompanhar a sua equipa, enviar lembretes e atribuir cursos',
         'pedidos' => 'Tratar pedidos e autorizar compras',
         'equipas' => 'Criar e gerir equipas de empresas',
+        'opinioes' => 'Aprovar as opiniões dos alunos e as respostas dos formadores',
         'estatisticas' => 'Ver a Administração e as estatísticas',
         'pessoas' => 'Gerir pessoas e permissões',
     ];
@@ -28,7 +29,7 @@ class Permissions
         'aluno' => ['aprender'],
         'formador' => ['cursos.criar', 'cursos.publicar', 'cursos.alex'],
         'team_leader' => ['aprender', 'equipa'],
-        'gestor_cursos' => ['pedidos', 'equipas', 'cursos.alex.gerir'],
+        'gestor_cursos' => ['pedidos', 'equipas', 'cursos.alex.gerir', 'opinioes'],
     ];
 
     /** Perfis pela ordem em que aparecem, com o nome a mostrar e uma frase. */

@@ -17,6 +17,7 @@ use App\Http\Controllers\Learn\LessonController;
 use App\Http\Controllers\Learn\MediaController;
 use App\Services\CourseBuilder;
 use App\Http\Controllers\LocaleController;
+use App\Http\Controllers\OpinionController;
 use App\Http\Controllers\PanelLayoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicCourseController;
@@ -45,6 +46,8 @@ Route::get('/plataforma/cursos', CatalogController::class)->name('catalog');
 Route::get('/plataforma/contactos', [ContactController::class, 'show'])->name('contacts');
 // Lupa do topo: só categorias e cursos (2026-11-24)
 Route::get('/plataforma/pesquisa', \App\Http\Controllers\SearchController::class)->middleware('throttle:120,1')->name('search');
+// Opiniões publicadas de um curso (caixa do curso no catálogo, também sem sessão)
+Route::get('/plataforma/cursos/{course:slug}/opinioes', [OpinionController::class, 'index'])->middleware('throttle:120,1')->name('opinions.index');
 Route::post('/plataforma/contactos', [ContactController::class, 'store'])->middleware('throttle:contacts')->name('contacts.store');
 
 Route::get('/dashboard', DashboardController::class)
@@ -69,7 +72,7 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function ()
     // Conversas com o Alex (Tavus): o limite diário está no AlexService; aqui só se trava o abuso de pedidos
     Route::post('/alex/conversas', [AlexController::class, 'store'])->middleware('throttle:10,1')->name('alex.start');
     Route::post('/alex/conversas/{conversation}/terminar', [AlexController::class, 'end'])->middleware('throttle:30,1')->name('alex.end');
-    Route::post('/alex/creditos', [AlexController::class, 'buy'])->middleware('throttle:10,1')->name('alex.buy');
+    Route::post('/alex/minutos/{course:slug}', [AlexController::class, 'buy'])->middleware('throttle:10,1')->name('alex.buy');
 });
 
 // Avisos do Tavus sobre as conversas do Alex (assinados; sem sessão nem CSRF)
@@ -99,6 +102,9 @@ Route::middleware(['auth', 'verified', 'throttle:600,1'])->prefix('storage/'.Cou
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/plataforma/cursos/{course:slug}', LearnCourseController::class)->name('learn.course');
     Route::get('/plataforma/cursos/{course:slug}/aulas/{lesson}', [LessonController::class, 'show'])->name('learn.lesson');
+    // Opinião do aluno no fim do curso e resposta do formador (as duas aprovadas pela equipa t.academy)
+    Route::post('/plataforma/cursos/{course:slug}/opiniao', [OpinionController::class, 'store'])->middleware('throttle:20,1')->name('opinions.store');
+    Route::post('/formador/opinioes/{review}/resposta', [OpinionController::class, 'reply'])->middleware('throttle:30,1')->name('opinions.reply');
     Route::post('/plataforma/cursos/{course:slug}/avaliacao-final', [LessonController::class, 'finalQuiz'])->middleware('throttle:30,1')->name('learn.final');
     Route::middleware('throttle:120,1')->prefix('plataforma/aulas/{lesson}')->name('learn.')->group(function () {
         Route::post('/progresso', [LessonController::class, 'progress'])->name('progress');
@@ -128,6 +134,8 @@ Route::middleware(['auth', 'verified', 'can:viewAny,App\Models\Course'])
         // Vídeo da aula, enviado aos pedaços (cada pedido fica abaixo dos limites do PHP e do proxy)
         Route::post('/videos', 'uploadVideo')->middleware('throttle:1200,1')->name('videos');
         Route::post('/anexos', 'uploadAttachment')->middleware('throttle:1200,1')->name('attachments');
+        // Link do Google Slides ou Forms: confirma o tipo e se está partilhado (o servidor pergunta ao Google)
+        Route::post('/links/google', 'googleLink')->middleware('throttle:30,1')->name('google-link');
     });
 
 // Avaliações do formador (navegação "só o seu trabalho")
@@ -160,6 +168,10 @@ Route::middleware(['auth', 'verified'])->prefix('gestao')->name('staff.')->group
         Route::post('/pedidos/{contactRequest}/responder', [RequestController::class, 'reply'])->name('requests.reply');
         Route::post('/pedidos/{contactRequest}/equipa', [RequestController::class, 'createTeam'])->name('requests.team');
         Route::post('/pedidos/{contactRequest}/autorizar', [RequestController::class, 'authorizePurchase'])->name('requests.authorize');
+    });
+    Route::middleware('can:opinioes')->group(function () {
+        Route::get('/opinioes', [OpinionController::class, 'moderation'])->name('opinions.index');
+        Route::patch('/opinioes/{review}', [OpinionController::class, 'decide'])->name('opinions.decide');
     });
     Route::middleware('can:equipas')->group(function () {
         Route::get('/equipas', [StaffTeamController::class, 'index'])->name('teams.index');

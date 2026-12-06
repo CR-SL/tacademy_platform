@@ -6,6 +6,7 @@ import ThemeToggle from '@/Components/ThemeToggle';
 import VideoPlayer from '@/Components/Learn/VideoPlayer';
 import QuizRunner from '@/Components/Learn/QuizRunner';
 import QuickChecks from '@/Components/Learn/QuickChecks';
+import AttachmentViewer, { canView, GOOGLE, IconOut } from '@/Components/Learn/AttachmentViewer';
 import LessonNotes from '@/Components/Learn/LessonNotes';
 import MicCheck from '@/Components/Learn/MicCheck';
 import { ModulesRail, ModuleSheet, ModulesStrip } from '@/Components/Learn/LessonModules';
@@ -44,7 +45,6 @@ function EvaluationEnd({ endsAt, onEnd }) {
     );
 }
 const isVideoType = (tx) => tx === 'video_link' || tx === 'video_upload';
-const isPdf = (a) => /\.pdf$/i.test(a.url);
 const fileExt = (a) => (a.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? '').toUpperCase();
 const fileSize = (b) => (!b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1).replace('.', ',')} MB`);
 
@@ -485,7 +485,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         </div>
     );
 
-    const viewer =attachment != null && lesson.attachments[attachment] && isPdf(lesson.attachments[attachment]) ? lesson.attachments[attachment] : null;
+    // Anexo aberto na caixa do Material (PDF, imagem, Google Slides ou Forms); os outros só se descarregam
+    const viewer = attachment != null && canView(lesson.attachments[attachment]) ? attachment : null;
 
     // Cada painel numa função, para ir para o lugar que o aluno escolher (as chaves evitam recarregar na mesma coluna)
     const sections = {
@@ -559,15 +560,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                         <QuizRunner key="final" quiz={finalEvaluation.quiz} canSave={canSave} final title={course.title} onExit={closeFinal}
                             postUrl={`/plataforma/cursos/${course.slug}/avaliacao-final`} />
                     </div>
-                ) : viewer ? (
-                    <>
-                        <div className="al-fv">
-                            <button type="button" className="al-tb-b" onClick={() => setAttachment(null)}><IconLeft />{t('Ficheiros')}</button>
-                            <b title={viewer.name}>{viewer.name}</b>
-                            <a className="al-tb-b" href={viewer.url} download={viewer.name} aria-label={t('Descarregar :name', { name: viewer.name })}><IconDownload /></a>
-                        </div>
-                        <iframe className="al-pdf al-pdf-in" src={`${viewer.url}#view=FitH`} title={viewer.name} />
-                    </>
+                ) : viewer != null ? (
+                    <AttachmentViewer files={lesson.attachments} at={viewer} onAt={setAttachment} onBack={() => setAttachment(null)} course={course.slug} />
                 ) : (
                     <div className="al-m-scroll">{(!hasQuiz || hasMaterial) && <div className="al-card">
                         <h2>{lesson.title}</h2>
@@ -589,13 +583,18 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                                 <ul>
                                     {lesson.attachments.map((a, i) => (
                                         <li key={a.url}>
-                                            <span className={`al-ext ${isPdf(a) ? 'pdf' : ''}`}>{fileExt(a)}</span>
+                                            <span className={`al-ext ${a.kind}`} style={a.kind === 'image' ? { backgroundImage: `url("${a.url}")` } : undefined} aria-hidden={a.kind === 'image'}>
+                                                {a.kind === 'slides' ? 'SLIDES' : a.kind === 'forms' ? 'FORMS' : a.kind === 'image' ? '' : fileExt(a)}
+                                            </span>
                                             <span className="al-fn">
                                                 <b title={a.name}>{a.name}</b>
-                                                <small>{[fileSize(a.size), !isPdf(a) && t('só descarregar')].filter(Boolean).join(' · ')}</small>
+                                                <small>{a.kind === 'forms' ? t('Google Forms · não conta para a nota')
+                                                    : GOOGLE[a.kind] ?? [fileSize(a.size), a.kind === 'file' && t('só descarregar')].filter(Boolean).join(' · ')}</small>
                                             </span>
-                                            {isPdf(a) && <button type="button" className="al-pill" onClick={() => setAttachment(i)}>{t('Ver aqui')}</button>}
-                                            <a className="al-tb-b" href={a.url} download={a.name} aria-label={t('Descarregar :name', { name: a.name })}><IconDownload /></a>
+                                            {canView(a) && <button type="button" className="al-pill" onClick={() => setAttachment(i)}>{t('Ver aqui')}</button>}
+                                            {GOOGLE[a.kind]
+                                                ? <a className="al-tb-b" href={a.url} target="_blank" rel="noopener noreferrer" aria-label={t('Abrir :name no Google', { name: a.name })} title={t('Abrir no Google')}><IconOut /></a>
+                                                : <a className="al-tb-b" href={a.url} download={a.name} aria-label={t('Descarregar :name', { name: a.name })}><IconDownload /></a>}
                                         </li>
                                     ))}
                                 </ul>

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AlexConversation;
+use App\Models\AlexMinute;
 use App\Models\Category;
 use App\Models\ContactRequest;
 use App\Models\Course;
@@ -90,7 +91,7 @@ class AlexTest extends TestCase
     {
         $u = $this->student($this->diag, $this->other);
 
-        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.place', 'inicio')->where('alex.left', 30)->where('alex.included', 30)->where('alex.minutes', 15));
+        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.place', 'inicio')->where('alex.left', 30)->where('alex.total', 30)->where('alex.minutes', 15));
         // As Avaliações já não têm a caixa do avatar; o Início diz de que curso é
         $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.name', 'Alex')->where('alex.course', $this->diag->title));
         $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'avaliacoes'])->assertStatus(422);
@@ -127,9 +128,8 @@ class AlexTest extends TestCase
 
     public function test_students_without_the_course_or_without_a_key_do_not_get_the_alex(): void
     {
-        // Sem um curso com o avatar não há avatar (nem com créditos: ainda não há um avatar geral da plataforma)
+        // Sem um curso com o avatar não há avatar (ainda não há um avatar geral da plataforma)
         $outsider = $this->student($this->other);
-        $outsider->forceFill(['alex_credits' => 3])->save();
         $this->actingAs($outsider)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex', null));
         $this->actingAs($outsider)->get('/plataforma/meus-cursos')->assertInertia(fn ($p) => $p->where('alex', null));
         $this->actingAs($outsider)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertForbidden();
@@ -342,41 +342,46 @@ class AlexTest extends TestCase
         $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.left', 30));
     }
 
-    public function test_credits_are_bought_authorized_and_spent_one_per_conversation(): void
-    {
-        $outsider = $this->student($this->diag);
-        $gestor = User::factory()->create(['role_id' => Role::where('name', 'gestor_cursos')->value('id')]);
-
-        // Compra: fica um pedido "A aguardar pagamento" à espera do gestor; uma de cada vez; só pacotes à venda
-        $this->actingAs($outsider)->post('/plataforma/alex/creditos', ['credits' => 7])->assertSessionHasErrors('credits');
-        $this->actingAs($outsider)->post('/plataforma/alex/creditos', ['credits' => 5])->assertRedirect();
-        $this->actingAs($outsider)->post('/plataforma/alex/creditos', ['credits' => 10])->assertRedirect();
-        $request = ContactRequest::where('kind', 'creditos')->sole();
-        $this->assertSame([5, 'aguardar_pagamento'], [$request->credits, $request->status]);
-        $this->assertSame(0, $outsider->fresh()->alex_credits);
-        $this->actingAs($outsider)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.pending', 5));
-
-        // O gestor autoriza: os créditos entram e o Alex passa a falar no Início
-        // Sem a referência do pagamento não se autoriza; com ela, os créditos entram e o Alex passa a falar no Início
-        $this->actingAs($gestor)->post("/gestao/pedidos/{$request->id}/autorizar")->assertSessionHasErrors('payment_ref');
-        $this->assertSame(0, $outsider->fresh()->alex_credits);
-        $this->actingAs($gestor)->post("/gestao/pedidos/{$request->id}/autorizar", ['payment_ref' => 'MB Way 12/11'])->assertRedirect();
-        $this->assertSame(5, $outsider->refresh()->alex_credits);
-        $this->assertSame('concluido', $request->fresh()->status);
-        $this->actingAs($outsider)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.place', 'inicio')->where('alex.credits', 5)->where('alex.left', 30));
-    }
-
-    public function test_after_the_included_minutes_a_course_student_can_use_credits(): void
+    public function test_minutes_are_bought_for_a_course_and_only_count_there(): void
     {
         $u = $this->student($this->diag);
-        $u->forceFill(['alex_credits' => 1])->save();
+        $gestor = User::factory()->create(['role_id' => Role::where('name', 'gestor_cursos')->value('id')]);
+        $buy = fn (array $data) => $this->actingAs($u)->post("/plataforma/alex/minutos/{$this->diag->slug}", $data);
 
-        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertCreated()->assertJsonPath('left', 30)->assertJsonPath('credits', 1);
+        // Só os pacotes à venda; só para um curso que tem; como nos cursos, sem NIF no perfil a compra pede-o
+        $buy(['minutes' => 45])->assertSessionHasErrors('minutes');
+        $this->actingAs($u)->post("/plataforma/alex/minutos/{$this->other->slug}", ['minutes' => 30, 'nif' => '123456789'])->assertForbidden();
+        $buy(['minutes' => 30])->assertSessionHasErrors('nif');
+        $this->assertSame(0, ContactRequest::where('kind', 'minutos')->count());
+        $buy(['minutes' => 30, 'nif' => '123456789'])->assertRedirect();
+        $buy(['minutes' => 60])->assertRedirect(); // uma compra de cada vez por curso
+        $request = ContactRequest::where('kind', 'minutos')->sole();
+        $this->assertSame([30, $this->diag->id, 'aguardar_pagamento', '123456789'], [$request->minutes, $request->course_id, $request->status, $request->nif]);
+        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.pending', 30)->where('alex.shop', $this->diag->slug)->where('alex.total', 30));
+
+        // Sem a referência do pagamento não se autoriza; com ela, os minutos entram nesse curso
+        $this->actingAs($gestor)->post("/gestao/pedidos/{$request->id}/autorizar")->assertSessionHasErrors('payment_ref');
+        $this->assertSame(0, AlexMinute::count());
+        $this->actingAs($gestor)->post("/gestao/pedidos/{$request->id}/autorizar", ['payment_ref' => 'MB Way 12/11'])->assertRedirect();
+        $this->assertSame('concluido', $request->fresh()->status);
+        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('alex.left', 60)->where('alex.total', 60)->where('alex.pending', null));
+
+        // Os minutos comprados servem só neste curso
+        $this->assertSame(30, app(\App\Services\AlexService::class)->minutesLeft($u, $this->other));
+        $this->assertSame(60, app(\App\Services\AlexService::class)->minutesLeft($u, $this->diag));
+    }
+
+    public function test_after_the_course_minutes_the_avatar_stops_until_more_are_bought(): void
+    {
+        $u = $this->student($this->diag);
+
+        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertCreated()->assertJsonPath('left', 30);
         $this->travel(31)->minutes();
-        // Acabados os minutos do curso: gasta o crédito; sem créditos, já não começa
-        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertCreated()->assertJsonPath('credits', 0);
-        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertStatus(429);
-        $this->assertSame(1, AlexConversation::where('paid_credit', true)->count());
+        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertStatus(429)->assertJsonPath('left', 0);
+
+        // Com 30 minutos comprados para o curso, volta a falar
+        AlexMinute::create(['user_id' => $u->id, 'course_id' => $this->diag->id, 'minutes' => 30]);
+        $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertCreated()->assertJsonPath('left', 29); // 30 + 30 − 31 já falados
     }
 
     public function test_roleplays_spend_the_course_minutes_but_tests_do_not(): void
@@ -393,18 +398,15 @@ class AlexTest extends TestCase
         // O teste não gastou: continuam 20 minutos
         $this->actingAs($u)->get("/plataforma/cursos/{$this->diag->slug}/aulas/{$rp->ulid}")->assertInertia(fn ($p) => $p->where('alex.left', 20));
     }
-    public function test_a_tavus_failure_gives_the_credit_back(): void
+    public function test_a_tavus_failure_does_not_spend_minutes(): void
     {
         Http::swap(new HttpFactory);
         Http::fake(['tavus.test/*' => Http::response(['message' => 'boom'], 500)]);
-        // Um aluno do curso com o avatar que já gastou os minutos incluídos: a conversa gastaria 1 crédito
         $u = $this->student($this->diag);
-        $u->forceFill(['alex_credits' => 2])->save();
-        $old = AlexConversation::create(['user_id' => $u->id, 'course_id' => $this->diag->id, 'place' => 'inicio', 'paid_credit' => false, 'status' => 'ended', 'ended_at' => now()]);
-        $old->forceFill(['created_at' => now()->subMinutes(40)])->save();
 
         $this->actingAs($u)->postJson('/plataforma/alex/conversas', ['place' => 'inicio'])->assertStatus(503);
-        $this->assertSame(2, $u->fresh()->alex_credits);
+        $this->travel(20)->minutes();
+        $this->assertSame(30, app(\App\Services\AlexService::class)->minutesLeft($u, $this->diag));
     }
 
     public function test_tavus_callbacks_must_be_signed_and_close_the_conversation(): void

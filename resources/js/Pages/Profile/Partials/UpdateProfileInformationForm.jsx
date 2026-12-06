@@ -15,6 +15,8 @@ export default function UpdateProfileInformation({
         useForm({
             name: user.name,
             email: user.email,
+            phone: user.phone ?? '',
+            nif: user.nif ?? '',
         });
 
     const submit = (e) => {
@@ -31,7 +33,7 @@ export default function UpdateProfileInformation({
                 </h2>
 
                 <p className="mt-1 text-sm text-muted">
-                    {t('O teu nome e o email com que entras na plataforma.')}
+                    {t('O teu nome, o email com que entras na plataforma e os teus contactos.')}
                 </p>
             </header>
 
@@ -59,6 +61,32 @@ export default function UpdateProfileInformation({
                         className="ui-input w-full"
                     />
                 </Field>
+
+                <div className="grid gap-6 sm:grid-cols-2">
+                    <Field id="phone" label={t('Telefone')} error={errors.phone}>
+                        <input
+                            id="phone"
+                            type="tel"
+                            inputMode="tel"
+                            maxLength={30}
+                            value={data.phone}
+                            onChange={(e) => setData('phone', e.target.value)}
+                            autoComplete="tel"
+                            className="ui-input w-full"
+                        />
+                    </Field>
+
+                    <Field id="nif" label={t('NIF (opcional)')} hint={t('Pedido ao comprar um curso, para a fatura.')} error={errors.nif}>
+                        <input
+                            id="nif"
+                            maxLength={30}
+                            value={data.nif}
+                            onChange={(e) => setData('nif', e.target.value)}
+                            autoComplete="off"
+                            className="ui-input w-full"
+                        />
+                    </Field>
+                </div>
 
                 {mustVerifyEmail && user.email_verified_at === null && (
                     <div>

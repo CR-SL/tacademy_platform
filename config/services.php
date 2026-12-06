@@ -32,8 +32,9 @@ return [
         // Avaliação com o Alex (botão Avaliação da aula): 15 minutos, à parte das conversas do dia
         'evaluation_minutes' => (int) env('TAVUS_EVALUATION_MINUTES', 15),
         'evaluation_pass' => 70,
-        // Créditos de avatar: 1 crédito = 1 conversa. Pacotes à venda: créditos => preço em euros (IVA incluído)
-        'packs' => [5 => 20, 10 => 35, 20 => 60],
+        // Pacotes de minutos de avatar à venda (servem só no curso onde se compram): minutos => preço em euros, IVA
+        // incluído. Preços provisórios (2026-12-05), ainda por decidir.
+        'packs' => [30 => 10, 60 => 18, 120 => 32],
     ],
 
     'resend' => [

@@ -99,7 +99,7 @@ class WorkArea
         $list = [];
 
         if ($user->canDo('pedidos')) {
-            $paid = ContactRequest::whereIn('kind', ['compra', 'creditos'])->where('type', 'particular')->whereIn('status', ContactRequest::AUTHORIZABLE)->count();
+            $paid = ContactRequest::whereIn('kind', ['compra', 'minutos'])->where('type', 'particular')->whereIn('status', ContactRequest::AUTHORIZABLE)->count();
             if ($paid) {
                 $list[] = [
                     'kind' => 'Compra',

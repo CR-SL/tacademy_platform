@@ -237,7 +237,7 @@ class TeamService
      */
     private function buildReport(Company $company): array
     {
-        $courses = $company->courses()->orderBy('title')->get(['courses.id', 'courses.title']);
+        $courses = $company->courses()->orderBy('title')->get(['courses.id', 'courses.title', 'courses.final_mode', 'courses.final_weight']);
         $members = $company->users()->with('role')->orderBy('name')->get();
         $userIds = $members->modelKeys();
         $courseIds = $courses->modelKeys();
@@ -255,14 +255,15 @@ class TeamService
             ->get(['user_id', 'lesson_id', 'status', 'updated_at'])->groupBy('user_id');
         $enrolledByUser = Enrollment::with('course')->whereIn('user_id', $userIds)->where('company_id', $company->id)
             ->get()->groupBy('user_id');
-        // Melhor nota de cada teste, por pessoa e por aula
+        // Melhor nota de cada teste (por aula) e da avaliação final com perguntas (sem aula, com course_id), por pessoa
         $bestScores = DB::table('quiz_attempts')
             ->join('quizzes', 'quizzes.id', '=', 'quiz_attempts.quiz_id')
-            ->whereIn('quizzes.lesson_id', $allLessons)
+            ->where(fn ($w) => $w->whereIn('quizzes.lesson_id', $allLessons)
+                ->orWhere(fn ($f) => $f->whereNull('quizzes.lesson_id')->whereIn('quizzes.course_id', $courseIds)))
             ->where('quizzes.graded', true) // os exercícios não têm nota
             ->whereIn('quiz_attempts.user_id', $userIds)
-            ->groupBy('quiz_attempts.user_id', 'quiz_attempts.quiz_id', 'quizzes.lesson_id')
-            ->selectRaw('quiz_attempts.user_id as user_id, quizzes.lesson_id as lesson_id, MAX(quiz_attempts.score) as best')
+            ->groupBy('quiz_attempts.user_id', 'quiz_attempts.quiz_id', 'quizzes.lesson_id', 'quizzes.course_id')
+            ->selectRaw('quiz_attempts.user_id as user_id, quizzes.lesson_id as lesson_id, quizzes.course_id as final_of, MAX(quiz_attempts.score) as best')
             ->get()->groupBy('user_id');
         $certified = DB::table('certificates')->whereIn('user_id', $userIds)->whereIn('course_id', $courseIds)->where('status', 'valid')
             ->get(['user_id', 'course_id'])->map(fn ($c) => $c->user_id.'-'.$c->course_id)->flip();
@@ -298,7 +299,7 @@ class TeamService
                             'reminded' => $e?->reminded_at?->diffForHumans(),
                             'remindable' => $e && $u->email_reminders && ! $this->remindedRecently($e) && ($ids->isEmpty() || $done < $ids->count()),
                             'progress' => $ids->count() ? (int) round($done / $ids->count() * 100) : 0,
-                            'score' => ($best = $scores->whereIn('lesson_id', $ids)->pluck('best'))->isEmpty() ? null : (int) round($best->avg()),
+                            'score' => $this->teamScore($c, $scores->whereIn('lesson_id', $ids)->pluck('best'), $scores->whereNull('lesson_id')->where('final_of', $c->id)->max('best')),
                             'last' => $last ? \Illuminate\Support\Carbon::parse($last)->diffForHumans() : null,
                             'stalled' => $last && \Illuminate\Support\Carbon::parse($last)->lt(now()->subDays(10)) && $done < $ids->count(),
                             'certificate' => $certified->has($u->id.'-'.$c->id),
@@ -307,6 +308,25 @@ class TeamService
                 ];
             })->values()->all(),
         ];
+    }
+
+    /**
+     * Nota que o team leader vê: a média dos testes que a pessoa já fez e a avaliação final com perguntas, com o peso
+     * do curso (final_weight), como em LearningService::courseScore. Sem nada feito: null. (Antes a avaliação final ficava de fora.)
+     */
+    private function teamScore(Course $c, \Illuminate\Support\Collection $tests, $final): ?int
+    {
+        $final = $c->finalMode() === 'questions' && $final !== null ? (int) $final : null;
+        $avg = $tests->isEmpty() ? null : $tests->avg();
+        if ($final === null) {
+            return $avg === null ? null : (int) round($avg);
+        }
+        if ($avg === null) {
+            return $final;
+        }
+        $w = max(0, min(100, (int) $c->final_weight));
+
+        return (int) round($avg * (100 - $w) / 100 + $final * $w / 100);
     }
 
     /** Horas mínimas entre dois lembretes à mesma pessoa, no mesmo curso. */

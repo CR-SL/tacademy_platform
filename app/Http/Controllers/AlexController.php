@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AlexConversation;
 use App\Models\ContactRequest;
+use App\Models\Course;
 use App\Services\AlexEvaluationDone;
 use App\Services\AlexLimitReached;
 use App\Services\AlexService;
@@ -16,7 +17,7 @@ use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
-/** Conversas com o Alex (Tavus): começar, terminar, comprar créditos e receber os avisos do Tavus. */
+/** Conversas com o Alex (Tavus): começar, terminar, comprar minutos e receber os avisos do Tavus. */
 class AlexController extends Controller
 {
     public function __construct(private AlexService $alex) {}
@@ -35,42 +36,50 @@ class AlexController extends Controller
         } catch (AlexEvaluationDone) {
             return response()->json(['message' => __('Já fizeste esta avaliação com o Alex.')], 409);
         } catch (AlexLimitReached $e) {
-            return response()->json(['message' => __('Já usaste os minutos de avatar incluídos no curso. Compra créditos para continuar.'), 'left' => 0, 'credits' => 0], 429);
+            return response()->json(['message' => __('Já usaste os minutos de avatar deste curso. Compra mais minutos para continuar.'), 'left' => 0], 429);
         } catch (RuntimeException) {
             return response()->json(['message' => __('O Alex não está disponível agora. Tenta daqui a pouco.')], 503);
         }
     }
 
     /**
-     * Compra de créditos de avatar (1 crédito = 1 conversa). Como a compra de cursos: fica um pedido
-     * "A aguardar pagamento" e o gestor de cursos autoriza em Pedidos, com a referência do pagamento; os créditos entram aí.
+     * Compra de um pacote de minutos de avatar para um curso (os minutos servem só nesse curso). Como a compra de
+     * cursos: fica um pedido "A aguardar pagamento"; confirmado o pagamento (hoje pelo gestor em Pedidos, depois pelo
+     * fornecedor de pagamentos), os minutos entram (Purchases::confirm).
      */
-    public function buy(Request $request, TeamService $teams): RedirectResponse
+    public function buy(Request $request, Course $course, TeamService $teams): RedirectResponse
     {
-        $packs = config('services.tavus.packs', []);
-        $credits = (int) $request->validate(['credits' => ['required', 'integer', Rule::in(array_keys($packs))]])['credits'];
+        $packs = collect(AlexService::packs())->keyBy('minutes');
+        $minutes = (int) $request->validate(['minutes' => ['required', 'integer', Rule::in($packs->keys()->all())]])['minutes'];
         $user = $request->user();
+        abort_unless($this->alex->enrolledOrPreview($user, $course), 403); // só para um curso que tem
 
-        if (ContactRequest::where('user_id', $user->id)->where('kind', 'creditos')->whereIn('status', ContactRequest::OPEN)->exists()) {
-            return back()->with('status', __('Já tens uma compra de créditos à espera de autorização.'));
+        if ($this->alex->pendingMinutes($user, $course)) {
+            return back()->with('status', __('Já tens uma compra de minutos deste curso à espera do pagamento.'));
         }
+        $user->ensureNif($request); // como nos cursos: o NIF, para a fatura
 
-        $price = number_format((float) $packs[$credits], 2, ',', ' ');
+        $amount = (float) $packs[$minutes]['price'];
         $r = ContactRequest::create([
-            'kind' => 'creditos',
+            'kind' => 'minutos',
             'type' => 'particular',
             'status' => 'aguardar_pagamento', // o gestor só autoriza com a referência do pagamento
-            'credits' => $credits,
-            'amount' => (float) $packs[$credits],
+            'minutes' => $minutes,
+            'course_id' => $course->id,
+            'amount' => $amount,
             'name' => $user->name,
             'email' => $user->email,
+            'phone' => $user->phone,
+            'nif' => $user->nif,
             'user_id' => $user->id,
-            'message' => __('Compra de :n créditos de avatar (:price €). A aguardar pagamento: a equipa da t.academy envia os dados de pagamento por email.', ['n' => $credits, 'price' => $price]),
+            'message' => __('Compra de :n minutos de avatar para o curso :course (:price €). A aguardar pagamento: a equipa da t.academy envia os dados de pagamento por email.', [
+                'n' => $minutes, 'course' => $course->title, 'price' => number_format($amount, 2, ',', ' '),
+            ]),
         ]);
         $r->messages()->create(['user_id' => $user->id, 'author' => $user->name, 'body' => $r->message]);
-        $teams->notifyStaff($r);
+        $teams->notifyStaff($r->load('course'));
 
-        return back()->with('status', __('Compra registada. Vais receber por email os dados de pagamento; os créditos ficam disponíveis assim que o pagamento for confirmado.'));
+        return back()->with('status', __('Compra registada. Vais receber por email os dados de pagamento; os minutos ficam disponíveis assim que o pagamento for confirmado.'));
     }
 
     public function end(Request $request, AlexConversation $conversation): JsonResponse

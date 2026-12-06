@@ -21,7 +21,7 @@ export default function StepAvatar({ c, update, canAlex, canManageAlex }) {
                 ) : canAlex ? (
                     <>
                         <Toggle checked={c.alex_enabled} onChange={(v) => update((d) => { d.alex_enabled = v; })} title={c.alex_enabled ? t('Avatar de ajuda ligado') : t('Avatar de ajuda desligado')}>
-                            {t('Cada aluno tem 30 minutos de avatar incluídos no curso, para as dúvidas e os roleplays. Depois disso, compra créditos no botão do avatar.')}
+                            {t('Cada aluno tem 30 minutos de avatar incluídos no curso, para as dúvidas e os roleplays. Depois disso, compra pacotes de minutos para este curso no botão do avatar.')}
                         </Toggle>
                         {c.alex_enabled && (
                             <div className="grid gap-x-4 pl-[52px] sm:grid-cols-2">

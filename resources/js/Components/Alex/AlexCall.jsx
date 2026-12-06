@@ -204,33 +204,25 @@ export function AlexCallView({ onClose }) {
 }
 
 /**
- * Botão para começar (Início, Avaliações e painel da aula). Primeiro as conversas grátis do dia (cursos com o
- * avatar); depois 1 crédito por conversa; sem nenhuma das duas, a compra de créditos.
+ * Botão para começar (Início, Avaliações e painel da aula). As conversas gastam os minutos de avatar do curso
+ * (incluídos e comprados); acabados, a compra de um pacote de minutos para esse curso.
  */
 // hint: a linha dos minutos que faltam por baixo do botão (as caixas do avatar das páginas não a mostram, 2026-11-28)
 export function AlexStart({ alex, block = true, hint = true }) {
     const s = useAlexCall();
     const left = s.left ?? alex.left ?? 0;
-    const credits = s.credits ?? alex.credits ?? 0;
     if (isActive(s)) {
         return <button type="button" className={`ui-btn ui-btn-line ${block ? 'ui-btn-block' : ''}`} disabled>{t('Conversa a decorrer')}</button>;
     }
-    // Minutos incluídos no curso (2026-11-27): acabados, 1 crédito por conversa
-    if (left <= 0 && credits <= 0) {
-        return <AlexBuy alex={alex} lead={alex.free ? t('Já usaste os :n minutos de avatar incluídos no curso. Compra créditos para continuar a falar com o avatar.', { n: alex.included ?? 30 }) : t('Não tens créditos. Compra créditos para continuar a falar com o avatar.')} />;
+    // Minutos de avatar do curso (2026-11-27; compra de minutos por curso a 2026-12-05)
+    if (left <= 0) {
+        return <AlexBuy alex={alex} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para continuar a falar com o avatar.', { n: alex.total ?? 30 })} />;
     }
     return (
         <>
             <button type="button" className={`ui-btn ui-btn-accent ${block ? 'ui-btn-block' : ''}`}
                 onClick={() => startAlex({ place: alex.place, lesson: alex.lesson, name: alex.name })}>{t('Falar com :name', { name: alex.name || 'Alex' })}</button>
-            {hint && <p className="ax-hint">
-                {left > 0
-                    ? t('Ainda tens :n de :total minutos de avatar incluídos no curso.', { n: left, total: alex.included ?? 30 })
-                    : alex.free
-                        ? t('Já usaste os minutos incluídos no curso. Esta conversa gasta 1 crédito (tens :n).', { n: credits })
-                        : t('Tens :n créditos. Cada conversa gasta 1 (até :m minutos).', { n: credits, m: alex.minutes })}
-                {left > 0 && credits > 0 ? ` ${t('Tens também :n créditos.', { n: credits })}` : ''}
-            </p>}
+            {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: alex.total ?? 30 })}</p>}
         </>
     );
 }
@@ -253,35 +245,51 @@ export function AlexAway({ children }) {
 
 const euro = (v) => new Intl.NumberFormat(document.documentElement.lang || 'pt-PT', { style: 'currency', currency: 'EUR' }).format(v);
 
-/** Compra de créditos de avatar (1 crédito = 1 conversa). Fica um pedido que o gestor de cursos autoriza. */
+/**
+ * Compra de um pacote de minutos de avatar para o curso (alex.shop): os minutos servem só nesse curso. Fica um pedido
+ * à espera do pagamento; confirmado, os minutos entram. Quem ainda não tem NIF indica-o aqui (fica no perfil).
+ */
 export function AlexBuy({ alex, lead }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
-    const buy = (credits) => router.post('/plataforma/alex/creditos', { credits }, {
+    const [nif, setNif] = useState('');
+    const { auth: { user } = {}, errors = {} } = usePage().props;
+    const askNif = !user?.nif;
+    const buy = (minutes) => router.post(`/plataforma/alex/minutos/${encodeURIComponent(alex.shop)}`, askNif ? { minutes, nif } : { minutes }, {
         preserveScroll: true,
         onStart: () => setBusy(true),
-        onFinish: () => { setBusy(false); setOpen(false); },
+        onSuccess: () => setOpen(false),
+        onFinish: () => setBusy(false),
     });
 
+    if (!alex.shop) return lead ? <p className="ax-hint">{lead}</p> : null;
     if (alex.pending) {
-        return <p className="ax-hint">{t('A tua compra de :n créditos aguarda a autorização do gestor de cursos.', { n: alex.pending })}</p>;
+        return <p className="ax-hint">{t('A tua compra de :n minutos de avatar aguarda a confirmação do pagamento.', { n: alex.pending })}</p>;
     }
     return (
         <>
             {lead && <p className="ax-hint">{lead}</p>}
             {open ? (
-                <div className="ax-packs" role="group" aria-label={t('Pacotes de créditos')}>
+                <div className="ax-packs" role="group" aria-label={t('Pacotes de minutos')}>
+                    {askNif && (
+                        <div className="ax-nif">
+                            <label htmlFor="ax-nif">{t('O teu NIF, para a fatura')}</label>
+                            <input id="ax-nif" className="ui-input" autoComplete="off" maxLength={30} value={nif} onChange={(e) => setNif(e.target.value)}
+                                aria-invalid={errors.nif ? true : undefined} aria-describedby={errors.nif ? 'ax-nif-err' : undefined} />
+                            {errors.nif && <span id="ax-nif-err" className="ui-err">{errors.nif}</span>}
+                        </div>
+                    )}
                     {(alex.packs || []).map((p) => (
-                        <button key={p.credits} type="button" className="ax-pack" disabled={busy} onClick={() => buy(p.credits)}>
-                            <b>{t(':n conversas', { n: p.credits })}</b><span>{euro(p.price)}</span>
+                        <button key={p.minutes} type="button" className="ax-pack" disabled={busy} onClick={() => buy(p.minutes)}>
+                            <b>{t(':n minutos', { n: p.minutes })}</b><span>{euro(p.price)}</span>
                         </button>
                     ))}
                     <button type="button" className="ax-pack-x" onClick={() => setOpen(false)}>{t('Cancelar')}</button>
                 </div>
             ) : (
-                <button type="button" className="ui-btn ui-btn-accent" onClick={() => setOpen(true)}>{t('Comprar créditos')}</button>
+                <button type="button" className="ui-btn ui-btn-accent" onClick={() => setOpen(true)}>{t('Comprar minutos')}</button>
             )}
-            <p className="ax-hint">{t('1 crédito = 1 conversa com o Alex, até :m minutos.', { m: alex.minutes })}</p>
+            <p className="ax-hint">{t('Os minutos comprados servem só neste curso.')}</p>
         </>
     );
 }

@@ -8,6 +8,8 @@ use App\Models\Company;
 use App\Models\ContactRequest;
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -280,17 +282,18 @@ class TeamsAndRequestsTest extends TestCase
         ])->assertSessionHasNoErrors();
     }
 
-    public function test_authorizing_twice_gives_access_or_credits_only_once(): void
+    public function test_authorizing_twice_gives_access_or_minutes_only_once(): void
     {
         $gestor = $this->user('gestor_cursos');
-        $aluno = $this->user('aluno', ['alex_credits' => 0]);
-        $r = ContactRequest::create(['kind' => 'creditos', 'type' => 'particular', 'status' => 'pago', 'name' => $aluno->name, 'email' => $aluno->email, 'user_id' => $aluno->id, 'credits' => 10, 'message' => 'Créditos']);
+        $aluno = $this->user('aluno');
+        $course = $this->course('Diagnóstico OBD-II');
+        $r = ContactRequest::create(['kind' => 'minutos', 'type' => 'particular', 'status' => 'pago', 'name' => $aluno->name, 'email' => $aluno->email, 'user_id' => $aluno->id, 'course_id' => $course->id, 'minutes' => 60, 'amount' => 18, 'message' => 'Minutos']);
 
         $this->actingAs($gestor)->post("/gestao/pedidos/{$r->id}/autorizar", ['payment_ref' => 'MB Way 12/11'])->assertRedirect();
-        // O segundo clique não dá os créditos outra vez
-        $this->assertSame(10, $aluno->fresh()->alex_credits);
+        // O segundo clique (ou um segundo aviso do fornecedor) não dá os minutos outra vez
         $this->actingAs($gestor)->post("/gestao/pedidos/{$r->id}/autorizar", ['payment_ref' => 'MB Way 12/11']);
-        $this->assertSame(10, $aluno->fresh()->alex_credits);
+        $this->assertFalse(app(\App\Services\Purchases::class)->confirm($r->fresh(), 'MB Way 12/11'));
+        $this->assertSame(60, \App\Models\AlexMinute::bought($aluno->id, $course->id));
         $this->assertSame('concluido', $r->fresh()->status);
     }
 
@@ -333,8 +336,16 @@ class TeamsAndRequestsTest extends TestCase
         $aluno = $this->user('aluno');
         $course = $this->course('Diagnóstico OBD-II');
 
-        $this->actingAs($aluno)->post("/cursos/{$course->slug}/comprar")->assertRedirect();
+        // Sem NIF no perfil, a compra pede-o (e não cria o pedido)
+        $this->actingAs($aluno)->post("/cursos/{$course->slug}/comprar")->assertSessionHasErrors('nif');
+        $this->actingAs($aluno)->post("/cursos/{$course->slug}/comprar", ['nif' => '123456788'])->assertSessionHasErrors('nif');
+        $this->assertSame(0, ContactRequest::count());
+
+        $aluno->update(['phone' => '912345678']);
+        $this->actingAs($aluno)->post("/cursos/{$course->slug}/comprar", ['nif' => 'PT 123 456 789'])->assertSessionHasNoErrors()->assertRedirect();
+        $this->assertSame('123456789', $aluno->fresh()->nif); // fica no perfil
         $r = ContactRequest::firstOrFail();
+        $this->assertSame(['912345678', '123456789'], [$r->phone, $r->nif]); // e segue no pedido, para a fatura
         $this->assertSame(['compra', 'particular', 'aguardar_pagamento'], [$r->kind, $r->type, $r->status]);
         $this->assertFalse($aluno->enrollments()->exists());
 
@@ -441,5 +452,32 @@ class TeamsAndRequestsTest extends TestCase
         // Volta a ligar
         $this->actingAs($sergio)->putJson('/definicoes/notificacoes', ['reminders' => true])->assertNoContent();
         $this->assertTrue($sergio->fresh()->email_reminders);
+    }
+    /** Erro de 2026-12-05: a Ana tinha 60% na avaliação final e a equipa mostrava «—». */
+    public function test_the_team_grade_counts_the_final_evaluation(): void
+    {
+        $this->assertSame(60, $this->teamGradeWithFinal('questions'));
+    }
+
+    public function test_a_final_evaluation_with_the_avatar_has_no_grade_yet(): void
+    {
+        // Vem da plataforma dos avatares: até lá não conta
+        $this->assertNull($this->teamGradeWithFinal('avatar'));
+    }
+
+    private function teamGradeWithFinal(string $mode): ?int
+    {
+        $gestor = $this->user('gestor_cursos');
+        $course = $this->course('Recertificação AVAC');
+        $course->forceFill(['final_mode' => $mode, 'final_weight' => 50])->save();
+        $this->createTeam($gestor, $this->paidCompanyRequest($course), $course);
+        $sergio = User::where('email', 'sergio@moura.pt')->first();
+        $final = Quiz::create(['course_id' => $course->id, 'title' => 'Avaliação final', 'passing_score' => 70]);
+        foreach ([45, 60] as $score) {
+            QuizAttempt::create(['user_id' => $sergio->id, 'quiz_id' => $final->id, 'score' => $score, 'passed' => false, 'answers' => [], 'attempted_at' => now()]);
+        }
+        $page = $this->actingAs(User::where('email', 'paulo@moura.pt')->first())->get('/equipa')->assertOk()->viewData('page');
+
+        return collect($page['props']['report']['members'])->firstWhere('email', 'sergio@moura.pt')['courses'][$course->id]['score'];
     }
 }

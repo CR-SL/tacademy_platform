@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AlexConversation;
+use App\Models\AlexMinute;
 use App\Models\ContactRequest;
 use App\Models\Course;
 use App\Models\Enrollment;
@@ -26,7 +27,7 @@ use RuntimeException;
  */
 class AlexService
 {
-    // avaliacao: a avaliação final do curso, no botão Avaliação da aula (à parte das conversas do dia, sem créditos)
+    // avaliacao: a avaliação final do curso, no botão Avaliação da aula (não gasta minutos)
     // teste: teste com avatar de uma atividade; roleplay: roleplay de uma atividade (fase 2, 2026-11-27)
     public const PLACES = ['inicio', 'aula', 'avaliacao', 'teste', 'roleplay'];
 
@@ -90,14 +91,15 @@ class AlexService
             return null;
         }
 
+        // O curso cujos minutos as conversas gastam (o da aula; fora das aulas, o do avatar de dúvidas)
+        $metered = $this->meteredCourse($user, $place === 'aula' ? $request->route('course') : null);
+
         return [
             'place' => $place,
             'lesson' => $lesson?->ulid,
-            // Minutos incluídos que ainda tem no curso (o da aula; no Início, o mais recente com avatar)
-            'left' => $this->minutesLeft($user, $this->meteredCourse($user, $place === 'aula' ? $request->route('course') : null)),
-            'included' => $this->courseMinutes(),
-            'credits' => (int) $user->alex_credits,
-            'free' => $this->hasFreeTalks($user),
+            // Minutos de avatar que ainda tem nesse curso, de um total = incluídos + comprados
+            'left' => $this->minutesLeft($user, $metered),
+            'total' => $this->courseMinutes() + ($metered ? AlexMinute::bought($user->id, $metered->id) : 0),
             'minutes' => $this->minutes(),
             'help' => $place === 'aula' ? $help : true,
             'name' => $this->helpName($place === 'aula' ? $request->route('course') : $helpCourse),
@@ -108,7 +110,7 @@ class AlexService
                 'done' => $this->evaluationDone($user, $request->route('course'), $lesson),
                 'module' => false,
             ] : null,
-            ...$this->shop($user),
+            ...$this->shop($user, $metered),
         ];
     }
 
@@ -118,25 +120,33 @@ class AlexService
         return trim((string) $course?->alex_name) ?: 'Alex';
     }
 
-    /** Pacotes de créditos à venda e se já há uma compra à espera do gestor. */
-    private function shop(User $user): array
+    /** Pacotes de minutos à venda para este curso e a compra que ainda espera pelo pagamento. */
+    private function shop(User $user, ?Course $course): array
     {
         return [
-            'packs' => collect(config('services.tavus.packs', []))->map(fn ($price, $credits) => ['credits' => (int) $credits, 'price' => (float) $price])->values(),
-            'pending' => ContactRequest::where('user_id', $user->id)->where('kind', 'creditos')->whereIn('status', ContactRequest::OPEN)->value('credits'),
+            'shop' => $course?->slug,
+            'packs' => self::packs(),
+            'pending' => $course ? $this->pendingMinutes($user, $course) : null,
         ];
+    }
+
+    /** Pacotes de minutos à venda: [{minutes, price}] (config services.tavus.packs). */
+    public static function packs(): array
+    {
+        return collect(config('services.tavus.packs', []))->map(fn ($price, $minutes) => ['minutes' => (int) $minutes, 'price' => (float) $price])->values()->all();
+    }
+
+    /** Minutos de uma compra deste curso ainda à espera do pagamento (ou null). */
+    public function pendingMinutes(User $user, Course $course): ?int
+    {
+        return ContactRequest::where('user_id', $user->id)->where('course_id', $course->id)->where('kind', 'minutos')
+            ->whereIn('status', ContactRequest::OPEN)->value('minutes');
     }
 
     /** Cursos com o Alex: ligado no editor do curso (formador IA). */
     public function isAlexCourse(Course $course): bool
     {
         return (bool) $course->alex_enabled;
-    }
-
-    /** Conversas grátis por dia: quem tem um curso com o avatar (e o admin). */
-    public function hasFreeTalks(User $user): bool
-    {
-        return $user->isAdmin() || $this->alexCourses($user)->isNotEmpty();
     }
 
     /** Inscrito no curso (ou a equipa em pré-visualização). */
@@ -195,7 +205,6 @@ class AlexService
         return false;
     }
 
-    /** Conversas grátis que ainda há hoje (0 para quem não tem um curso com o avatar). */
     /** Lugares que gastam os minutos incluídos no curso: as dúvidas (avatar de ajuda) e os roleplays. */
     public const METERED = ['inicio', 'aula', 'roleplay'];
 
@@ -206,8 +215,8 @@ class AlexService
     }
 
     /**
-     * Minutos incluídos que o aluno ainda tem neste curso. Contam as conversas grátis (sem crédito) que não falharam,
-     * pelo tempo que duraram (as que ainda estão abertas, até agora). Sem curso: 0.
+     * Minutos de avatar que o aluno ainda tem neste curso: os incluídos mais os comprados para este curso, menos as
+     * conversas das dúvidas e dos roleplays que não falharam, pelo tempo que duraram (as abertas, até agora). Sem curso: 0.
      */
     public function minutesLeft(User $user, ?Course $course): int
     {
@@ -215,12 +224,12 @@ class AlexService
             return 0;
         }
         $seconds = AlexConversation::where('user_id', $user->id)->where('course_id', $course->id)
-            ->whereIn('place', self::METERED)->where('status', '!=', 'failed')->where('paid_credit', false)
+            ->whereIn('place', self::METERED)->where('status', '!=', 'failed')
             ->get(['created_at', 'ended_at'])
             ->sum(fn ($c) => max(0, (int) $c->created_at->diffInSeconds($c->ended_at ?? now(), true)));
 
         // Minutos completos: uns segundos de ligação não gastam um minuto inteiro
-        return max(0, $this->courseMinutes() - intdiv((int) $seconds, 60));
+        return max(0, $this->courseMinutes() + AlexMinute::bought($user->id, $course->id) - intdiv((int) $seconds, 60));
     }
 
     /**
@@ -260,7 +269,7 @@ class AlexService
      * Começa uma conversa. Devolve o que a página precisa para entrar na sala.
      *
      * @throws AuthorizationException quando o aluno não pode falar com o Alex aqui
-     * @throws AlexLimitReached quando já usou as conversas grátis de hoje e não tem créditos
+     * @throws AlexLimitReached quando já gastou os minutos de avatar do curso (incluídos e comprados)
      * @throws AlexEvaluationDone quando já fez a avaliação final deste curso
      * @throws RuntimeException quando o Tavus falha
      */
@@ -298,40 +307,35 @@ class AlexService
 
         // Contar e criar com a linha da pessoa bloqueada (auditoria, ponto 17): dois pedidos ao mesmo tempo não podem
         // ver os dois "ainda tens 1 conversa grátis" (ou "ainda tens 1 tentativa"). O Tavus é chamado só depois.
-        [$conversation, $paid] = DB::transaction(function () use ($user, $place, $course, $lesson) {
+        $conversation = DB::transaction(function () use ($user, $place, $course, $lesson) {
             User::whereKey($user->id)->lockForUpdate()->value('id');
             if ($place === 'avaliacao' && $this->evaluationDone($user, $course, $lesson)) {
                 throw new AlexEvaluationDone;
             }
 
-            // Primeiro as conversas grátis do dia; depois 1 crédito por conversa
-            // As dúvidas e os roleplays gastam os minutos incluídos no curso; acabados, 1 crédito por conversa.
-            // Os testes com avatar e a avaliação final não gastam nada.
+            // As dúvidas e os roleplays gastam os minutos de avatar do curso (incluídos e comprados); acabados, compram-se
+            // mais. Os testes com avatar e a avaliação final não gastam nada.
             $left = in_array($place, self::METERED, true) ? $this->minutesLeft($user, $course) : null;
-            $paid = $left !== null && $left <= 0;
-            if ($paid && User::whereKey($user->id)->where('alex_credits', '>', 0)->decrement('alex_credits') === 0) {
+            if ($left !== null && $left <= 0) {
                 throw new AlexLimitReached;
             }
-            // Uma conversa grátis não passa dos minutos que ainda há
-            $this->cap = $left !== null && ! $paid ? max(1, min($this->minutesFor($place, $course, $lesson), $left)) : null;
+            // A conversa não passa dos minutos que ainda há
+            $this->cap = $left !== null ? max(1, min($this->minutesFor($place, $course, $lesson), $left)) : null;
 
-            return [AlexConversation::create([
+            return AlexConversation::create([
                 'user_id' => $user->id,
                 'course_id' => $course?->id,
                 'lesson_id' => $lesson?->id,
                 'place' => $place,
-                'paid_credit' => $paid,
                 'status' => 'starting',
-            ]), $paid];
+            ]);
         });
 
         try {
             $room = $this->tavus->createConversation($this->payload($user, $place, $course, $lesson));
         } catch (RuntimeException $e) {
+            // Conversa falhada não gasta minutos
             $conversation->update(['status' => 'failed', 'end_reason' => Str::limit($e->getMessage(), 110)]);
-            if ($paid) {
-                User::whereKey($user->id)->increment('alex_credits'); // as falhas do Tavus não gastam créditos
-            }
             throw $e;
         }
 
@@ -343,7 +347,6 @@ class AlexService
             'token' => $room['meeting_token'],
             'endsAt' => $conversation->created_at->copy()->addMinutes($this->cap ?? $this->minutesFor($place, $course, $lesson))->toIso8601String(),
             'left' => $this->minutesLeft($user, $course),
-            'credits' => (int) $user->fresh()->alex_credits,
         ];
     }
 

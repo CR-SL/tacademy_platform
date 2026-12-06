@@ -6,6 +6,7 @@ import '../../css/courses.css';
 import { t } from '@/i18n';
 import { tilt, untilt } from '@/Components/ui/tilt';
 import { IconClose, useFocusTrap } from '@/Components/ui';
+import { CatalogOpinions, avgText } from '@/Components/Opinions';
 
 // Catálogo da plataforma, aberto a quem ainda não tem conta: separadores por área e aba lateral
 // com o detalhe. Comprar pede sessão. A pesquisa é a lupa do topo (a do catálogo saiu a 2026-11-24).
@@ -31,6 +32,11 @@ function Card({ c, i, onOpen }) {
                 <span className="cc-txt">
                     <span className="cc-mono">{c.areaName} · {t(c.level)}</span>
                     <span className="cc-ttl">{c.title}</span>
+                    {c.rating?.avg != null && (
+                        <span className="cc-rt" role="img" aria-label={t(':avg de 5 estrelas, :n opiniões', { avg: avgText(c.rating.avg), n: c.rating.count })}>
+                            <span aria-hidden="true">★</span> {avgText(c.rating.avg)} <small>({c.rating.count})</small>
+                        </span>
+                    )}
                     <span className="cc-meta"><span>{dur(c.minutes)} · {t(':n aulas', { n: c.lessons })}</span><span className="cc-price">{euro(c.price)}</span></span>
                 </span>
             </span></span>
@@ -41,6 +47,8 @@ function Card({ c, i, onOpen }) {
 // Botão do rodapé do detalhe: ir para o curso, compra pendente ou comprar (simulado)
 function FootAction({ c, owned, pending, guest }) {
     const [busy, setBusy] = useState(false);
+    const [nif, setNif] = useState('');
+    const { auth: { user } = {}, errors = {} } = usePage().props;
     // Sem sessão: entrar (ou criar conta) e voltar a este curso para comprar
     if (guest) {
         const to = (extra = '') => `/plataforma/cursos?curso=${encodeURIComponent(c.slug)}&entrar=1${extra}`;
@@ -55,16 +63,31 @@ function FootAction({ c, owned, pending, guest }) {
         return <Link className="cc-cta" href={`/plataforma/meus-cursos?curso=${encodeURIComponent(c.slug)}`}>{t('Ir para o curso')}<span aria-hidden="true">→</span></Link>;
     }
     if (pending.includes(c.id)) return <span className="cc-cta cc-wait">{t('A aguardar autorização')}</span>;
-    const buy = () => router.post(`/cursos/${encodeURIComponent(c.slug)}/comprar`, {}, {
-        preserveState: true,
-        preserveScroll: true,
-        onStart: () => setBusy(true),
-        onFinish: () => setBusy(false),
-    });
-    return (
-        <button className="cc-cta" type="button" onClick={buy} disabled={busy}>
+    // Comprar com valor pede o NIF (para a fatura) a quem ainda não o tem no perfil; fica guardado
+    const askNif = c.price > 0 && !user?.nif;
+    const buy = (e) => {
+        e?.preventDefault();
+        router.post(`/cursos/${encodeURIComponent(c.slug)}/comprar`, askNif ? { nif } : {}, {
+            preserveState: true,
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onFinish: () => setBusy(false),
+        });
+    };
+    const button = (
+        <button className="cc-cta" type={askNif ? 'submit' : 'button'} onClick={askNif ? undefined : buy} disabled={busy}>
             {busy ? t('A registar…') : t('Comprar curso')}<span aria-hidden="true">→</span>
         </button>
+    );
+    if (!askNif) return button;
+    return (
+        <form className="cc-nif" onSubmit={buy} noValidate>
+            <label htmlFor="cc-nif">{t('O teu NIF, para a fatura')}</label>
+            <input id="cc-nif" className="ui-input" autoComplete="off" maxLength={30} value={nif} onChange={(e) => setNif(e.target.value)}
+                aria-invalid={errors.nif ? true : undefined} aria-describedby={errors.nif ? 'cc-nif-err' : undefined} />
+            {errors.nif && <span id="cc-nif-err" className="ui-err">{errors.nif}</span>}
+            {button}
+        </form>
     );
 }
 
@@ -116,6 +139,7 @@ function Detail({ c, owned, pending, guest, onClose }) {
                                 )) : <p style={{ margin: '14px 0' }}>{t('Programa em preparação.')}</p>}
                             </div>
                         </div>
+                        <CatalogOpinions key={c.slug} slug={c.slug} rating={c.rating} />
                     </div>
                 </div>
                 <div className="cc-d-foot">

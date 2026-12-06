@@ -29,6 +29,8 @@
 .en-form { display: flex; flex-direction: column; gap: 14px; }
 .en-form .ui-input { height: 48px; }
 .en-form .ui-btn { margin-top: 4px; }
+.en-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 420px) { .en-pair { grid-template-columns: 1fr; } }
 .en-pw-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: -8px; }
 .en-pw { position: relative; }
 .en-pw .ui-input { padding-right: 92px; }

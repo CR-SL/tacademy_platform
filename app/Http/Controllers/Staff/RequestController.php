@@ -8,10 +8,10 @@ use App\Models\Company;
 use App\Models\ContactRequest;
 use App\Models\Course;
 use App\Models\User;
+use App\Services\Purchases;
 use App\Services\TeamService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -23,7 +23,7 @@ use Inertia\Response;
  */
 class RequestController extends Controller
 {
-    public function __construct(private TeamService $teams) {}
+    public function __construct(private TeamService $teams, private Purchases $purchases) {}
 
     public function index(Request $request): Response
     {
@@ -44,7 +44,7 @@ class RequestController extends Controller
                 'team_size' => $r->team_size,
                 'course' => $r->course ? ['id' => $r->course->id, 'title' => $r->course->title] : null,
                 'packs' => $r->packs,
-                'credits' => $r->credits,
+                'minutes' => $r->minutes,
                 'amount' => $r->amount !== null ? (float) $r->amount : null,
                 'payment_ref' => $r->payment_ref,
                 'needs_payment' => $r->needsPayment(),
@@ -126,78 +126,21 @@ class RequestController extends Controller
     }
 
     /**
-     * Compra a título pessoal → dá acesso ao curso, ou os créditos de avatar. Ainda não há pagamento pela plataforma:
-     * quando a compra envolve dinheiro, o gestor tem de escrever a referência do pagamento que confirmou.
+     * Compra a título pessoal → dá acesso ao curso, ou os minutos de avatar do curso. Ainda não há pagamento pela
+     * plataforma: quando a compra envolve dinheiro, o gestor tem de escrever a referência do pagamento que confirmou.
+     * A entrega fica em Purchases::confirm, o mesmo que o aviso do fornecedor de pagamentos vai chamar.
      */
     public function authorizePurchase(Request $request, ContactRequest $contactRequest): RedirectResponse
     {
         $ref = $this->paymentRef($request, $contactRequest);
-        if ($contactRequest->kind === 'creditos') {
-            return $this->authorizeCredits($request, $contactRequest, $ref);
+        if (! $this->purchases->confirm($contactRequest, $ref, $request->user()->id)) {
+            return back()->with('status', __('Este pedido já tinha sido tratado.'));
         }
-        abort_unless($contactRequest->kind === 'compra' && $contactRequest->type === 'particular' && in_array($contactRequest->status, ContactRequest::AUTHORIZABLE, true)
-            && $contactRequest->user_id && $contactRequest->course_id, 422, __('Este pedido não é uma compra pessoal por autorizar.'));
+        $name = $contactRequest->requester->name;
 
-        $student = User::findOrFail($contactRequest->user_id);
-        $done = DB::transaction(function () use ($request, $contactRequest, $student, $ref) {
-            if (! $this->claim($request, $contactRequest, $ref)) return false;
-            $this->teams->enroll($student, $contactRequest->course_id, null);
-
-            return true;
-        });
-        if (! $done) return back()->with('status', __('Este pedido já tinha sido tratado.'));
-
-        $course = $contactRequest->course;
-        $amount = $contactRequest->amount ?? $course->price;
-        PlatformMail::inLocaleOf($student, fn () => PlatformMail::deliver($student->email, new PlatformMail(
-            subjectLine: __('Já tens acesso ao curso :course', ['course' => $course->title]),
-            heading: __('Olá :name, o teu curso está pronto', ['name' => Str::before($student->name, ' ')]),
-            lines: [__('A tua compra foi confirmada e o curso já está na tua conta. Podes começar quando quiseres.')],
-            actionText: __('Começar o curso'),
-            actionUrl: url('/plataforma/cursos'),
-            badge: __('Compra confirmada'),
-            card: PlatformMail::courseCard($course),
-            summaryTitle: __('Resumo da compra'),
-            summary: array_values(array_filter([
-                [__('Curso'), $course->title],
-                $amount !== null ? [__('Valor pago'), number_format((float) $amount, 2, ',', ' ').' €'] : null,
-                $ref ? [__('Referência do pagamento'), $ref] : null,
-                [__('Data'), now()->format('d/m/Y')],
-                [__('Acesso'), $course->access_months ? __('Durante :n meses', ['n' => $course->access_months]) : __('Sem fim')],
-            ])),
-            steps: [
-                __('Abre o curso em Os meus cursos e escolhe a primeira aula.'),
-                __('O teu progresso fica guardado: retomas sempre onde paraste, no computador ou no telemóvel.'),
-                __('Conclui as aulas e os testes para receberes o certificado t.academy.'),
-            ],
-        )));
-
-        return back()->with('status', __('Acesso autorizado. :name já tem o curso.', ['name' => $student->name]));
-    }
-
-    /** Compra de créditos de avatar paga → os créditos entram na conta do aluno. */
-    private function authorizeCredits(Request $request, ContactRequest $contactRequest, ?string $ref): RedirectResponse
-    {
-        abort_unless(in_array($contactRequest->status, ContactRequest::AUTHORIZABLE, true) && $contactRequest->user_id && $contactRequest->credits > 0, 422, __('Este pedido não é uma compra de créditos por autorizar.'));
-
-        $student = User::findOrFail($contactRequest->user_id);
-        $done = DB::transaction(function () use ($request, $contactRequest, $student, $ref) {
-            if (! $this->claim($request, $contactRequest, $ref)) return false;
-            $student->increment('alex_credits', $contactRequest->credits);
-
-            return true;
-        });
-        if (! $done) return back()->with('status', __('Este pedido já tinha sido tratado.'));
-
-        PlatformMail::inLocaleOf($student, fn () => PlatformMail::deliver($student->email, new PlatformMail(
-            subjectLine: __('Os teus créditos de avatar já estão disponíveis'),
-            heading: __('Olá :name, já podes falar com o Alex', ['name' => Str::before($student->name, ' ')]),
-            lines: [__('A tua compra de :n créditos foi autorizada. Cada crédito vale uma conversa com o Alex.', ['n' => $contactRequest->credits])],
-            actionText: __('Falar com o Alex'),
-            actionUrl: url('/dashboard'),
-        )));
-
-        return back()->with('status', __(':name recebeu :n créditos de avatar.', ['name' => $student->name, 'n' => $contactRequest->credits]));
+        return back()->with('status', $contactRequest->kind === 'minutos'
+            ? __(':name recebeu :n minutos de avatar no curso :course.', ['name' => $name, 'n' => $contactRequest->minutes, 'course' => $contactRequest->course->title])
+            : __('Acesso autorizado. :name já tem o curso.', ['name' => $name]));
     }
 
     /**
@@ -211,19 +154,5 @@ class RequestController extends Controller
         ], ['payment_ref.required' => __('Escreve a referência do pagamento (MB Way, transferência, fatura…) antes de autorizar.')])['payment_ref'] ?? null;
 
         return trim((string) $ref) ?: $contactRequest->payment_ref;
-    }
-
-    /**
-     * Passa a compra a "concluido" só se ainda estiver por autorizar, com a linha bloqueada (chamar dentro de uma
-     * transação). Dois cliques ao mesmo tempo: só o primeiro muda o estado, por isso o acesso ou os créditos só se
-     * dão uma vez. Pelo modelo, para o registo de atividade continuar a ver a mudança de estado.
-     */
-    private function claim(Request $request, ContactRequest $contactRequest, ?string $ref): bool
-    {
-        $locked = ContactRequest::whereKey($contactRequest->id)->lockForUpdate()->first();
-        if (! $locked || ! in_array($locked->status, ContactRequest::AUTHORIZABLE, true)) return false;
-        $locked->update(['status' => 'concluido', 'payment_ref' => $ref, 'assigned_to' => $locked->assigned_to ?? $request->user()->id]);
-
-        return true;
     }
 }

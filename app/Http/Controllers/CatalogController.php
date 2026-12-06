@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\ContactRequest;
 use App\Models\Course;
+use App\Services\Opinions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -44,7 +45,10 @@ class CatalogController extends Controller
         $images = config('tacademy.course_images');
         $fallback = config('tacademy.course_image_fallback');
 
-        $items = $courses->map(function (Course $c) use ($images, $fallback) {
+        // Opiniões aprovadas: média (com pelo menos 3) e número, para o cartão e a caixa do curso
+        $ratings = app(Opinions::class)->summaries($courses->pluck('id'));
+
+        $items = $courses->map(function (Course $c) use ($images, $fallback, $ratings) {
             $lessons = $c->modules->flatMap->lessons;
 
             return [
@@ -69,6 +73,8 @@ class CatalogController extends Controller
                     ])->values(),
                 ])->values(),
                 'instructor' => $c->instructor?->name,
+                'instructorId' => $c->instructor_id,
+                'rating' => $ratings[$c->id] ?? ['count' => 0, 'avg' => null],
             ];
         })->values();
 

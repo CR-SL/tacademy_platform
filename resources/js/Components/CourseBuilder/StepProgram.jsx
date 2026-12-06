@@ -497,7 +497,8 @@ function VideoUpload({ l, set }) {
     );
 }
 
-const ATTACH_TYPES = /.(pdf|jpe?g|png|webp|docx?|xlsx?|pptx?|zip)$/i;
+// PDF e imagens abrem na caixa do Material da aula; PowerPoint só para descarregar (2026-12-05). Google Slides e Forms entram por link (GoogleLinkAdd).
+const ATTACH_TYPES = /\.(pdf|jpe?g|png|webp|pptx?)$/i;
 
 // Anexos das aulas: enviados aos pedaços, como os vídeos (sem limite do servidor por pedido, com progresso)
 // bare: dentro do bloco "Material didático" (sem título próprio, com a caixa grande para carregar)
@@ -506,12 +507,13 @@ function Attachments({ l, set, bare, main = bare }) {
     const [progress, setProgress] = useState(null); // null = parado; 0..1 = a enviar
     const [name, setName] = useState('');
     const [err, setErr] = useState('');
+    const [linking, setLinking] = useState(false);
     const cancel = useRef(false);
 
     const send = async (file) => {
         if (!file) return;
         setErr('');
-        if (!ATTACH_TYPES.test(file.name)) { setErr(t('Este tipo de ficheiro não é aceite. Usa PDF, imagens, Office ou zip.')); return; }
+        if (!ATTACH_TYPES.test(file.name)) { setErr(t('Este tipo de ficheiro não é aceite. Usa PDF, imagens (JPG, PNG, WebP) ou PowerPoint.')); return; }
         if (file.size > attachmentMaxMb * 1024 * 1024) { setErr(t('O ficheiro não pode ter mais de :mb MB.', { mb: attachmentMaxMb })); return; }
         const id = crypto.randomUUID();
         const total = Math.max(1, Math.ceil(file.size / VIDEO_CHUNK));
@@ -557,9 +559,9 @@ function Attachments({ l, set, bare, main = bare }) {
             )}
             {l.attachments.map((a, i) => (
                 <div key={a.path} className={`flex items-center gap-2.5 px-2.5 py-2 text-[13.5px] ${bare ? 'bg-surface' : 'bg-page'}`}>
-                    <span className="bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-on-ink">{a.name.split('.').pop()}</span>
+                    <AttachTag a={a} />
                     <a href={a.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate hover:underline">{a.name}</a>
-                    <small className="text-muted">{formatBytes(a.size)}</small>
+                    <small className="shrink-0 text-muted">{GOOGLE[a.kind] ? GOOGLE[a.kind] : formatBytes(a.size)}</small>
                     <IconButton label={t('Remover ficheiro')} danger className="ml-auto" onClick={() => set((x) => { x.attachments.splice(i, 1); })}>✕</IconButton>
                 </div>
             ))}
@@ -573,16 +575,108 @@ function Attachments({ l, set, bare, main = bare }) {
                     <div className="h-1.5 bg-track"><div className="h-full bg-accent transition-[width]" style={{ width: `${progress * 100}%` }} /></div>
                 </div>
             )}
-            {l.attachments.length < 20 && !busy && (
+            {l.attachments.length < 20 && !busy && !linking && (
+                <div className={main ? 'grid gap-2 sm:grid-cols-2' : 'flex flex-wrap gap-x-5'}>
                 <label className={main
                     ? 'block cursor-pointer border-[1.5px] border-dashed border-line bg-surface p-4 text-center text-sm text-muted hover:border-accent hover:text-ink'
                     : 'cursor-pointer self-start py-1 font-display text-[13.5px] font-semibold text-accent-ink hover:text-ink'}>
-                    <input type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
+                    <input type="file" className="sr-only" accept=".pdf,.jpg,.jpeg,.png,.webp,.ppt,.pptx"
                         onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
-                    {main ? <><b className="text-ink">{t('Carregar ficheiro')}</b>{' '}{t('· PDF, imagens, Office · até :mb MB', { mb: attachmentMaxMb })}</> : t('+ Anexar ficheiro')}
+                    {main ? <><b className="text-ink">{t('Carregar ficheiro')}</b>{' '}{t('· PDF, imagens ou PowerPoint · até :mb MB', { mb: attachmentMaxMb })}</> : t('+ Anexar ficheiro')}
                 </label>
+                <button type="button" onClick={() => setLinking(true)} className={main
+                    ? 'border-[1.5px] border-dashed border-line bg-surface p-4 text-center text-sm text-muted hover:border-accent hover:text-ink'
+                    : 'self-start py-1 font-display text-[13.5px] font-semibold text-accent-ink hover:text-ink'}>
+                    {main ? <><b className="text-ink">{t('+ Link do Google')}</b>{' '}{t('· Google Slides ou Google Forms')}</> : t('+ Link do Google')}
+                </button>
+                </div>
+            )}
+            {linking && (
+                <GoogleLinkAdd onCancel={() => setLinking(false)} has={(path) => l.attachments.some((a) => a.path === path)}
+                    onAdd={(a) => { set((x) => { x.attachments.push(a); }); setLinking(false); }} />
             )}
             {err && <p className="text-[13px] text-live-ink">{err}</p>}
+        </div>
+    );
+}
+
+const GOOGLE = { slides: 'Google Slides', forms: 'Google Forms' };
+
+// Etiqueta do anexo na lista do editor: o tipo do ficheiro, ou Slides/Forms com a cor do Google
+function AttachTag({ a }) {
+    const cls = a.kind === 'slides' ? 'bg-[#E8A400] text-white' : a.kind === 'forms' ? 'bg-[#6C4BC4] text-white' : 'bg-ink text-on-ink';
+    const label = a.kind === 'slides' ? 'Slides' : a.kind === 'forms' ? 'Forms' : a.name.split('.').pop();
+    return <span className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${cls}`}>{label}</span>;
+}
+
+/**
+ * «+ Link do Google» (2026-12-05): o formador cola o link de um Google Slides ou Forms; o servidor confirma o tipo, se o
+ * Google o abre sem login e sugere o nome. Só se adiciona quando está partilhado (ou quando o Google não respondeu).
+ */
+function GoogleLinkAdd({ onAdd, onCancel, has }) {
+    const [url, setUrl] = useState('');
+    const [res, setRes] = useState(null); // null | 'wait' | { … resposta do servidor } | { error }
+    const [name, setName] = useState('');
+    const input = useRef(null);
+    useEffect(() => { input.current?.focus(); }, []);
+    useEffect(() => {
+        const v = url.trim();
+        if (!v) { setRes(null); return undefined; }
+        setRes('wait');
+        let live = true;
+        const timer = setTimeout(() => {
+            window.axios.post('/formador/links/google', { url: v })
+                .then(({ data }) => { if (!live) return; setRes(data); setName(data.title || GOOGLE[data.kind]); })
+                .catch((e) => { if (live) setRes({ error: e.response?.status === 422 ? (e.response.data?.message ?? t('Este link não abre na aula.')) : t('Não foi possível confirmar o link. Tenta outra vez.') }); });
+        }, 450);
+        return () => { live = false; clearTimeout(timer); };
+    }, [url]);
+
+    const dup = res?.path && has(res.path);
+    const canAdd = res?.path && !dup && (res.status === 'ok' || res.status === 'unknown');
+    const add = () => canAdd && onAdd({ name: name.trim() || GOOGLE[res.kind], path: res.path, size: 0, url: res.url, kind: res.kind });
+    const what = res?.kind && GOOGLE[res.kind];
+
+    return (
+        <div className="flex flex-col gap-2.5 bg-surface p-3 ring-[1.5px] ring-inset ring-ink">
+            <div className="flex gap-2">
+                <input ref={input} className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500}
+                    placeholder={t('Cola aqui o link (docs.google.com/…)')} aria-label={t('Link do Google Slides ou Google Forms')}
+                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } if (e.key === 'Escape') onCancel(); }} />
+                <button type="button" className="ui-btn ui-btn-line" onClick={onCancel}>{t('Cancelar')}</button>
+            </div>
+            {res === 'wait' && <p className="bg-page px-3 py-2 text-[13px] text-muted" role="status">{t('A confirmar com o Google se o link está partilhado…')}</p>}
+            {res?.error && <p className="bg-[#FBE7E3] px-3 py-2 text-[13px] text-[#7A2112]" role="alert"><b>{t('Este link não abre na aula.')}</b>{' '}{res.error}</p>}
+            {dup && <p className="bg-[#FFF4D6] px-3 py-2 text-[13px] text-[#6B4A00]" role="alert">{t('Este link já está nesta aula.')}</p>}
+            {!dup && res?.status === 'private' && (
+                <p className="bg-[#FFF4D6] px-3 py-2 text-[13px] text-[#6B4A00]" role="alert">
+                    <b>{t(':what · ainda não está partilhado.', { what })}</b>{' '}
+                    {t('O Google pede login para o abrir, por isso os alunos não o veriam. Em Partilhar, escolhe «Qualquer pessoa com o link» e cola o link outra vez.')}
+                </p>
+            )}
+            {!dup && res?.status === 'missing' && <p className="bg-[#FBE7E3] px-3 py-2 text-[13px] text-[#7A2112]" role="alert">{t('O Google não encontrou este ficheiro. Confirma o link.')}</p>}
+            {!dup && res?.status === 'ok' && (
+                <p className="bg-[#E3F3E9] px-3 py-2 text-[13px] text-[#14532D]" role="status">
+                    <b>{t('✓ :what · partilhado.', { what })}</b>{' '}
+                    {res.kind === 'forms' ? t('Abre na caixa do Material. As respostas ficam no teu Google e não contam para a nota.') : t('Abre na caixa do Material, com setas para passar os diapositivos.')}
+                </p>
+            )}
+            {!dup && res?.status === 'unknown' && (
+                <p className="bg-page px-3 py-2 text-[13px] text-text" role="status">
+                    <b>{what}.</b>{' '}{t('Não conseguimos confirmar com o Google se está partilhado. Confirma que escolheste «Qualquer pessoa com o link».')}
+                </p>
+            )}
+            {canAdd && (
+                <div className="flex flex-wrap items-end gap-2">
+                    <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-semibold">
+                        {t('Nome que o aluno vê')}
+                        <input className={inputCls} value={name} maxLength={190} onChange={(e) => setName(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
+                    </label>
+                    <button type="button" className="ui-btn ui-btn-accent" onClick={add}>{t('Adicionar à aula')}</button>
+                </div>
+            )}
+            <p className="text-xs text-muted">{t('No Google, em Partilhar, escolhe «Qualquer pessoa com o link» (leitor). Nos Forms, desliga «Recolher endereços de email» se não precisares deles.')}</p>
         </div>
     );
 }

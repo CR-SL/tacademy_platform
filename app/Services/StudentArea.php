@@ -295,6 +295,7 @@ class StudentArea
                 'course' => $course->title,
                 'courseId' => $course->instructor_id ? $course->id : null,
                 'module' => $quiz->lesson_id ? $lesson->module->title : __('Avaliação final'),
+                'final' => ! $quiz->lesson_id,
                 'date' => $a->attempted_at?->translatedFormat('j M'),
                 'score' => $a->score,
                 'passed' => $a->passed,
@@ -349,12 +350,14 @@ class StudentArea
             $files = $allFiles->only($lessons->pluck('id')->all());
             $sections = $e->course->modules->map(fn ($m) => [
                 'title' => $m->title,
-                'files' => $m->lessons->flatMap(fn ($l) => $files->get($l->id, collect())->map(fn ($f) => [
+                // Os Google Forms não são documentos (são questionários da aula); os Google Slides abrem no Google
+                'files' => $m->lessons->flatMap(fn ($l) => $files->get($l->id, collect())->reject(fn ($f) => $f->kind() === 'forms')->map(fn ($f) => [
                     'id' => $f->id,
                     'name' => $f->name,
                     'lesson' => $l->title,
                     'size' => $f->size,
-                    'type' => $this->fileType($f->name.' '.$f->path),
+                    'type' => $f->kind() === 'slides' ? 'Slides' : $this->fileType($f->name.' '.$f->path),
+                    'link' => $f->isLink(),
                     'url' => $f->url(),
                 ]))->values(),
             ])->filter(fn ($s) => $s['files']->isNotEmpty())->values();

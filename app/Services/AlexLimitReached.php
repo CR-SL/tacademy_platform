@@ -4,11 +4,11 @@ namespace App\Services;
 
 use RuntimeException;
 
-/** Acabaram os minutos de avatar incluídos no curso e o aluno não tem créditos. */
+/** Acabaram os minutos de avatar do curso (os incluídos e os comprados). */
 class AlexLimitReached extends RuntimeException
 {
     public function __construct()
     {
-        parent::__construct('Acabaram os minutos de avatar incluídos no curso e não há créditos.');
+        parent::__construct('Acabaram os minutos de avatar do curso.');
     }
 }

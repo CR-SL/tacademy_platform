@@ -84,10 +84,10 @@ class HostAndThrottleTest extends TestCase
             ->assertRedirect('/forgot-password')->assertSessionHasErrors('email');
 
         for ($i = 0; $i < 10; $i++) {
-            $this->post('/register', ['name' => 'Bot', 'email' => "bot{$i}@exemplo.test", 'password' => 'palavra-nova-1234']);
+            $this->post('/register', ['name' => 'Bot', 'email' => "bot{$i}@exemplo.test", 'phone' => '912345678', 'password' => 'palavra-nova-1234']);
             $this->post('/logout');
         }
-        $this->from('/register')->post('/register', ['name' => 'Bot', 'email' => 'bot99@exemplo.test', 'password' => 'palavra-nova-1234'])
+        $this->from('/register')->post('/register', ['name' => 'Bot', 'email' => 'bot99@exemplo.test', 'phone' => '912345678', 'password' => 'palavra-nova-1234'])
             ->assertSessionHasErrors('email');
         $this->assertFalse(User::where('email', 'bot99@exemplo.test')->exists());
     }

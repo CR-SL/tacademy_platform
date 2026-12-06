@@ -302,7 +302,8 @@ class LessonController extends Controller
             // O texto da aula (notas), o que o aluno faz no exercício prático ou a situação do roleplay
             'body' => in_array('notas', $parts, true) || in_array($kind, ['exercicio', 'roleplay'], true) ? $lesson->body : null,
             'done' => $p?->status === 'completed',
-            'attachments' => $lesson->attachments()->get()->map(fn ($a) => ['name' => $a->name, 'url' => $a->url(), 'size' => $a->size])->values(),
+            // kind: pdf | image | slides | forms | file (só descarregar); embed: o iframe do Google (só depois de o aluno escolher abrir)
+            'attachments' => $lesson->attachments()->get()->map(fn ($a) => ['name' => $a->name, 'url' => $a->url(), 'size' => $a->size, 'kind' => $a->kind(), 'embed' => $a->embedUrl()])->values(),
             'checks' => $lesson->checks()->get()->map(function (LessonCheck $c) use ($answers) {
                 $answered = array_key_exists((string) $c->id, $answers);
 

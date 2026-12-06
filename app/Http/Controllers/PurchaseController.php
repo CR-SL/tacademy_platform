@@ -33,6 +33,9 @@ class PurchaseController extends Controller
         }
 
         $amount = $course->is_free ? 0 : (float) $course->price; // o preço deste momento (a receita não muda se o preço mudar)
+
+        // Para comprar (com valor) é preciso o NIF, para a fatura. Quem ainda não o tem no perfil indica-o aqui e fica guardado.
+        if ($amount > 0) $user->ensureNif($request);
         $r = ContactRequest::create([
             'kind' => 'compra',
             'type' => 'particular',
@@ -40,6 +43,8 @@ class PurchaseController extends Controller
             'status' => $amount > 0 ? 'aguardar_pagamento' : 'pago',
             'name' => $user->name,
             'email' => $user->email,
+            'phone' => $user->phone, // telefone e NIF do perfil, para o gestor combinar o pagamento e faturar
+            'nif' => $user->nif,
             'user_id' => $user->id,
             'course_id' => $course->id,
             'amount' => $amount,

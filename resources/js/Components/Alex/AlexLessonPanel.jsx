@@ -69,9 +69,8 @@ export default function AlexLessonPanel({ alex, open, onStart }) {
 // Teste com avatar: a lista dos testes e da avaliação final (a mesma do botão Avaliação); escolhido, abre a página amarela (onPick)
 export function AlexActivityPanel({ place, lesson, minutes, canStart, onStart, alex = null, tests = [], final = null, onPick = null }) {
     const s = useAlexCall();
-    // O roleplay gasta os minutos incluídos no curso; acabados, 1 crédito (o teste com avatar não gasta)
+    // O roleplay gasta os minutos de avatar do curso; acabados, compram-se mais (o teste com avatar não gasta)
     const left = s.left ?? alex?.left ?? 0;
-    const credits = s.credits ?? alex?.credits ?? 0;
     const metered = place === 'roleplay' && !!alex;
     const mine = s.place === place && s.status !== 'idle';
 
@@ -110,17 +109,15 @@ export function AlexActivityPanel({ place, lesson, minutes, canStart, onStart, a
                 </div>
                 {lesson.role && <p className="ax-brief"><b>{t('O avatar faz de')}</b>{lesson.role}</p>}
                 {lesson.body && <p className="ax-brief"><b>{t('A situação')}</b>{lesson.body}</p>}
-                {canStart && metered && left <= 0 && credits <= 0 ? (
-                    <AlexBuy alex={alex} lead={t('Já usaste os :n minutos de avatar incluídos no curso. Compra créditos para fazer o roleplay.', { n: alex.included ?? 30 })} />
+                {canStart && metered && left <= 0 ? (
+                    <AlexBuy alex={alex} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para fazer o roleplay.', { n: alex.total ?? 30 })} />
                 ) : canStart ? (
                     <>
                         <button type="button" className="ui-btn ui-btn-accent" onClick={start} disabled={isActive(s)}>
                             {t('Começar o roleplay')}
                         </button>
                         {metered && (
-                            <p className="ax-hint">{left > 0
-                                ? t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: alex.included ?? 30 })
-                                : t('Já usaste os minutos incluídos no curso. Este roleplay gasta 1 crédito (tens :n).', { n: credits })}</p>
+                            <p className="ax-hint">{t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: alex.total ?? 30 })}</p>
                         )}
                     </>
                 ) : (

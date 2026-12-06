@@ -9,7 +9,7 @@ import { t } from '@/i18n';
 function Detail({ r }) {
     return (
         <div className="pn-detail">
-            <span className="pn-lab">{t('Teste ·')}{' '}{r.course} · {r.date}</span>
+            <span className="pn-lab">{r.final ? t('Avaliação final ·') : t('Teste ·')}{' '}{r.course} · {r.date}</span>
             <h3 className="pn-disp">{r.title}</h3>
             <div className="pn-score pn-disp">{r.score}%</div>
             <p>
@@ -52,7 +52,7 @@ export default function Assessments({ results, savedLayout }) {
             summary: `${results.length} ${results.length === 1 ? t('tentativa') : t('tentativas')}`,
             body: results.length ? results.map((r) => (
                 <button key={r.id} type="button" className={`pn-a-row ${r.id === selected ? 'pn-on' : ''}`} onClick={() => setSelected(r.id)}>
-                    <span className="pn-lab">{t('Teste ·')}{' '}{r.date}</span>
+                    <span className="pn-lab">{r.final ? t('Avaliação final ·') : t('Teste ·')}{' '}{r.date}</span>
                     <b>{r.title}</b>
                     <small>{r.course}</small>
                     <em className={r.passed ? '' : 'pn-fail'}>{r.score}%</em>

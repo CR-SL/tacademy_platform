@@ -45,9 +45,16 @@ php artisan optimize
 - [ ] Testar: validar email, recuperar palavra-passe, convite de empresa, compra autorizada, pedido de contacto.
 
 **Compras na aplicação**
-- [ ] Hoje não há pagamento: comprar cria um pedido "A aguardar pagamento" e o Gestor de Cursos autoriza à mão com a referência (`PurchaseController`, Pedidos). Falta escolher o fornecedor (cartão, MB Way, Multibanco) e marcar o pedido como pago pelo aviso do fornecedor.
+Há duas compras pessoais, as duas já com o NIF (pedido na compra a quem não o tem no perfil) e o telefone:
+- **Curso:** `PurchaseController::store` cria um pedido `compra` "A aguardar pagamento", com o valor.
+- **Minutos de avatar:** cada curso com avatar inclui 30 minutos; acabados, o aluno compra um pacote de minutos que serve **só nesse curso** (`AlexController::buy`, pedido `minutos` com o curso e os minutos). Os minutos comprados ficam na tabela `alex_minutes`.
+
+Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referência. Essa confirmação está toda em **`App\Services\Purchases::confirm($pedido, $referencia)`**: passa o pedido a "concluido", dá o curso ou os minutos e envia o email. Só funciona uma vez por pedido (um segundo aviso devolve `false`).
+
+- [ ] Escolher o fornecedor de pagamentos (cartão, MB Way, Multibanco). Na compra, em vez de (ou além de) esperar pelo gestor, mandar o aluno para o pagamento do fornecedor com o id do pedido (`contact_requests.id`) e o valor (`amount`).
+- [ ] Criar a rota do aviso do fornecedor (webhook, com a assinatura verificada): pagamento confirmado → `app(Purchases::class)->confirm($pedido, $referenciaDoFornecedor)`. Não é preciso mexer em mais nada para o aluno receber o curso ou os minutos.
 - [ ] Na compra, caixa de consentimento para a exceção dos 14 dias (o curso começado perde a devolução), conforme os documentos legais.
-- [ ] Créditos do Alex: a compra funciona como a dos cursos; preços dos pacotes provisórios (`config/services.php`, `tavus.packs`).
+- [ ] Preços dos pacotes de minutos ainda provisórios (30 min 10 €, 60 min 18 €, 120 min 32 €): `config/services.php`, `tavus.packs`.
 
 **Entrar com Google e Microsoft**
 - [ ] Ainda não existe: instalar o Laravel Socialite (+ fornecedor Microsoft), criar as apps na Google Cloud e no Microsoft Entra com o endereço de retorno no domínio final, e pôr os botões na entrada (`resources/js/Pages/Auth/Entrada.jsx`).

@@ -46,7 +46,7 @@ export default function Requests({ requests, open, statuses, kinds, changeTypes,
                                         </Td>
                                         <Td>{r.kind === 'alteracao' ? <Chip tone="dark">{kinds[r.kind]}</Chip> : kinds[r.kind]}</Td>
                                         <Td className="hidden lg:table-cell">
-                                            {r.credits ? t(':n créditos de avatar', { n: r.credits }) : r.course?.title ?? (r.change_type ? changeTypes[r.change_type] : '—')}
+                                            {r.minutes ? t(':n min de avatar · :course', { n: r.minutes, course: r.course?.title }) : r.course?.title ?? (r.change_type ? changeTypes[r.change_type] : '—')}
                                             {r.packs ? <span className="text-muted"> · {r.packs === 1 ? t('1 pack') : t(':n packs', { n: r.packs })}</span> : null}
                                         </Td>
                                         <Td><Chip tone={tone[r.status]}>{statuses[r.status]}</Chip></Td>
@@ -72,8 +72,8 @@ export default function Requests({ requests, open, statuses, kinds, changeTypes,
 function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam }) {
     const reply = useForm({ body: '' });
     const isChange = r.kind === 'alteracao';
-    const credits = r.kind === 'creditos';
-    const personal = (r.kind === 'compra' || credits) && r.type === 'particular';
+    const minutes = r.kind === 'minutos';
+    const personal = (r.kind === 'compra' || minutes) && r.type === 'particular';
     const stateOptions = isChange || r.kind === 'esclarecimento' ? ['novo', 'em_esclarecimento', 'concluido', 'cancelado'] : Object.keys(statuses);
     const patch = (data) => router.patch(`/gestao/pedidos/${r.id}`, data, { preserveScroll: true, preserveState: true });
 
@@ -82,7 +82,7 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
         reply.post(`/gestao/pedidos/${r.id}/responder`, { preserveScroll: true, preserveState: true, onSuccess: () => reply.reset() });
     };
     const [confirm, confirmDialog] = useConfirm();
-    // Compra pessoal ou de créditos ainda por autorizar. Com dinheiro envolvido, só com a referência do pagamento.
+    // Compra pessoal ou de minutos ainda por autorizar. Com dinheiro envolvido, só com a referência do pagamento.
     const authorizable = personal && ['aguardar_pagamento', 'pago'].includes(r.status);
     const pay = useForm({ payment_ref: r.payment_ref ?? '' });
     const missingRef = r.needs_payment && !pay.data.payment_ref.trim();
@@ -92,7 +92,7 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
             document.getElementById('payment_ref')?.focus();
             return;
         }
-        const body = credits ? t('Recebe :n créditos de avatar (:n conversas com o Alex).', { n: r.credits }) : t('Passa a ter acesso ao curso “:v1”.', { v1: r.course?.title });
+        const body = minutes ? t('Recebe :n minutos de avatar no curso “:v1”.', { n: r.minutes, v1: r.course?.title }) : t('Passa a ter acesso ao curso “:v1”.', { v1: r.course?.title });
         if (await confirm({ title: t('Autorizar o acesso de :name?', { name: r.name }), body, action: t('Autorizar o acesso') })) {
             pay.post(`/gestao/pedidos/${r.id}/autorizar`, { preserveScroll: true, preserveState: true });
         }
@@ -137,8 +137,8 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
             {authorizable && (
                 <div className="flex flex-col gap-3 bg-accent/15 px-4 py-3 text-sm">
                     <p>{r.needs_payment
-                        ? (credits
-                            ? t('O pagamento pela plataforma ainda não está ativo. Envia ao aluno os dados de pagamento (responde em baixo) e, quando o pagamento chegar, escreve a referência e autoriza: os créditos entram na conta do aluno.')
+                        ? (minutes
+                            ? t('O pagamento pela plataforma ainda não está ativo. Envia ao aluno os dados de pagamento (responde em baixo) e, quando o pagamento chegar, escreve a referência e autoriza: os minutos entram no curso do aluno.')
                             : t('O pagamento pela plataforma ainda não está ativo. Envia ao aluno os dados de pagamento (responde em baixo) e, quando o pagamento chegar, escreve a referência e autoriza: o aluno passa a ter o curso.'))
                         : t('Curso gratuito: ao autorizar, o aluno passa a ter o curso.')}</p>
                     {r.amount > 0 && <p><b>{t('Valor')}:</b> {r.amount.toLocaleString('pt-PT', { style: 'currency', currency: 'EUR' })}</p>}
@@ -163,7 +163,7 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
                     {r.nif && <><dt className="text-muted">{t('NIF')}</dt><dd>{r.nif}</dd></>}
                     {r.team_size && <><dt className="text-muted">{t('Nº pessoas')}</dt><dd>{r.team_size}</dd></>}
                     {r.course && <><dt className="text-muted">{t('Curso')}</dt><dd>{r.course.title}</dd></>}
-                    {r.credits && <><dt className="text-muted">{t('Créditos')}</dt><dd>{t(':n conversas com o Alex', { n: r.credits })}</dd></>}
+                    {r.minutes && <><dt className="text-muted">{t('Avatar')}</dt><dd>{t(':n minutos', { n: r.minutes })}</dd></>}
                     {r.packs && <><dt className="text-muted">{isChange ? t('Pedido') : t('Packs')}</dt><dd>{r.packs}{' '}{t('× 10 lugares')}</dd></>}
                     {r.change_type && <><dt className="text-muted">{t('Alteração')}</dt><dd><b>{changeTypes[r.change_type]}</b></dd></>}
                     <dt className="text-muted">{t('Recebido')}</dt><dd>{r.date}</dd>

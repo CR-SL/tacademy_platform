@@ -8,6 +8,7 @@ use App\Models\LessonAttachment;
 use App\Models\Module;
 use App\Models\QuizAttempt;
 use App\Support\CourseFiles;
+use App\Support\GoogleLink;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -50,8 +51,13 @@ class CourseBuilder
     /** Tamanho de cada pedaço do upload de vídeo (abaixo do upload_max_filesize de 2 MB por defeito do PHP). */
     public const VIDEO_CHUNK_BYTES = 1536 * 1024;
 
-    /** Tipos de anexo das aulas (extensões; o tipo real do ficheiro é confirmado ao carregar). */
-    public const ATTACHMENT_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'zip'];
+    /**
+     * Tipos de anexo das aulas (extensões; o tipo real do ficheiro é confirmado ao carregar). Desde 2026-12-05 só os que
+     * abrem na caixa do Material (PDF e imagens) e o PowerPoint, só para descarregar (Word, Excel e zip saíram;
+     * os que já existem continuam para descarregar).
+     * Google Slides e Forms entram como links (GoogleLink).
+     */
+    public const ATTACHMENT_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'ppt', 'pptx'];
 
     /** Curso no formato do editor (React). */
     public function toEditor(Course $course): array
@@ -118,7 +124,7 @@ class CourseBuilder
                     'minutes' => $l->duration_seconds ? (int) round($l->duration_seconds / 60) : '',
                     'body' => $l->body ?? '',
                     'attachments' => $l->attachments->map(fn (LessonAttachment $a) => [
-                        'name' => $a->name, 'path' => $a->path, 'size' => $a->size, 'url' => $a->url(),
+                        'name' => $a->name, 'path' => $a->path, 'size' => $a->size, 'url' => $a->url(), 'kind' => $a->kind(),
                     ])->values()->all(),
                     'quiz' => $l->quiz ? $this->questionsToEditor($l->quiz) : [],
                     'checks' => $l->checks->map(fn ($c) => [
@@ -435,7 +441,20 @@ class CourseBuilder
             }
             if ($current->has($path)) {
                 $keep[] = $path;
-                $current[$path]->update(['order_index' => $i]);
+                // Nos links do Google o formador pode mudar o nome que o aluno vê
+                $current[$path]->update(['order_index' => $i] + (GoogleLink::isCanonical($path) && filled($a['name'] ?? null) ? ['name' => Str::limit($a['name'], 195, '')] : []));
+                continue;
+            }
+            // Link do Google Slides ou Forms (já na forma canónica, ver GoogleLink): não há ficheiro a guardar nem a apagar
+            if (GoogleLink::isCanonical($path)) {
+                if (in_array($path, $keep, true)) continue;
+                $keep[] = $path;
+                $lesson->attachments()->create([
+                    'name' => Str::limit(filled($a['name'] ?? null) ? $a['name'] : (GoogleLink::kind($path) === 'slides' ? 'Google Slides' : 'Google Forms'), 195, ''),
+                    'path' => $path,
+                    'size' => 0,
+                    'order_index' => $i,
+                ]);
                 continue;
             }
             // Anexo novo: só um ficheiro que esta pessoa carregou agora (a sua pasta, sem "..").
@@ -459,7 +478,7 @@ class CourseBuilder
             $a->delete();
             // Ficheiros do projeto não se apagam; os outros só depois de a gravação ser confirmada (pode ser recusada)
             // e só se nenhuma outra aula usar o mesmo ficheiro
-            if (! str_starts_with($a->path, '/')) {
+            if (! str_starts_with($a->path, '/') && ! $a->isLink()) {
                 $path = $a->path;
                 DB::afterCommit(function () use ($path) {
                     if (! LessonAttachment::where('path', $path)->exists()) CourseFiles::delete($path);

@@ -54,12 +54,15 @@ class SecurityHeaders
         return $response;
     }
 
-    /** Sites que podem aparecer em iframes: a própria plataforma (PDF) e os do avatar (sem YouTube nem Vimeo). */
+    /**
+     * Sites que podem aparecer em iframes: a própria plataforma (PDF), os do avatar e o Google Slides/Forms
+     * dos anexos das aulas (docs.google.com, 2026-12-05). Sem YouTube nem Vimeo.
+     */
     private static function frameSources(): string
     {
         $avatar = collect(config('tacademy.avatar_hosts', []))->flatMap(fn ($h) => ["https://$h", "https://*.$h"])->implode(' ');
 
-        return trim("'self' blob: $avatar");
+        return trim("'self' blob: ".\App\Support\GoogleLink::HOST." $avatar");
     }
 
     public static function basePolicy(): string

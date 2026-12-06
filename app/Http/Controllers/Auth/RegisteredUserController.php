@@ -38,6 +38,7 @@ class RegisteredUserController extends Controller
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', Rules\Password::defaults()], // um só campo, com "Mostrar"
             'website' => ['prohibited'], // armadilha para robôs: campo escondido que as pessoas não preenchem
+            ...User::contactRules(),
         ]);
 
         // Quem se regista publicamente é sempre aluno (o perfil é criado se ainda não existir).
@@ -46,6 +47,7 @@ class RegisteredUserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'password' => Hash::make($request->password),
+            ...User::contactValues($request->only('phone', 'nif')),
         ]);
 
         event(new Registered($user));

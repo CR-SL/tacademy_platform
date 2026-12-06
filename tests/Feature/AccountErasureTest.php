@@ -93,7 +93,7 @@ class AccountErasureTest extends TestCase
         $this->assertSame(0, ActivityLog::where('user_id', $u->id)->whereNotNull('ip')->count());
 
         // O email fica livre para uma conta nova
-        $this->post('/register', ['name' => 'Rui Silva', 'email' => 'rui@oficina.pt', 'password' => 'outra-palavra-1', 'password_confirmation' => 'outra-palavra-1'])
+        $this->post('/register', ['name' => 'Rui Silva', 'email' => 'rui@oficina.pt', 'phone' => '912345678', 'password' => 'outra-palavra-1', 'password_confirmation' => 'outra-palavra-1'])
             ->assertSessionHasNoErrors();
         $this->assertSame(1, User::where('email', 'rui@oficina.pt')->count());
     }

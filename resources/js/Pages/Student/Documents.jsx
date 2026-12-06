@@ -43,7 +43,7 @@ function Files({ course, query }) {
                             <span className="pn-tx">{f.name}<small>{f.lesson}{f.size ? ` · ${formatBytes(f.size)}` : ''}</small></span>
                             <span className="pn-acts">
                                 <a href={f.url} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-soft ui-btn-sm">{t('Abrir')}</a>
-                                <a href={f.url} download className="ui-btn ui-btn-line ui-btn-sm">{t('Descarregar')}</a>
+                                {!f.link && <a href={f.url} download className="ui-btn ui-btn-line ui-btn-sm">{t('Descarregar')}</a>}
                             </span>
                         </div>
                     ))}

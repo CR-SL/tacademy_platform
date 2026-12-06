@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\LearningService;
 use App\Services\CourseBuilder;
 use App\Support\CourseFiles;
+use App\Support\GoogleLink;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -269,7 +270,23 @@ class CourseBuilderController extends Controller
     }
 
     /**
-     * Anexo de uma aula (PDF, imagens, Office, zip), enviado aos pedaços como os vídeos: cada pedido leva só
+     * Link do Google Slides ou Forms colado no editor: devolve a forma canónica (o que se grava), o tipo, se o Google o
+     * abre sem login e o título (para sugerir o nome). Só docs.google.com e forms.gle; o servidor não pede outros sites.
+     */
+    public function googleLink(Request $request): JsonResponse
+    {
+        Gate::authorize('create', Course::class);
+        $url = trim((string) $request->validate(['url' => ['required', 'string', 'max:500']])['url']);
+        $link = GoogleLink::parse(GoogleLink::resolveShort($url) ?? $url);
+        if (! $link) {
+            return response()->json(['message' => __('Só aceitamos links do Google Slides e do Google Forms (docs.google.com).')], 422);
+        }
+
+        return response()->json([...$link, ...GoogleLink::check($link['path']), 'url' => GoogleLink::open($link['path'])]);
+    }
+
+    /**
+     * Anexo de uma aula (PDF, imagem ou PowerPoint), enviado aos pedaços como os vídeos: cada pedido leva só
      * CourseBuilder::VIDEO_CHUNK_BYTES, por isso os limites do PHP e os tempos limite do servidor não contam.
      * No último pedaço confirma o tamanho e o tipo real do ficheiro (as mesmas regras do envio de uma vez) e
      * guarda-o na pasta de anexos de quem o carrega.
@@ -286,7 +303,7 @@ class CourseBuilderController extends Controller
             'name' => ['required', 'string', 'max:255', 'regex:/\.('.implode('|', CourseBuilder::ATTACHMENT_TYPES).')$/i'],
             'chunk' => ['required', 'file', 'max:'.(int) ceil(CourseBuilder::VIDEO_CHUNK_BYTES / 1024)],
         ], [
-            'name.regex' => __('Este tipo de ficheiro não é aceite. Usa PDF, imagens, Office ou zip.'),
+            'name.regex' => __('Este tipo de ficheiro não é aceite. Usa PDF, imagens (JPG, PNG, WebP) ou PowerPoint.'),
             'size.max' => __('O ficheiro não pode ter mais de :mb MB.', ['mb' => config('tacademy.attachment_max_mb')]),
         ]);
         [$index, $total, $size] = [(int) $data['index'], (int) $data['total'], (int) $data['size']];
@@ -311,7 +328,7 @@ class CourseBuilderController extends Controller
         if (! $ok) {
             $tmp->delete($part);
 
-            return response()->json(['message' => __('O ficheiro não corresponde ao tipo indicado (PDF, imagens, Office ou zip).')], 422);
+            return response()->json(['message' => __('O ficheiro não corresponde ao tipo indicado (PDF, imagem ou PowerPoint).')], 422);
         }
         $ext = Str::lower(pathinfo($data['name'], PATHINFO_EXTENSION));
         $final = CourseBuilder::UPLOAD_DIR.'/'.CourseBuilder::attachmentDir($request->user()->id).'/'.Str::random(40).'.'.$ext;

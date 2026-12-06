@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatMinutes, levelLabels } from '@/Components/CourseBuilder/format';
 import { IconCheck } from '@/Components/Panels/icons';
 import { IconClose, useFocusTrap } from '@/Components/ui';
+import { OpinionCard } from '@/Components/Opinions';
 import '../../../css/courses.css';
 
 import { t } from '@/i18n';
@@ -83,6 +84,8 @@ export default function CourseDrawer({ detail, onClose }) {
                         </div>
                         {access.mode === 'expired' && <p className="cd-note">{t('O teu acesso a este curso terminou a :date. Fala com a t.academy para o renovar.', { date: access.expires })}</p>}
                         {access.deadline && <p className={`cd-note ${access.deadline.late ? 'cd-late' : ''}`}>{deadlineText(access.deadline)}{access.deadline.by === 'empresa' ? t(', definido pela tua empresa') : ''}.</p>}
+
+                        {detail.opinion && <OpinionCard slug={course.slug} opinion={detail.opinion} />}
 
                         <div className="cc-prog">
                             <b>{t('Programa')}</b>

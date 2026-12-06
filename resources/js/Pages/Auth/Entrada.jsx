@@ -167,7 +167,7 @@ function LoginForm({ canResetPassword }) {
 }
 
 function RegisterForm() {
-    const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '', password: '', website: '' });
+    const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '', phone: '', nif: '', password: '', website: '' });
     const [show, setShow] = useState(false);
     const submit = (e) => {
         e.preventDefault();
@@ -181,6 +181,14 @@ function RegisterForm() {
             <Field id="email" label={t('Email')} error={errors.email}>
                 <input id="email" type="email" className="ui-input" autoComplete="email" placeholder="nome@oficina.pt" value={data.email} onChange={(e) => setData('email', e.target.value)} />
             </Field>
+            <div className="en-pair">
+                <Field id="phone" label={t('Telefone')} error={errors.phone}>
+                    <input id="phone" type="tel" className="ui-input" autoComplete="tel" inputMode="tel" maxLength={30} value={data.phone} onChange={(e) => setData('phone', e.target.value)} />
+                </Field>
+                <Field id="nif" label={t('NIF (opcional)')} error={errors.nif}>
+                    <input id="nif" className="ui-input" autoComplete="off" maxLength={30} value={data.nif} onChange={(e) => setData('nif', e.target.value)} />
+                </Field>
+            </div>
             <Field id="password" label={t('Palavra-passe')} hint={t('Pelo menos 10 carateres.')} error={errors.password}>
                 <div className="en-pw">
                     <input id="password" type={show ? 'text' : 'password'} className="ui-input" autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={errors.password ? 'password-err' : 'password-hint'} />

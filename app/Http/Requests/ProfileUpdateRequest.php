@@ -26,6 +26,9 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            ...User::contactRules(),
+            // O formulário envia sempre o telefone (e não o deixa vazio); quem não o envia não o perde
+            'phone' => ['sometimes', ...User::contactRules()['phone']],
         ];
     }
 }

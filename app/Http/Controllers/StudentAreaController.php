@@ -6,6 +6,7 @@ use App\Http\Controllers\Learn\BuildsProgram;
 use App\Models\Course;
 use App\Models\User;
 use App\Services\LearningService;
+use App\Services\Opinions;
 use App\Services\StudentArea;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,7 +17,7 @@ class StudentAreaController extends Controller
 {
     use BuildsProgram;
 
-    public function __construct(private StudentArea $area, private LearningService $learning) {}
+    public function __construct(private StudentArea $area, private LearningService $learning, private Opinions $opinions) {}
 
     public function courses(Request $request): Response
     {
@@ -89,6 +90,8 @@ class StudentAreaController extends Controller
             'program' => $this->program($course, $lessons, $done, $access, null, $this->startedVideos($user, $lessons)),
             'next' => $next ? ['ulid' => $next->ulid, 'title' => $next->title, 'started' => $done->isNotEmpty(), 'finished' => $finished] : null,
             'certificate' => $this->learning->certificateStatus($user, $course, $lessons, $done),
+            // Cartão «Como correu o curso?» (só com o curso concluído, ou se já deu a opinião)
+            'opinion' => $this->opinions->forStudent($user, $course, $finished),
         ];
     }
 
