@@ -389,13 +389,16 @@ class CourseBuilder
         };
     }
 
-    /** Cada pergunta: texto, 2 opções com texto e a opção certa com texto (senão ninguém a podia acertar). */
+    /**
+     * Cada pergunta: texto, 2 opções com texto e a opção certa com texto (senão ninguém a podia acertar).
+     * Com a % de cada pergunta escolhida pelo formador (2026-12-07), a soma tem de dar 100 (o exercício não conta para a nota).
+     */
     public static function quizReady(?\App\Models\Quiz $quiz): bool
     {
         return $quiz && $quiz->questions->isNotEmpty() && $quiz->questions->every(
             fn ($q) => trim($q->question) && $q->options->filter(fn ($o) => trim($o->option_text))->count() >= 2
                 && $q->options->contains(fn ($o) => $o->is_correct && trim($o->option_text) !== '')
-        );
+        ) && (! $quiz->weighted || ! $quiz->graded || $quiz->questions->sum(fn ($q) => (int) $q->points) === 100);
     }
 
     public static function validUrl(?string $url): bool

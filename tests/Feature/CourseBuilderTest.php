@@ -323,8 +323,8 @@ class CourseBuilderTest extends TestCase
         $data['final_weight'] = 40;
         $data['final_weighted'] = true;
         $data['final_quiz'] = [
-            ['key' => 'f1', 'question' => 'Pergunta A', 'points' => 3, 'options' => ['certa', 'errada'], 'correct' => 0],
-            ['key' => 'f2', 'question' => 'Pergunta B', 'points' => 1, 'options' => ['Verdadeiro', 'Falso'], 'correct' => 1],
+            ['key' => 'f1', 'question' => 'Pergunta A', 'points' => 75, 'options' => ['certa', 'errada'], 'correct' => 0],
+            ['key' => 'f2', 'question' => 'Pergunta B', 'points' => 25, 'options' => ['Verdadeiro', 'Falso'], 'correct' => 1],
         ];
         $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $data)->assertOk();
 
@@ -332,8 +332,14 @@ class CourseBuilderTest extends TestCase
         $this->assertSame(['questions', 60, 40], [$course->final_mode, $course->final_pass, $course->final_weight]);
         $final = $course->finalQuiz()->with('questions')->first();
         $this->assertTrue($final->weighted);
-        $this->assertSame([3, 1], $final->questions->pluck('points')->all());
-        $this->assertSame(75, $final->scoreOf([$final->questions[0]->id => true])); // 3 de 4 pontos
+        $this->assertSame([75, 25], $final->questions->pluck('points')->all());
+        $this->assertSame(75, $final->scoreOf([$final->questions[0]->id => true])); // a pergunta de 75%
+        $this->assertNotContains(__('Perguntas da avaliação final'), array_column(app(CourseBuilder::class)->publishProblems($course), 0));
+
+        // As percentagens têm de somar 100: com 75 + 15 = 90 o curso não se publica
+        $data['final_quiz'][1]['points'] = 15;
+        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $data)->assertOk();
+        $this->assertContains(__('Perguntas da avaliação final'), array_column(app(CourseBuilder::class)->publishProblems($course->fresh()), 0));
 
         $state = $this->editorState($course);
         $this->assertSame('questions', $state['final_mode']);

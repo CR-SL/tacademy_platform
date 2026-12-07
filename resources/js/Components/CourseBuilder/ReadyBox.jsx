@@ -1,4 +1,4 @@
-import { lessonMissing, questionsReady } from './model';
+import { lessonMissing, percentsReady, questionsReady } from './model';
 
 import { t } from '@/i18n';
 
@@ -26,7 +26,7 @@ export function readyItems(c, shortMax, previewed) {
     // Avatar de ajuda ligado (passo 3): a persona do Tavus que tira as dúvidas
     if (c.avatar_enabled) items.push({ id: 'help', step: 2, label: t('Nome e PAL ID do avatar de ajuda'), ok: !!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim() });
     // Avaliação final (passo 4): com perguntas, têm de estar prontas
-    if (c.final_mode === 'questions') items.push({ id: 'final', step: 3, label: t('Perguntas da avaliação final'), ok: questionsReady(c.final_quiz) });
+    if (c.final_mode === 'questions') items.push({ id: 'final', step: 3, label: t('Perguntas da avaliação final'), ok: questionsReady(c.final_quiz) && percentsReady(c.final_quiz, c.final_weighted) });
     if (c.final_mode === 'avatar') items.push({ id: 'final', step: 3, label: t('PAL ID da avaliação final'), ok: !!(c.final_pal_id ?? '').trim() });
     items.push({ id: 'price', step: 4, label: t('Preço e acesso'), ok: c.is_free || Number(c.price) > 0 });
     // Opcional (2026-11-26): não conta para a percentagem nem impede o curso de ficar pronto

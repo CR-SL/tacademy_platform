@@ -1,11 +1,11 @@
 // Editores das atividades que não são aulas (fase 2, 2026-11-27): Teste, Exercício e Roleplay,
-// e as perguntas com a pontuação automática (100% repartidos por igual) ou com pesos (opcional).
+// e as perguntas com a pontuação automática (100% repartidos por igual) ou com a % de cada uma (opcional).
 import { AddLink, Field, IconButton, inputCls, Seg } from './ui';
 import { newKey } from './model';
 
 import { t } from '@/i18n';
 
-export const blankQuestion = (options = ['', '']) => ({ key: newKey(), id: null, question: '', points: 1, options: [...options], option_ids: options.map(() => null), correct: 0 });
+export const blankQuestion = (options = ['', ''], points = 1) => ({ key: newKey(), id: null, question: '', points: Math.max(1, Math.min(100, points)), options: [...options], option_ids: options.map(() => null), correct: 0 });
 
 export function Hint({ children }) {
     return (
@@ -27,18 +27,19 @@ export function PalInput({ id, label, value, onChange, disabled }) {
     );
 }
 
-// Quanto vale cada pergunta (em %): por igual, ou pelos pesos
-const valueOf = (list, q, weighted) => {
-    const total = weighted ? list.reduce((s, x) => s + (Number(x.points) || 1), 0) : list.length;
-    const v = ((weighted ? Number(q.points) || 1 : 1) / (total || 1)) * 100;
-    return `${(Math.round(v * 10) / 10).toString().replace('.', ',')}%`;
-};
+// Quanto vale cada pergunta quando os 100% se repartem por igual
+const equalShare = (n) => `${(Math.round((100 / (n || 1)) * 10) / 10).toString().replace('.', ',')}%`;
+// Percentagens escolhidas pelo formador (2026-12-07): cada pergunta vale a % que lá está e a soma tem de dar 100
+export const pointsSum = (list) => (list ?? []).reduce((s, q) => s + (Number(q.points) || 0), 0);
+// Reparte os 100% por igual em números inteiros (as primeiras ficam com o que sobra: 3 perguntas = 34, 33, 33)
+const splitEvenly = (qs) => qs.forEach((q, i) => { q.points = Math.floor(100 / qs.length) + (i < 100 % qs.length ? 1 : 0); });
 
 // Perguntas de um teste, exercício ou da avaliação final. set((x) => …) muda o dono (aula ou curso).
 export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'weighted', graded = true, idPrefix }) {
     const list = owner[listKey] ?? [];
     const weighted = graded && !!owner[weightKey];
     const edit = (fn) => set((x) => { x[listKey] = x[listKey] ?? []; fn(x[listKey], x); });
+    const sum = pointsSum(list);
 
     return (
         <div className="flex flex-col gap-2">
@@ -47,11 +48,13 @@ export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'wei
                     <div className="flex items-center gap-2">
                         <input className={inputCls} value={q.question} maxLength={500} placeholder={t('Pergunta :v1', { v1: qi + 1 })} aria-label={t('Pergunta :v1', { v1: qi + 1 })}
                             onChange={(e) => edit((qs) => { qs[qi].question = e.target.value; })} />
-                        {weighted && (
-                            <input type="number" min="1" max="100" className={`${inputCls} !w-20`} value={q.points ?? 1} aria-label={t('Peso da pergunta :v1', { v1: qi + 1 })}
-                                onChange={(e) => edit((qs) => { qs[qi].points = Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 1)); })} />
-                        )}
-                        {graded && <span className="w-14 flex-none text-right font-display text-sm font-extrabold" title={t('Quanto vale esta pergunta')}>{valueOf(list, q, weighted)}</span>}
+                        {weighted ? (
+                            <label className="flex flex-none items-center gap-1 font-display text-sm font-extrabold">
+                                <input type="number" min="1" max="100" step="1" className={`${inputCls} !w-20 text-right`} value={q.points ?? 1} aria-label={t('Percentagem da pergunta :v1', { v1: qi + 1 })}
+                                    onChange={(e) => edit((qs) => { qs[qi].points = e.target.value === '' ? '' : Math.max(1, Math.min(100, parseInt(e.target.value, 10) || 1)); })} />
+                                %
+                            </label>
+                        ) : graded && <span className="w-14 flex-none text-right font-display text-sm font-extrabold" title={t('Quanto vale esta pergunta')}>{equalShare(list.length)}</span>}
                         <IconButton label={t('Remover pergunta')} danger onClick={() => edit((qs) => { qs.splice(qi, 1); })}>✕</IconButton>
                     </div>
                     {q.options.map((o, oi) => (
@@ -78,19 +81,29 @@ export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'wei
                 </div>
             ))}
             <div className="flex flex-wrap gap-4">
-                <AddLink onClick={() => edit((qs) => { qs.push(blankQuestion()); })}>{t('+ Escolha múltipla')}</AddLink>
-                <AddLink onClick={() => edit((qs) => { qs.push(blankQuestion([t('Verdadeiro'), t('Falso')])); })}>{t('+ Verdadeiro ou falso')}</AddLink>
+                <AddLink onClick={() => edit((qs) => { qs.push(blankQuestion(undefined, weighted ? 100 - pointsSum(qs) : 1)); })}>{t('+ Escolha múltipla')}</AddLink>
+                <AddLink onClick={() => edit((qs) => { qs.push(blankQuestion([t('Verdadeiro'), t('Falso')], weighted ? 100 - pointsSum(qs) : 1)); })}>{t('+ Verdadeiro ou falso')}</AddLink>
             </div>
             {graded && list.length > 0 && (
                 <>
-                    <div className="flex justify-between border-t border-dashed border-line pt-2.5 text-[13px]">
+                    <div className="flex items-center justify-between gap-3 border-t border-dashed border-line pt-2.5 text-[13px]" aria-live="polite">
                         <span>{t('Total')}</span>
-                        <b>{list.length === 1 ? t('1 pergunta = 100%') : t(':n perguntas = 100%', { n: list.length })}</b>
+                        {!weighted ? (
+                            <b>{list.length === 1 ? t('1 pergunta = 100%') : t(':n perguntas = 100%', { n: list.length })}</b>
+                        ) : sum === 100 ? (
+                            <b>{t('100% repartidos')}</b>
+                        ) : (
+                            <b className="text-live-ink">{sum < 100 ? t(':s% — faltam :d% para os 100%', { s: sum, d: 100 - sum }) : t(':s% — passa :d% dos 100%', { s: sum, d: sum - 100 })}</b>
+                        )}
                     </div>
-                    <label className="flex items-center gap-2 text-[13px]">
-                        <input type="checkbox" checked={weighted} className="text-accent focus:ring-ink" onChange={(e) => set((x) => { x[weightKey] = e.target.checked; })} />
-                        {t('Dar pesos diferentes às perguntas')}<span className="text-muted">{t('(opcional)')}</span>
-                    </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-2 text-[13px]">
+                            <input type="checkbox" checked={weighted} className="text-accent focus:ring-ink"
+                                onChange={(e) => set((x) => { x[weightKey] = e.target.checked; if (e.target.checked) splitEvenly(x[listKey] ?? []); })} />
+                            {t('Escolher a percentagem de cada pergunta')}<span className="text-muted">{t('(opcional)')}</span>
+                        </label>
+                        {weighted && sum !== 100 && <AddLink onClick={() => edit((qs) => splitEvenly(qs))}>{t('Repartir por igual')}</AddLink>}
+                    </div>
                 </>
             )}
         </div>

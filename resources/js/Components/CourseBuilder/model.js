@@ -74,6 +74,8 @@ export function blankActivity(kind) {
 
 // Cada pergunta: texto, 2 opções com texto e a opção certa com texto (igual a CourseBuilder::quizReady)
 export const questionsReady = (list) => (list ?? []).length > 0 && list.every((q) => q.question.trim() && q.options.filter((o) => o.trim()).length >= 2 && (q.options[q.correct] ?? '').trim());
+// Com a % de cada pergunta escolhida, a soma tem de dar 100 (igual a CourseBuilder::quizReady)
+export const percentsReady = (list, weighted) => !weighted || (list ?? []).reduce((s, q) => s + (Number(q.points) || 0), 0) === 100;
 
 // O que ainda falta na atividade (igual a CourseBuilder::lessonComplete no servidor); vazio = completa
 export function lessonMissing(l) {
@@ -89,6 +91,8 @@ export function lessonMissing(l) {
         if (parts.includes('notas') && !l.body.trim()) miss.push(t('notas'));
     }
     if ((kind === 'teste' || kind === 'exercicio') && l.evaluation === 'quiz' && !questionsReady(l.quiz)) miss.push(t('perguntas'));
+    // O exercício não conta para a nota, por isso as percentagens só contam no teste
+    if (kind === 'teste' && l.evaluation === 'quiz' && !percentsReady(l.quiz, l.weighted)) miss.push(t('percentagens a somar 100%'));
     if (kind === 'exercicio' && l.evaluation !== 'quiz' && !l.body.trim()) miss.push(t('o que o aluno tem de fazer'));
     // Teste com avatar e roleplay: a persona do Tavus, onde está o guião (opção 1)
     if ((kind === 'teste' && l.evaluation === 'avatar') || kind === 'roleplay') {
@@ -116,7 +120,7 @@ export function checklist(c, shortMax) {
         // Igual ao servidor: sem os minutos, o vídeo não conclui a aula
         [t('Minutos em todas as aulas de vídeo'), 1, lessons.every((l) => !(l.parts ?? []).includes('video') || Number(l.minutes) > 0)],
         [t('Nome e PAL ID do avatar de ajuda'), 2, !c.avatar_enabled || (!!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim())],
-        [t('Perguntas da avaliação final'), 3, c.final_mode !== 'questions' || questionsReady(c.final_quiz)],
+        [t('Perguntas da avaliação final'), 3, c.final_mode !== 'questions' || (questionsReady(c.final_quiz) && percentsReady(c.final_quiz, c.final_weighted))],
         [t('PAL ID da avaliação final'), 3, c.final_mode !== 'avatar' || !!(c.final_pal_id ?? '').trim()],
         [t('Preço definido'), 4, c.is_free || Number(c.price) > 0],
     ];
