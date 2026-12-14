@@ -143,3 +143,36 @@ video.ax-avatar { object-fit: contain; object-position: center; }
     .ax-score::before { top: -9px; left: -8px; }
     .ax-score::after { top: -9px; bottom: auto; left: auto; right: -8px; }
 }
+
+/* Modos da conversa lado a lado (opção B, 2026-12-13): a mesma altura do botão «Falar com», as caixas não mudam de tamanho */
+.ax-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.w-avatar .ax-modes { max-width: 280px; }
+.ax-mode { display: inline-flex; align-items: center; justify-content: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800; white-space: nowrap; background: var(--color-surface2); color: var(--color-ink); transition: background-color .15s, color .15s; }
+.ax-mode svg { width: 14px; height: 14px; flex: none; }
+.ax-mode-main, .ax-mode:hover:not(:disabled) { background: var(--color-accent); color: var(--color-on-accent); }
+.ax-mode:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ax-mode:disabled { opacity: .55; cursor: not-allowed; }
+.ax-intro .ax-mode:not(.ax-mode-main), .ax-activity .ax-mode:not(.ax-mode-main) { background: rgba(255, 255, 255, .14); color: var(--color-on-carbon); }
+.ax-intro .ax-mode:hover:not(:disabled), .ax-activity .ax-mode:hover:not(:disabled) { background: var(--color-accent); color: var(--color-on-accent); }
+.ax-intro .ax-mode:focus-visible, .ax-activity .ax-mode:focus-visible { outline-color: var(--color-accent); }
+.ax-activity .ax-modes { max-width: 280px; }
+
+/* Só voz: a foto ao centro, o anel quando o avatar fala e a legenda */
+.ax-voice { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 44px 20px 24px; color: var(--color-on-carbon); text-align: center; }
+.ax-orb { position: relative; width: min(148px, 42%); aspect-ratio: 1; flex: none; }
+.ax-orb img { position: relative; z-index: 1; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: center 15%; }
+.ax-orb::before, .ax-orb::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 2px solid var(--color-accent); opacity: 0; }
+.ax-voice.talking .ax-orb::before { animation: ax-ring 1.6s ease-out infinite; }
+.ax-voice.talking .ax-orb::after { animation: ax-ring 1.6s ease-out .8s infinite; }
+@keyframes ax-ring { 0% { transform: scale(.94); opacity: .9; } 100% { transform: scale(1.28); opacity: 0; } }
+.ax-who { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, .72); }
+.ax-voice.talking .ax-who { color: var(--color-accent); }
+.ax-wave { display: flex; align-items: center; gap: 3px; height: 16px; }
+.ax-wave i { width: 3px; height: 30%; border-radius: 2px; background: currentColor; }
+.ax-voice.talking .ax-wave i { animation: ax-wv .9s ease-in-out infinite; }
+.ax-wave i:nth-child(2) { animation-delay: .15s; } .ax-wave i:nth-child(3) { animation-delay: .3s; }
+.ax-wave i:nth-child(4) { animation-delay: .45s; } .ax-wave i:nth-child(5) { animation-delay: .6s; }
+@keyframes ax-wv { 50% { height: 100%; } }
+.ax-cap { margin: 0; max-width: 320px; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, .88); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.ax-stage-voice .ax-note { z-index: 2; }
+@media (prefers-reduced-motion: reduce) { .ax-voice .ax-orb::before, .ax-voice .ax-orb::after, .ax-voice .ax-wave i { animation: none !important; } .ax-voice.talking .ax-orb::before { opacity: .9; } }

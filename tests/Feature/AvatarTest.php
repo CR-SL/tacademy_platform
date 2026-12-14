@@ -172,6 +172,19 @@ class AvatarTest extends TestCase
 
         $c = AvatarConversation::first();
         $this->assertSame(['active', 'c1', 'aula', $this->diag->id], [$c->status, $c->tavus_id, $c->place, $c->course_id]);
+        // Por omissão é por vídeo: o Tavus não recebe audio_only
+        Http::assertNotSent(fn (HttpRequest $r) => $r->url() === 'https://tavus.test/v2/conversations' && isset($r->data()['audio_only']));
+    }
+
+    public function test_voice_only_asks_tavus_for_audio_only_and_other_modes_are_refused(): void
+    {
+        $u = $this->student($this->diag);
+        $lesson = $this->lessonOf($this->diag);
+
+        $this->actingAs($u)->postJson('/plataforma/avatar/conversas', ['place' => 'aula', 'lesson' => $lesson->ulid, 'mode' => 'texto'])->assertStatus(422);
+        $this->actingAs($u)->postJson('/plataforma/avatar/conversas', ['place' => 'aula', 'lesson' => $lesson->ulid, 'mode' => 'voz'])->assertCreated();
+
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://tavus.test/v2/conversations' && ($r->data()['audio_only'] ?? false) === true);
     }
 
     public function test_the_final_assessment_is_done_by_the_alex_once_per_course(): void

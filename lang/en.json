@@ -2038,5 +2038,12 @@
     ":n min de avatar · :course": ":n avatar min · :course",
     "Recebe :n minutos de avatar no curso “:v1”.": "Gets :n avatar minutes in the course “:v1”.",
     "O pagamento pela plataforma ainda não está ativo. Envia ao aluno os dados de pagamento (responde em baixo) e, quando o pagamento chegar, escreve a referência e autoriza: os minutos entram no curso do aluno.": "Payment through the platform is not active yet. Send the student the payment details (reply below) and, when the payment arrives, enter the reference and authorize: the minutes are added to the student’s course.",
-    "Cada aluno tem 30 minutos de avatar incluídos no curso, para as dúvidas e os roleplays. Depois disso, compra pacotes de minutos para este curso no botão do avatar.": "Each student has 30 avatar minutes included in the course, for questions and roleplays. After that, they buy minute packs for this course from the avatar button."
+    "Cada aluno tem 30 minutos de avatar incluídos no curso, para as dúvidas e os roleplays. Depois disso, compra pacotes de minutos para este curso no botão do avatar.": "Each student has 30 avatar minutes included in the course, for questions and roleplays. After that, they buy minute packs for this course from the avatar button.",
+    "Voz": "Voice",
+    "Só voz": "Voice only",
+    "Conversa com vídeo e voz": "Conversation with video and voice",
+    "Conversa só por voz, sem vídeo": "Voice-only conversation, no video",
+    ":name está a falar": ":name is speaking",
+    "A ouvir-te…": "Listening…",
+    "Começar o roleplay com:": "Start the role-play with:"
 }

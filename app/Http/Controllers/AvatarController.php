@@ -27,10 +27,12 @@ class AvatarController extends Controller
         $data = $request->validate([
             'place' => ['required', Rule::in(AvatarService::PLACES)],
             'lesson' => ['required_if:place,aula,teste,roleplay,avaliacao', 'nullable', 'string', 'max:30'],
+            // Vídeo (por omissão) ou só voz (o Tavus sem a cara, 2026-12-13)
+            'mode' => ['nullable', Rule::in(['video', 'voz'])],
         ]);
 
         try {
-            return response()->json($this->avatar->start($request->user(), $data['place'], $data['lesson'] ?? null), 201);
+            return response()->json($this->avatar->start($request->user(), $data['place'], $data['lesson'] ?? null, ($data['mode'] ?? 'video') === 'voz'), 201);
         } catch (AuthorizationException) {
             return response()->json(['message' => __('O avatar não está disponível aqui.')], 403);
         } catch (AvatarEvaluationDone) {

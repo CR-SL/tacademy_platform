@@ -12,6 +12,7 @@ const S = ({ children }) => (
 const IconMic = () => <S><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></S>;
 const IconMicOff = () => <S><path d="M15 10V6a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 4.6 2.5M5 11a7 7 0 0 0 11.4 5.4M19 11c0 .9-.2 1.8-.5 2.6M12 18v3M4 4l16 16" /></S>;
 const IconCam = () => <S><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3z" /></S>;
+const IconVoice = () => <S><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" /></S>;
 const IconCamOff = () => <S><path d="M16 16v1a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2M11 6h4a1 1 0 0 1 1 1v3l5-3v10M3 3l18 18" /></S>;
 
 const PLACE = { inicio: 'Dúvidas sobre o curso', aula: 'Aula' };
@@ -156,6 +157,26 @@ function TimeLeft({ endsAt }) {
     return <span className={`ax-time ${secs <= 120 ? 'low' : ''}`} ><span aria-hidden="true">{clock(secs)}</span><span className="sr-only">{t('Faltam :time', { time: clock(secs) })}</span></span>;
 }
 
+/** Só voz (2026-12-13): a foto do avatar ao centro, um anel quando ele fala e a legenda da última frase. */
+function VoiceStage({ s }) {
+    const live = s.status === 'live';
+    const talking = live && s.speaking;
+    return (
+        <div className={`ax-voice ${talking ? 'talking' : ''}`}>
+            <div className="ax-orb"><img src={avatarPhoto(s.photo, s.name)} alt="" /></div>
+            {live && (
+                <span className="ax-who" aria-hidden="true">
+                    <span className="ax-wave"><i /><i /><i /><i /><i /></span>
+                    {talking ? t(':name está a falar', { name: s.name || 'Alex' }) : t('A ouvir-te…')}
+                </span>
+            )}
+            {live && s.caption && (
+                <p className="ax-cap" aria-live="polite">{s.caption.who === 'user' ? `${t('Tu')}: ` : ''}{s.caption.text}</p>
+            )}
+        </div>
+    );
+}
+
 /** A conversa: vídeo do avatar, a tua câmara, microfone, câmara e Terminar. Igual na janela e no painel da aula. */
 export function AvatarCallView({ onClose }) {
     const s = useAvatarCall();
@@ -169,15 +190,15 @@ export function AvatarCallView({ onClose }) {
 
     return (
         <div className="ax-call">
-            <div className="ax-stage">
-                {s.avatarVideo ? <Video track={s.avatarVideo} className="ax-avatar" /> : <img className="ax-avatar ax-poster" src={avatarPhoto(s.photo, s.name)} alt="" />}
+            <div className={`ax-stage ${s.voice ? 'ax-stage-voice' : ''}`}>
+                {s.voice ? <VoiceStage s={s} /> : s.avatarVideo ? <Video track={s.avatarVideo} className="ax-avatar" /> : <img className="ax-avatar ax-poster" src={avatarPhoto(s.photo, s.name)} alt="" />}
                 {note && (
                     <div className={`ax-note ${s.status}`} role="status">
                         {busy && <span className="ax-dot" aria-hidden="true" />}
                         <span>{note}</span>
                     </div>
                 )}
-                {s.selfVideo && s.cam && <Video track={s.selfVideo} className="ax-self" mirror />}
+                {!s.voice && s.selfVideo && s.cam && <Video track={s.selfVideo} className="ax-self" mirror />}
                 {s.conv?.endsAt && s.status === 'live' && <TimeLeft endsAt={s.conv.endsAt} />}
             </div>
             <div className="ax-bar">
@@ -186,9 +207,9 @@ export function AvatarCallView({ onClose }) {
                         <button type="button" className={`ui-btn ui-btn-icon ${s.mic ? 'ui-btn-soft' : 'ui-btn-line'}`} aria-pressed={!s.mic}
                             aria-label={s.mic ? t('Desligar o microfone') : t('Ligar o microfone')} title={s.mic ? t('Desligar o microfone') : t('Ligar o microfone')}
                             disabled={s.status === 'starting'} onClick={toggleMic}>{s.mic ? <IconMic /> : <IconMicOff />}</button>
-                        <button type="button" className={`ui-btn ui-btn-icon ${s.cam ? 'ui-btn-soft' : 'ui-btn-line'}`} aria-pressed={s.cam}
+                        {!s.voice && <button type="button" className={`ui-btn ui-btn-icon ${s.cam ? 'ui-btn-soft' : 'ui-btn-line'}`} aria-pressed={s.cam}
                             aria-label={s.cam ? t('Desligar a câmara') : t('Ligar a câmara')} title={s.cam ? t('Desligar a câmara') : t('Ligar a câmara')}
-                            disabled={s.status === 'starting'} onClick={toggleCam}>{s.cam ? <IconCam /> : <IconCamOff />}</button>
+                            disabled={s.status === 'starting'} onClick={toggleCam}>{s.cam ? <IconCam /> : <IconCamOff />}</button>}
                         <span className="ax-sp" />
                         <button type="button" className="ui-btn ui-btn-danger" onClick={endAvatar}>{t('Terminar')}</button>
                     </>
@@ -200,6 +221,23 @@ export function AvatarCallView({ onClose }) {
                     </>
                 )}
             </div>
+        </div>
+    );
+}
+
+/**
+ * Os modos da conversa lado a lado (opção B, 2026-12-13): um clique começa logo nesse modo. Mesma altura do botão
+ * de antes, por isso as caixas do avatar não mudam de tamanho. (O Texto entra aqui quando houver o chat de dúvidas.)
+ */
+export function AvatarModes({ onPick, disabled = false, label }) {
+    return (
+        <div className="ax-modes" role="group" aria-label={label}>
+            <button type="button" className="ax-mode ax-mode-main" disabled={disabled} onClick={() => onPick('video')} title={t('Conversa com vídeo e voz')}>
+                <IconCam />{t('Vídeo')}
+            </button>
+            <button type="button" className="ax-mode" disabled={disabled} onClick={() => onPick('voz')} title={t('Conversa só por voz, sem vídeo')}>
+                <IconVoice />{t('Voz')}
+            </button>
         </div>
     );
 }
@@ -221,8 +259,8 @@ export function AvatarStart({ avatar, block = true, hint = true }) {
     }
     return (
         <>
-            <button type="button" className={`ui-btn ui-btn-accent ${block ? 'ui-btn-block' : ''}`}
-                onClick={() => startAvatar({ place: avatar.place, lesson: avatar.lesson, name: avatar.name, photo: avatar.photo })}>{t('Falar com :name', { name: avatar.name || 'Alex' })}</button>
+            <AvatarModes label={t('Falar com :name', { name: avatar.name || 'Alex' })}
+                onPick={(mode) => startAvatar({ place: avatar.place, lesson: avatar.lesson, name: avatar.name, photo: avatar.photo, mode })} />
             {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: avatar.total ?? 30 })}</p>}
         </>
     );
@@ -324,7 +362,7 @@ export default function AvatarHost() {
                     <ResizeCorner box={box} onChange={setBox} />
                     <MoveHeader box={box} onChange={setBox}>
                         <img src={avatarPhoto(s.photo, s.name)} alt="" />
-                        <span><b>{s.name || (['teste', 'roleplay', 'avaliacao'].includes(s.place) ? t('Avatar') : 'Alex')}</b><small>{s.place ? t(PLACE[s.place]) : ''}</small></span>
+                        <span><b>{s.name || (['teste', 'roleplay', 'avaliacao'].includes(s.place) ? t('Avatar') : 'Alex')}</b><small>{[s.place && PLACE[s.place] ? t(PLACE[s.place]) : '', s.voice ? t('Só voz') : ''].filter(Boolean).join(' · ')}</small></span>
                     </MoveHeader>
                     <AvatarCallView onClose={dismissAvatar} />
                 </section>,

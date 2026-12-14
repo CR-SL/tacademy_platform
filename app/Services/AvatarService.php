@@ -295,7 +295,8 @@ class AvatarService
      * @throws AvatarEvaluationDone quando já fez a avaliação final deste curso
      * @throws RuntimeException quando o Tavus falha
      */
-    public function start(User $user, string $place, ?string $lessonUlid): array
+    /** $voice: só voz (o Tavus não manda a cara; a conversa gasta os minutos na mesma). */
+    public function start(User $user, string $place, ?string $lessonUlid, bool $voice = false): array
     {
         $lesson = null;
         $course = null;
@@ -355,6 +356,9 @@ class AvatarService
 
         try {
             $payload = $this->payload($user, $place, $course, $lesson);
+            if ($voice) {
+                $payload['audio_only'] = true;
+            }
             $room = $this->tavus->createConversation($payload);
         } catch (RuntimeException $e) {
             // Conversa falhada não gasta minutos

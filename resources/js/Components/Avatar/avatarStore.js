@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { t } from '@/i18n';
 
-const idle = { status: 'idle', error: null, conv: null, place: null, name: null, photo: null, avatarVideo: null, avatarAudio: null, selfVideo: null, mic: true, cam: false, left: null, docked: 0 };
+const idle = { status: 'idle', error: null, conv: null, place: null, name: null, photo: null, avatarVideo: null, avatarAudio: null, selfVideo: null, mic: true, cam: false, left: null, docked: 0, voice: false, speaking: false, caption: null };
 let state = { ...idle };
 const listeners = new Set();
 let call = null;
@@ -33,15 +33,16 @@ const xsrf = () => decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)
 // (sem isto, a conversa entrava na sala segundos depois de o aluno a ter terminado, com o microfone aberto)
 let attempt = 0;
 
-export async function startAvatar({ place, lesson = null, name = null, photo = null }) {
+// mode: 'video' (com a cara do avatar) ou 'voz' (só voz: o Tavus não manda vídeo, 2026-12-13)
+export async function startAvatar({ place, lesson = null, name = null, photo = null, mode = 'video' }) {
     if (isActive(state)) return;
     const mine = ++attempt;
     const cancelled = () => mine !== attempt;
-    set({ ...idle, docked: state.docked, status: 'starting', place, name, photo });
+    set({ ...idle, docked: state.docked, status: 'starting', place, name, photo, voice: mode === 'voz' });
 
     let conv;
     try {
-        const { data } = await window.axios.post('/plataforma/avatar/conversas', { place, lesson });
+        const { data } = await window.axios.post('/plataforma/avatar/conversas', { place, lesson, mode: mode === 'voz' ? 'voz' : 'video' });
         conv = data;
     } catch (e) {
         if (cancelled()) return;
@@ -64,6 +65,17 @@ export async function startAvatar({ place, lesson = null, name = null, photo = n
             .on('track-started', sync).on('track-stopped', sync)
             .on('joined-meeting', () => { if (cancelled()) return; set({ status: 'waiting' }); sync(); })
             .on('left-meeting', () => finish())
+            // Quem está a falar (só voz: o anel à volta da foto) e a legenda da última frase (o Tavus manda o texto de cada vez)
+            .on('active-speaker-change', (e) => {
+                const id = e?.activeSpeaker?.peerId;
+                const me = call?.participants()?.local?.session_id;
+                set({ speaking: !!id && id !== me });
+            })
+            .on('app-message', (e) => {
+                const m = e?.data;
+                if (m?.event_type !== 'conversation.utterance' || !m.properties?.speech) return;
+                set({ caption: { who: m.properties.role === 'user' ? 'user' : 'avatar', text: String(m.properties.speech).slice(0, 400) } });
+            })
             .on('camera-error', () => fail(t('Precisamos do microfone para falares com o avatar. Autoriza-o no browser e tenta outra vez.')))
             .on('error', () => fail(t('A ligação ao avatar caiu. Tenta outra vez.')));
         const joining = call;
@@ -89,7 +101,8 @@ function syncTracks() {
         selfVideo: track(ps.local, 'video'),
         mic: call.localAudio(),
         cam: call.localVideo(),
-        status: avatarVideo || (avatar && state.status === 'live') ? 'live' : state.status,
+        // Só voz: não há vídeo do avatar; a conversa começa quando chega a voz dele
+        status: avatarVideo || (state.voice && track(avatar, 'audio')) || (avatar && state.status === 'live') ? 'live' : state.status,
     });
 }
 
@@ -109,7 +122,7 @@ function fail(message) {
 function finish() {
     if (state.status === 'ended' || state.status === 'error') return;
     teardown();
-    set({ status: 'ended', avatarVideo: null, avatarAudio: null, selfVideo: null });
+    set({ status: 'ended', avatarVideo: null, avatarAudio: null, selfVideo: null, speaking: false });
 }
 
 function teardown() {

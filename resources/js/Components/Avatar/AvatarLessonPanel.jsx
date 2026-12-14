@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t } from '@/i18n';
-import { AvatarBuy, AvatarCallView, AvatarStart } from './AvatarCall';
+import { AvatarBuy, AvatarCallView, AvatarModes, AvatarStart } from './AvatarCall';
 import { avatarPhoto } from './avatarPhoto';
 import { dismissAvatar, dock, endAvatar, isActive, startAvatar, useAvatarCall } from './avatarStore';
 
@@ -89,10 +89,10 @@ export function AvatarActivityPanel({ place, lesson, minutes, canStart, onStart,
             </div>
         );
     }
-    const start = async () => {
+    const start = async (mode) => {
         await endAvatar();
         dismissAvatar();
-        startAvatar({ place, lesson: lesson.ulid });
+        startAvatar({ place, lesson: lesson.ulid, mode });
     };
     if (place === 'teste') {
         const list = tests.length ? tests : [{ ulid: lesson.ulid, title: lesson.title, module: null, minutes: lesson.minutes, done: lesson.done }];
@@ -114,9 +114,9 @@ export function AvatarActivityPanel({ place, lesson, minutes, canStart, onStart,
                     <AvatarBuy avatar={avatar} lead={t('Já usaste os :n minutos de avatar deste curso. Compra mais minutos para fazer o roleplay.', { n: avatar.total ?? 30 })} />
                 ) : canStart ? (
                     <>
-                        <button type="button" className="ui-btn ui-btn-accent" onClick={start} disabled={isActive(s)}>
-                            {t('Começar o roleplay')}
-                        </button>
+                        {/* Vídeo ou só voz (2026-12-13) */}
+                        <p className="ax-hint">{t('Começar o roleplay com:')}</p>
+                        <AvatarModes label={t('Começar o roleplay')} onPick={start} disabled={isActive(s)} />
                         {metered && (
                             <p className="ax-hint">{t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: avatar.total ?? 30 })}</p>
                         )}
