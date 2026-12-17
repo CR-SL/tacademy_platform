@@ -55,6 +55,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'panel_layouts' => 'array',
             'email_reminders' => 'boolean',
             'erased_at' => 'datetime',
+            'nif' => 'encrypted', // cifrado na base de dados (2026-12-17)
         ];
     }
 

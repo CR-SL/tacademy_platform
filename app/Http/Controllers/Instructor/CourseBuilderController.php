@@ -113,11 +113,15 @@ class CourseBuilderController extends Controller
             return back()->withErrors(['publish' => __('Falta completar: :items.', ['items' => collect($problems)->pluck(0)->map(fn ($p) => __($p))->implode(', ')])]);
         }
         $course->update(['status' => 'published', 'soon_at' => null]);
-        // Esteve em «Brevemente»: quem pediu aviso (e ainda não foi avisado) recebe agora o email
-        $sent = app(ComingSoon::class)->notifyOpened($course);
+        // Esteve em «Brevemente»: quem pediu aviso (e ainda não foi avisado) recebe o email. Os emails saem depois de
+        // a página responder, para publicar não ficar lento quando há muita gente à espera (não precisa de fila).
+        $waiting = app(ComingSoon::class)->waiting($course);
+        if ($waiting) {
+            dispatch(fn () => app(ComingSoon::class)->notifyOpened($course))->afterResponse();
+        }
 
-        return to_route('instructor.courses.index')->with('status', $sent
-            ? trans_choice('“:title” publicado. Já está no catálogo e avisámos 1 pessoa que estava à espera.|“:title” publicado. Já está no catálogo e avisámos :count pessoas que estavam à espera.', $sent, ['title' => $course->title])
+        return to_route('instructor.courses.index')->with('status', $waiting
+            ? trans_choice('“:title” publicado. Já está no catálogo e vamos avisar 1 pessoa que estava à espera.|“:title” publicado. Já está no catálogo e vamos avisar :count pessoas que estavam à espera.', $waiting, ['title' => $course->title])
             : __('“:title” publicado. Já está no catálogo.', ['title' => $course->title]));
     }
 

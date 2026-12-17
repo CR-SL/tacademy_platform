@@ -89,10 +89,21 @@ class ContactRequest extends Model
     {
         return [
             'consent_at' => 'datetime',
+            'nif' => 'encrypted', // cifrado na base de dados (2026-12-17)
             'people' => 'array',
             'packs' => 'integer',
             'minutes' => 'integer',
         ];
+    }
+
+    /** O título do curso fica guardado no pedido (como o valor): o registo da compra não muda quando o curso muda de nome. */
+    protected static function booted(): void
+    {
+        static::saving(function (ContactRequest $r) {
+            if ($r->isDirty('course_id')) {
+                $r->course_title = $r->course_id ? Course::withTrashed()->whereKey($r->course_id)->value('title') : null;
+            }
+        });
     }
 
     public function course(): BelongsTo

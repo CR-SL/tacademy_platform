@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class LessonCheck extends Model
 {
-    protected $fillable = ['lesson_id', 'question', 'options', 'correct', 'explanation', 'order_index', 'ai_generated'];
+    protected $fillable = ['lesson_id', 'question', 'options', 'correct', 'explanation', 'order_index'];
 
     protected function casts(): array
     {
-        return ['options' => 'array', 'correct' => 'integer', 'ai_generated' => 'boolean'];
+        return ['options' => 'array', 'correct' => 'integer'];
     }
 
     public function lesson(): BelongsTo

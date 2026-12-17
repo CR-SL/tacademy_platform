@@ -30,7 +30,7 @@ class Company extends Model
 
     protected function casts(): array
     {
-        return ['packs' => 'integer'];
+        return ['packs' => 'integer', 'nif' => 'encrypted']; // NIF cifrado na base de dados (2026-12-17)
     }
 
     public function users(): HasMany

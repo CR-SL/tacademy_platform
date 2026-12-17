@@ -63,6 +63,24 @@ class ErrorReporting
         }
     }
 
+    /**
+     * A mensagem do erro sem dados pessoais. Os erros da base de dados trazem os valores que se tentaram gravar
+     * (nome, email, NIF, texto…): no email vai só o código do erro e a instrução SQL com «?» no lugar dos valores.
+     * Nas outras mensagens, emails e números compridos (NIF, telefone) ficam tapados. O registo do servidor tem o erro completo.
+     */
+    public static function safeMessage(Throwable $e): string
+    {
+        if ($e instanceof \Illuminate\Database\QueryException) {
+            $reason = $e->errorInfo[2] ?? '';
+            // «Duplicate entry 'ana@x.pt' for key …» e «Incorrect … value: '…'» também levam o valor
+            $reason = preg_replace("/'[^']*'(?= for key| for column)|value: '[^']*'/", "'…'", $reason);
+
+            return 'SQLSTATE '.$e->getCode().($reason ? ': '.$reason : '').' · SQL: '.$e->getSql();
+        }
+
+        return preg_replace(['/[^\s@\'"<>]+@[^\s@\'"<>]+\.[a-z]{2,}/i', '/\d{6,}/'], ['[email]', '[número]'], $e->getMessage());
+    }
+
     /** O que o email leva: sem dados do formulário (palavras-passe, NIF…) nem a query do endereço. */
     public static function details(Throwable $e): array
     {
@@ -81,7 +99,7 @@ class ErrorReporting
             'when' => now()->format('Y-m-d H:i:s'),
             'env' => app()->environment(),
             'class' => get_class($e),
-            'message' => Str::limit($e->getMessage(), 500),
+            'message' => Str::limit(self::safeMessage($e), 500),
             'where' => str_replace($base, '', $e->getFile()).':'.$e->getLine(),
             'request' => $request ? $request->method().' '.$request->url() : 'consola / tarefa agendada',
             'user' => $user ? '#'.$user->id.' ('.($user->role?->name ?? 'sem papel').')' : 'sem sessão',

@@ -42,7 +42,8 @@ class RequestController extends Controller
                 'company' => $r->company,
                 'nif' => $r->nif,
                 'team_size' => $r->team_size,
-                'course' => $r->course ? ['id' => $r->course->id, 'title' => $r->course->title] : null,
+                // Curso apagado: fica o título guardado no pedido
+                'course' => $r->course ? ['id' => $r->course->id, 'title' => $r->course->title] : ($r->course_title ? ['id' => null, 'title' => $r->course_title] : null),
                 'packs' => $r->packs,
                 'minutes' => $r->minutes,
                 'amount' => $r->amount !== null ? (float) $r->amount : null,

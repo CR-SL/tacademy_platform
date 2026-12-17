@@ -211,7 +211,7 @@ function CreateTeam({ r, courses, onClose }) {
     const [company, setCompany] = useState(r.company ?? '');
     const [nif, setNif] = useState(r.nif ?? '');
     const [packs, setPacks] = useState(r.packs || Math.max(1, Math.ceil(initial.length / 10)));
-    const [courseIds, setCourseIds] = useState(r.course ? [r.course.id] : []);
+    const [courseIds, setCourseIds] = useState(r.course?.id ? [r.course.id] : []);
     const [errors, setErrors] = useState({});
     const [busy, setBusy] = useState(false);
 

@@ -208,8 +208,9 @@ class CourseBuilder
                 $course->avatar_enabled = false; // bloqueado pela equipa: fica desligado
             }
 
-            // O endereço só muda enquanto o curso não está publicado (links partilhados não partem)
-            if ($course->status !== 'published' || ! $course->slug) {
+            // O endereço só muda enquanto o curso é rascunho: publicado ou «Brevemente» já está no catálogo e pode
+            // ter sido partilhado (o link não parte quando o título muda)
+            if (! in_array($course->status, ['published', 'soon'], true) || ! $course->slug) {
                 $course->slug = $this->uniqueSlug($title ?: 'curso-'.Str::lower(Str::random(6)), $course->id);
             }
             $course->save();

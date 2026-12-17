@@ -2083,7 +2083,7 @@
     "Vais receber um email quando «:title» abrir.": "You'll get an email when \":title\" opens.",
     "Já não vais receber o aviso de «:title».": "You won't get the notice for \":title\" anymore.",
     ":month de :year": ":month :year",
-    "“:title” publicado. Já está no catálogo e avisámos 1 pessoa que estava à espera.|“:title” publicado. Já está no catálogo e avisámos :count pessoas que estavam à espera.": "“:title” published. It is in the catalogue and we notified 1 person who was waiting.|“:title” published. It is in the catalogue and we notified :count people who were waiting.",
+    "“:title” publicado. Já está no catálogo e vamos avisar 1 pessoa que estava à espera.|“:title” publicado. Já está no catálogo e vamos avisar :count pessoas que estavam à espera.": "“:title” published. It is in the catalogue and we will notify 1 person who was waiting.|“:title” published. It is in the catalogue and we will notify :count people who were waiting.",
     "“:title” está no catálogo como Brevemente. Os alunos já podem pedir um aviso.": "“:title” is in the catalogue as Coming soon. Students can now ask to be notified.",
     "O curso voltou a rascunho e saiu do catálogo. Os pedidos de aviso ficam guardados para quando o publicares.": "The course is back to draft and left the catalogue. The notification requests are kept for when you publish it.",
     "Está como Brevemente há :months meses, com 1 pessoa à espera. Publicar ou retirar do catálogo?|Está como Brevemente há :months meses, com :count pessoas à espera. Publicar ou retirar do catálogo?": "Coming soon for :months months, with 1 person waiting. Publish it or remove it from the catalogue?|Coming soon for :months months, with :count people waiting. Publish it or remove it from the catalogue?",

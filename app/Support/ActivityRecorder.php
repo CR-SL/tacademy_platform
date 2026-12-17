@@ -51,7 +51,8 @@ class ActivityRecorder
         });
         User::updated(function (User $u) {
             $self = auth()->id() === $u->id;
-            if ($u->wasChanged('email')) {
+            // Ao apagar a conta (RGPD) o email passa a um que não existe: não se regista, para o verdadeiro não ficar no registo
+            if ($u->wasChanged('email') && ! $u->isErased()) {
                 Activity::log('conta.email_mudado', $u, ['antes' => $u->getOriginal('email'), 'depois' => $u->email]);
             }
             if ($u->wasChanged('password') && auth()->check()) {

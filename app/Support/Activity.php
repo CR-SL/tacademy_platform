@@ -212,10 +212,39 @@ class Activity
         }
     }
 
-    /** Conta apagada de vez: as ações ficam, mas sem o nome, o IP nem o browser dessa pessoa. */
-    public static function forget(User $user): void
+    /**
+     * Conta apagada (pela pessoa, ou de vez pela gestão): as ações ficam, mas sem o nome, o email, o IP nem o browser
+     * dessa pessoa. $email: o email dela (quando a conta já mudou para o email de «conta apagada»); $requestIds: os
+     * pedidos dela que ficaram sem nome, para o registo também deixar de o mostrar.
+     */
+    public static function forget(User $user, ?string $email = null, array $requestIds = []): void
     {
-        ActivityLog::where('user_id', $user->id)->update(['user_name' => __('Conta apagada'), 'ip' => null, 'user_agent' => null]);
-        ActivityLog::where('subject_type', 'pessoa')->where('subject_id', $user->id)->update(['subject_label' => __('Conta apagada')]);
+        $email ??= $user->email;
+        $erased = __('Conta apagada');
+        ActivityLog::where('user_id', $user->id)->update(['user_name' => $erased, 'ip' => null, 'user_agent' => null]);
+        ActivityLog::where('subject_type', 'pessoa')->where('subject_id', $user->id)->update(['subject_label' => $erased]);
+        // Sem autor: foi a própria pessoa (ex.: entrada falhada com o email dela), por isso o IP também é dela
+        ActivityLog::where('subject_type', 'pessoa')->where('subject_id', $user->id)->whereNull('user_id')->update(['ip' => null, 'user_agent' => null]);
+        ActivityLog::where('subject_type', 'pedido')->whereIn('subject_id', $requestIds)->get(['id', 'subject_id'])
+            ->each(fn ($row) => ActivityLog::whereKey($row->id)->update(['subject_label' => '#'.$row->subject_id.' · '.$erased]));
+
+        // O email em qualquer linha (entradas falhadas, bloqueios, «mudou o email de… para…»)
+        if ($email) {
+            ActivityLog::whereNotNull('properties')->where('properties', 'like', '%'.addcslashes($email, '%_\\').'%')->get(['id', 'properties'])
+                ->each(function (ActivityLog $row) use ($email) {
+                    $clean = self::withoutValue($row->properties ?? [], $email);
+                    ActivityLog::whereKey($row->id)->update(['properties' => $clean ? json_encode($clean) : null]);
+                });
+        }
+    }
+
+    /** As propriedades sem os valores iguais a $value (sem diferenciar maiúsculas). */
+    private static function withoutValue(array $properties, string $value): array
+    {
+        return collect($properties)->map(fn ($v) => match (true) {
+            is_array($v) => self::withoutValue($v, $value),
+            is_string($v) && Str::lower($v) === Str::lower($value) => null,
+            default => $v,
+        })->filter(fn ($v) => $v !== null && $v !== [])->all();
     }
 }

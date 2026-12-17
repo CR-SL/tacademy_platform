@@ -25,6 +25,12 @@ class ComingSoon
         return $on;
     }
 
+    /** Quantas pessoas pediram aviso e ainda não foram avisadas. */
+    public function waiting(Course $course): int
+    {
+        return $course->waitlist()->wherePivotNull('notified_at')->count();
+    }
+
     /** O curso abriu: avisa por email quem pediu e ainda não foi avisado. Devolve quantos emails saíram. */
     public function notifyOpened(Course $course): int
     {

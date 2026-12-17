@@ -124,6 +124,40 @@ class ComingSoonTest extends TestCase
         $this->assertSame('draft', $draft->fresh()->status);
     }
 
+    public function test_a_coming_soon_course_keeps_its_address_and_publishing_emails_who_was_waiting(): void
+    {
+        Mail::fake();
+        $formador = $this->user('formador');
+        $area = Category::firstOrCreate(['slug' => 'eletronica-automovel'], ['name' => 'Eletrónica Automóvel', 'color_hex' => '#F8B101']);
+        // Curso completo (pronto a publicar), posto como «Brevemente»
+        $this->actingAs($formador)->postJson('/formador/cursos', [
+            'title' => 'Veículos Híbridos', 'category_id' => $area->id, 'level' => 'iniciante',
+            'thumbnail_url' => '/images/cursos/hibridos-eletricos.jpg', 'short_description' => 'Alta tensão em segurança.',
+            'description' => 'Curso prático.', 'learning_outcomes' => ['Trabalhar em segurança'], 'is_free' => false, 'price' => '49',
+            'modules' => [['key' => 'm1', 'id' => null, 'title' => 'Segurança', 'description' => '', 'lessons' => [
+                ['key' => 'l1', 'id' => null, 'title' => 'Leitura', 'type' => 'text', 'url' => '', 'minutes' => 8, 'body' => 'Texto.', 'attachments' => [], 'quiz' => []],
+            ]]],
+        ])->assertCreated();
+        $course = Course::firstOrFail();
+        $course->update(['status' => 'soon', 'soon_at' => now()]);
+        $ana = $this->user('aluno');
+        $this->actingAs($ana)->post("/plataforma/cursos/{$course->slug}/aviso", ['on' => true]);
+
+        // Mudar o título no editor não muda o endereço (o link já pode ter sido partilhado)
+        $state = json_decode(json_encode(app(\App\Services\CourseBuilder::class)->toEditor($course->fresh())), true);
+        unset($state['ulid'], $state['slug']);
+        $state['title'] = 'Veículos Híbridos e Elétricos';
+        $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $state)->assertOk();
+        $this->assertSame('veiculos-hibridos', $course->fresh()->slug);
+
+        // Publicar: a mensagem diz quantos vão ser avisados e o email sai (depois de a página responder)
+        $this->actingAs($formador)->post("/formador/cursos/{$course->ulid}/publicar")
+            ->assertSessionHas('status', fn ($s) => str_contains($s, 'vamos avisar 1 pessoa'));
+        $this->assertSame('published', $course->fresh()->status);
+        Mail::assertSent(PlatformMail::class, fn (PlatformMail $m) => $m->hasTo($ana->email));
+        $this->assertSame(0, app(\App\Services\ComingSoon::class)->waiting($course));
+    }
+
     public function test_the_editor_keeps_the_expected_month(): void
     {
         $formador = $this->user('formador');

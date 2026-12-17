@@ -34,8 +34,8 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
+            'name' => 'required|string|max:150', // users.name e users.email guardam 150
+            'email' => 'required|string|lowercase|email|max:150|unique:'.User::class,
             'password' => ['required', Rules\Password::defaults()], // um só campo, com "Mostrar"
             'website' => ['prohibited'], // armadilha para robôs: campo escondido que as pessoas não preenchem
             ...User::contactRules(),
