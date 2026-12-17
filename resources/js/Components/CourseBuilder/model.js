@@ -12,6 +12,8 @@ export function blankCourse() {
         ulid: null,
         slug: null,
         status: 'draft',
+        expected_month: '', // «Brevemente»: mês previsto (opcional)
+        waiting: 0,
         title: '',
         category_id: null,
         level: null,

@@ -43,6 +43,7 @@ Route::permanentRedirect('/contactos', '/plataforma/contactos');
 
 // Catálogo e contactos abertos a quem ainda não tem conta; comprar pede sessão
 Route::get('/plataforma/cursos', CatalogController::class)->name('catalog');
+Route::post('/plataforma/cursos/{course:slug}/aviso', [CatalogController::class, 'notify'])->middleware(['auth', 'verified', 'throttle:30,1'])->name('catalog.notify');
 Route::get('/plataforma/contactos', [ContactController::class, 'show'])->name('contacts');
 // Lupa do topo: só categorias e cursos (2026-11-24)
 Route::get('/plataforma/pesquisa', \App\Http\Controllers\SearchController::class)->middleware('throttle:120,1')->name('search');
@@ -127,6 +128,7 @@ Route::middleware(['auth', 'verified', 'can:viewAny,App\Models\Course'])
         Route::put('/cursos/{course}', 'update')->name('courses.update');
         Route::post('/cursos/{course}/publicar', 'publish')->name('courses.publish');
         Route::post('/cursos/{course}/rascunho', 'unpublish')->name('courses.unpublish');
+        Route::post('/cursos/brevemente', 'storeSoon')->name('courses.soon');
         Route::delete('/cursos/{course}', 'destroy')->name('courses.destroy');
         Route::get('/cursos/{course}/alunos', 'students')->name('courses.students');
         Route::post('/cursos/{course}/alunos/{student}/presenca', 'attendance')->middleware('throttle:120,1')->name('courses.attendance');

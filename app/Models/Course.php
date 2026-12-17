@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasUlid;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -31,6 +32,8 @@ class Course extends Model
         'duration_minutes',
         'thumbnail_url',
         'status',
+        'expected_on',
+        'soon_at',
         'price',
         'is_free',
         'currency',
@@ -57,6 +60,8 @@ class Course extends Model
     {
         return [
             'price' => 'decimal:2',
+            'expected_on' => 'date',
+            'soon_at' => 'datetime',
             'duration_minutes' => 'integer',
             'learning_outcomes' => 'array',
             'is_free' => 'boolean',
@@ -72,6 +77,12 @@ class Course extends Model
             'final_minutes' => 'integer',
             'final_weight' => 'integer',
         ];
+    }
+
+    /** Quem pediu aviso para quando um curso «Brevemente» abrir. */
+    public function waitlist(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'course_waitlist')->withPivot('notified_at')->withTimestamps();
     }
 
     public function category(): BelongsTo

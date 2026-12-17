@@ -177,6 +177,10 @@ class AdminStats
                 $items[] = ['kind' => 'curso', 'title' => $c['title'], 'text' => __(':enrolled inscritos e só :done concluíram.', ['enrolled' => $c['enrolled'], 'done' => $c['done']]), 'url' => '/administracao/cursos/'.$c['ulid']];
             }
         }
+        // «Brevemente» há mais de 6 meses: uma promessa esquecida no catálogo
+        foreach (Course::where('status', 'soon')->where('soon_at', '<=', now()->subMonths(6))->withCount('waitlist')->get() as $c) {
+            $items[] = ['kind' => 'curso', 'title' => $c->title, 'text' => trans_choice('Está como Brevemente há :months meses, com 1 pessoa à espera. Publicar ou retirar do catálogo?|Está como Brevemente há :months meses, com :count pessoas à espera. Publicar ou retirar do catálogo?', $c->waitlist_count, ['months' => (int) $c->soon_at->diffInMonths(now())]), 'url' => '/formador/cursos/'.$c->ulid.'/editar'];
+        }
         $waiting = ContactRequest::whereIn('kind', ['compra', 'minutos'])->where('type', 'particular')->whereIn('status', ContactRequest::AUTHORIZABLE)->where('created_at', '<=', now()->subDays(2))->count();
         if ($waiting) {
             $items[] = ['kind' => 'pedidos', 'title' => trans_choice('{1} 1 compra à espera de autorização|[2,*] :count compras à espera de autorização', $waiting), 'text' => __('Há mais de 2 dias. Os alunos ainda não têm acesso.'), 'url' => '/gestao/pedidos'];

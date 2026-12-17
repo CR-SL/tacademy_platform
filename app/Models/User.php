@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -119,6 +120,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function enrollments(): HasMany
     {
         return $this->hasMany(Enrollment::class);
+    }
+
+    /** Cursos «Brevemente» de que a pessoa pediu aviso. */
+    public function waitingFor(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'course_waitlist')->withPivot('notified_at')->withTimestamps();
     }
 
     // Papéis / autorização

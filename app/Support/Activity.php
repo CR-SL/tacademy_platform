@@ -67,6 +67,7 @@ class Activity
         'curso.criado' => ['cursos', 'criou o curso'],
         'curso.publicado' => ['cursos', 'publicou o curso'],
         'curso.despublicado' => ['cursos', 'passou a rascunho o curso'],
+        'curso.brevemente' => ['cursos', 'pôs como Brevemente no catálogo o curso'],
         'curso.preco_mudado' => ['cursos', 'mudou o preço de'],
         'curso.formador_ia_bloqueado' => ['cursos', 'bloqueou o formador IA de', true],
         'curso.formador_ia_desbloqueado' => ['cursos', 'desbloqueou o formador IA de'],

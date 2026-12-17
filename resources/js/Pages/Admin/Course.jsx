@@ -24,7 +24,7 @@ export default function Course({ course, stats: s, days }) {
                     <div style={{ minWidth: 0 }}>
                         <span className="pn-lab">{[course.area, course.free ? t('Grátis') : fmtEuro(course.price), course.instructor].filter(Boolean).join(' · ')}</span>
                         <h1>{course.title}</h1>
-                        {course.status === 'published' ? <Chip tone="ok">{t('Publicado')}</Chip> : <Chip>{t('Rascunho')}</Chip>}
+                        {course.status === 'published' ? <Chip tone="ok">{t('Publicado')}</Chip> : course.status === 'soon' ? <Chip tone="warn">{t('Brevemente')}</Chip> : <Chip>{t('Rascunho')}</Chip>}
                     </div>
                     <div className="acts">
                         {course.canEdit && <Button size="sm" href={`/formador/cursos/${course.ulid}/editar`}>{t('Editar no editor')}</Button>}

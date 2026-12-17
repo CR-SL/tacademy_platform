@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\ContactRequest;
 use App\Models\Course;
+use App\Services\ComingSoon;
 use App\Services\Opinions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,18 @@ class CatalogController extends Controller
         return Inertia::render('Catalog', self::catalog());
     }
 
-    /** Cursos publicados, áreas e, com sessão, os cursos que a pessoa já tem ou aguardam autorização. */
+    /** «Avisa-me quando abrir» num curso «Brevemente» (on = true pede, false cancela). */
+    public function notify(Request $request, Course $course, ComingSoon $soon): RedirectResponse
+    {
+        abort_unless($course->status === 'soon', 404);
+        $on = $soon->toggle($request->user(), $course, $request->boolean('on'));
+
+        return back()->with('status', $on
+            ? __('Vais receber um email quando «:title» abrir.', ['title' => $course->title])
+            : __('Já não vais receber o aviso de «:title».', ['title' => $course->title]));
+    }
+
+    /** Cursos publicados e «Brevemente», áreas e, com sessão, os cursos que a pessoa já tem ou aguardam autorização. */
     public static function catalog(): array
     {
         $courses = Course::with([
@@ -38,7 +50,7 @@ class CatalogController extends Controller
             'instructor',
             'modules' => fn ($q) => $q->orderBy('order_index')->with(['lessons' => fn ($l) => $l->orderBy('order_index')]),
         ])
-            ->where('status', 'published')
+            ->whereIn('status', ['published', 'soon']) // «Brevemente» também, com a fita e sem compra
             ->orderBy('title')
             ->get();
 
@@ -48,7 +60,29 @@ class CatalogController extends Controller
         // Opiniões aprovadas: média (com pelo menos 3) e número, para o cartão e a caixa do curso
         $ratings = app(Opinions::class)->summaries($courses->pluck('id'));
 
-        $items = $courses->map(function (Course $c) use ($images, $fallback, $ratings) {
+        // Com sessão: os «Brevemente» de que a pessoa pediu aviso
+        $user = request()->user();
+        $waiting = $user ? $user->waitingFor()->wherePivotNull('notified_at')->pluck('courses.id') : collect();
+
+        $items = $courses->map(function (Course $c) use ($images, $fallback, $ratings, $waiting) {
+            if ($c->status === 'soon') {
+                return [
+                    'id' => $c->id,
+                    'slug' => $c->slug,
+                    'soon' => true,
+                    'title' => $c->title,
+                    'area' => $c->category?->slug,
+                    'areaName' => $c->category?->name,
+                    'description' => $c->short_description,
+                    'image' => $c->thumbnail_url ?: ($images[$c->slug] ?? $fallback),
+                    'expected' => $c->expected_on && $c->expected_on->endOfMonth()->isFuture()
+                        ? __(':month de :year', ['month' => $c->expected_on->locale(app()->getLocale())->translatedFormat('F'), 'year' => $c->expected_on->year])
+                        : null,
+                    'instructor' => $c->instructor?->name,
+                    'notify' => $waiting->contains($c->id),
+                ];
+            }
+
             $lessons = $c->modules->flatMap->lessons;
 
             return [
@@ -83,7 +117,6 @@ class CatalogController extends Controller
             ->get(['slug', 'name']);
 
         // Quem tem sessão: que cursos já tem e que compras aguardam autorização
-        $user = request()->user();
         // (um curso com o acesso expirado volta a aparecer com "Comprar")
         $owned = $user ? $user->enrollments()->with('course:id,access_months')->get()->reject->isExpired()->pluck('course_id') : collect();
         $pending = $user

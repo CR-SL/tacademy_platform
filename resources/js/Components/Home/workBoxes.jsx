@@ -48,6 +48,7 @@ function Rows({ items, empty, render }) {
 }
 
 function courseNote(c) {
+    if (c.status === 'soon') return t('Brevemente · continuar a editar');
     if (c.status !== 'published') return t('Rascunho · continuar a editar');
     const parts = [c.students === 1 ? t('1 aluno') : t(':n alunos', { n: c.students })];
     if (c.attendance) parts.push(c.attendance === 1 ? t('1 presença por confirmar') : t(':n presenças por confirmar', { n: c.attendance }));
@@ -225,7 +226,7 @@ export function workBoxes({ overview, attention, views, people, requests, purcha
                         <Link key={c.ulid} href={`/formador/cursos/${c.ulid}/editar`} className="pn-a-row">
                             <b>{c.title}</b>
                             <small>{[c.instructor, c.when].filter(Boolean).join(' · ')}</small>
-                            <em className="text-[13px] font-semibold text-muted">{c.status === 'published' ? t('Publicado') : t('Rascunho')}</em>
+                            <em className="text-[13px] font-semibold text-muted">{c.status === 'published' ? t('Publicado') : c.status === 'soon' ? t('Brevemente') : t('Rascunho')}</em>
                         </Link>
                     ))}
                 </>

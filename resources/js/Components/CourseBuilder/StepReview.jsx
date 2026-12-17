@@ -6,7 +6,7 @@ import { checklist, lessonCount, totalMinutes } from './model';
 import { t } from '@/i18n';
 
 // Passo 5 · Rever e publicar: o cartão do catálogo e o que ainda falta.
-export default function StepReview({ c, categories, shortMax, goTo, onPublish, onUnpublish, publishing, error, onPreview, hasChanges, onPublishChanges }) {
+export default function StepReview({ c, categories, shortMax, goTo, onPublish, onUnpublish, update, publishing, error, onPreview, hasChanges, onPublishChanges }) {
     // Sem permissão para publicar (Administração › Permissões), o curso fica em rascunho até alguém o publicar
     const { can } = usePage().props;
     const canPublish = can?.['cursos.publicar'] || can?.['cursos.todos'];
@@ -15,21 +15,30 @@ export default function StepReview({ c, categories, shortMax, goTo, onPublish, o
     const area = categories.find((x) => x.id === c.category_id)?.name;
     const ai = c.modules.some((m) => m.lessons.some((l) => (l.parts ?? []).includes('avatar') || l.evaluation === 'avatar'));
     const published = c.status === 'published';
+    const soon = c.status === 'soon';
 
     return (
         <Panel
-            title={published ? t('Curso publicado') : t('Rever e publicar')}
+            title={published ? t('Curso publicado') : soon ? t('Brevemente no catálogo') : t('Rever e publicar')}
             sub={published
                 ? t('Este curso está no catálogo. As alterações só chegam aos alunos quando carregares em Publicar alterações.')
-                : t('Assim fica o cartão no catálogo. Ao publicar, o curso fica logo visível para os alunos.')}
+                : soon
+                    ? t('O cartão está no catálogo com a fita «Brevemente». Quando o curso estiver pronto, publica-o: quem pediu aviso recebe um email.')
+                    : t('Assim fica o cartão no catálogo. Ao publicar, o curso fica logo visível para os alunos.')}
         >
             <div className="grid items-start gap-7 md:grid-cols-[300px_1fr]">
                 <div data-guide="review-card" className="relative aspect-[4/5] max-w-[300px] overflow-hidden bg-carbon text-white">
                     {c.thumbnail_url && <img src={c.thumbnail_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
                     <div className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/85" />
-                    <span className="absolute right-3.5 top-3.5 rounded-full bg-accent px-3 py-1 font-display text-[13px] font-bold text-on-accent">
-                        {c.is_free ? t('Grátis') : formatEuro(c.price)}
-                    </span>
+                    {soon ? (
+                        <span className="absolute right-[-46px] top-[26px] w-[190px] rotate-[38deg] bg-accent py-1.5 text-center font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-on-accent shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]">
+                            {t('Brevemente')}
+                        </span>
+                    ) : (
+                        <span className="absolute right-3.5 top-3.5 rounded-full bg-accent px-3 py-1 font-display text-[13px] font-bold text-on-accent">
+                            {c.is_free ? t('Grátis') : formatEuro(c.price)}
+                        </span>
+                    )}
                     <div className="absolute inset-x-[18px] bottom-[18px]">
                         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/75">
                             {area ?? t('Área')} · {levelLabels[c.level] ?? t('Nível')}
@@ -113,7 +122,35 @@ export default function StepReview({ c, categories, shortMax, goTo, onPublish, o
                     </div>
                 </div>
             </div>
+            {soon && <SoonBox c={c} update={update} onUnpublish={onUnpublish} />}
         </Panel>
+    );
+}
+
+// «Brevemente» (2026-12-17): o curso foi criado no botão «+ Brevemente» de Os meus cursos e já está no catálogo.
+// Aqui o formador muda o mês previsto, vê quantos estão à espera e pode tirá-lo do catálogo.
+function SoonBox({ c, update, onUnpublish }) {
+    const now = new Date();
+    const min = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    return (
+        <section className="mt-7 grid gap-5 border-t border-line pt-6 md:grid-cols-[1fr_auto]" aria-labelledby="soon-title">
+            <div>
+                <span className="inline-block -rotate-3 bg-accent px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-on-accent">{t('Brevemente')}</span>
+                <h3 id="soon-title" className="mt-2.5 font-display text-[18px] font-semibold">{t('Este curso está no catálogo como Brevemente')}</h3>
+                <p className="mt-1 max-w-[60ch] text-[14px] text-muted">
+                    {c.waiting === 1 ? t('1 pessoa pediu aviso. Recebe um email quando publicares o curso.') : t(':n pessoas pediram aviso. Recebem um email quando publicares o curso.', { n: c.waiting ?? 0 })}
+                </p>
+            </div>
+            <div className="flex flex-col gap-2.5 md:w-[240px]">
+                <label className="text-[13px]" htmlFor="soon-month">
+                    {t('Previsto para (opcional)')}
+                    <input id="soon-month" type="month" min={min} className="ui-input mt-1 w-full"
+                        value={c.expected_month ?? ''} onChange={(e) => update((d) => { d.expected_month = e.target.value; })} />
+                </label>
+                <button type="button" onClick={onUnpublish} className="ui-btn ui-btn-soft justify-center">{t('Tirar do catálogo')}</button>
+            </div>
+        </section>
     );
 }
 

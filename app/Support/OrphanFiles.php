@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Ficheiros que ficaram no disco sem uso: vídeos, anexos e capas carregados no editor mas nunca gravados num
- * curso (o formador desistiu ou fechou a página), e pedaços de envios de vídeo interrompidos.
+ * curso (o formador desistiu ou fechou a página), e pedaços de envios de vídeo e de anexos interrompidos.
  *
  * Só se corre à mão: `php artisan files:clean` mostra a lista; `php artisan files:clean --force` apaga.
  * Proteções (2026-11-16, depois de uma primeira versão automática ter apagado os ficheiros locais ao correr os
@@ -70,9 +70,11 @@ class OrphanFiles
             if (! $covers->has($path) && $old($public, $path)) $found['capas'][] = $path;
         }
 
-        // Pedaços de envios de vídeo que não chegaram ao fim
-        foreach ($local->files('video-uploads') as $path) {
-            if (str_ends_with($path, '.part') && $old($local, $path)) $found['pedacos'][] = $path;
+        // Pedaços de envios de vídeo e de anexos (estes desde 2026-12-05) que não chegaram ao fim
+        foreach (['video-uploads', 'attachment-uploads'] as $dir) {
+            foreach ($local->files($dir) as $path) {
+                if (str_ends_with($path, '.part') && $old($local, $path)) $found['pedacos'][] = $path;
+            }
         }
 
         if ($delete) {

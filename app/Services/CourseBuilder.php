@@ -68,6 +68,9 @@ class CourseBuilder
             'ulid' => $course->ulid,
             'slug' => $course->slug,
             'status' => $course->status,
+            // «Brevemente»: mês previsto (opcional) e quantos pediram aviso
+            'expected_month' => $course->expected_on?->format('Y-m') ?? '',
+            'waiting' => $course->exists ? $course->waitlist()->wherePivotNull('notified_at')->count() : 0,
             'title' => $course->title,
             'category_id' => $course->category_id,
             'level' => $course->level,
@@ -186,6 +189,9 @@ class CourseBuilder
                 'certificate_min_progress' => $data['certificate_min_progress'] ?? 100,
                 'certificate_min_score' => $data['certificate_min_score'] ?? 70,
             ]);
+            if (array_key_exists('expected_month', $data)) {
+                $course->expected_on = ($data['expected_month'] ?? null) ? $data['expected_month'].'-01' : null;
+            }
             // Avatar: o controlador só deixa passar estes campos a quem os pode mudar
             if (array_key_exists('avatar_enabled', $data)) {
                 $course->fill([

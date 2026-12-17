@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\User;
 use App\Services\LearningService;
+use App\Services\ComingSoon;
 use App\Services\CourseBuilder;
 use App\Support\CourseFiles;
 use App\Support\GoogleLink;
@@ -42,12 +43,17 @@ class CourseBuilderController extends Controller
         $courses = Course::with(['category', 'instructor'])
             ->withCount('enrollments')
             ->withCount(['enrollments as completed_count' => fn ($q) => $q->where('status', 'completed')])
+            ->withCount(['waitlist as waiting_count' => fn ($q) => $q->whereNull('course_waitlist.notified_at')])
             ->when(! $user->canDo('cursos.todos'), fn ($q) => $q->where('instructor_id', $user->id))
             ->latest('updated_at')
             ->get();
 
         return Inertia::render('Instructor/Courses', [
             'isAdmin' => $user->canDo('cursos.todos'), // vê e edita os cursos de todos
+            // Botão «+ Brevemente» ao lado de «+ Criar curso» (2026-12-17): só quem publica
+            'canSoon' => $user->canDo('cursos.publicar') || $user->canDo('cursos.todos'),
+            'categories' => Category::orderBy('name')->get(['id', 'name']),
+            'library' => self::library(),
             'courses' => $courses->map(fn (Course $c) => [
                 'ulid' => $c->ulid,
                 'slug' => $c->slug,
@@ -56,6 +62,7 @@ class CourseBuilderController extends Controller
                 'level' => $c->level,
                 'minutes' => $c->duration_minutes,
                 'status' => $c->status,
+                'waiting' => $c->waiting_count,
                 'image' => $c->thumbnail_url ?: (config('tacademy.course_images')[$c->slug] ?? null),
                 'students' => $c->enrollments_count,
                 'completion' => $c->enrollments_count ? (int) round($c->completed_count / $c->enrollments_count * 100) : null,
@@ -105,23 +112,53 @@ class CourseBuilderController extends Controller
         if ($problems = $this->builder->publishProblems($course)) {
             return back()->withErrors(['publish' => __('Falta completar: :items.', ['items' => collect($problems)->pluck(0)->map(fn ($p) => __($p))->implode(', ')])]);
         }
-        $course->update(['status' => 'published']);
+        $course->update(['status' => 'published', 'soon_at' => null]);
+        // Esteve em «Brevemente»: quem pediu aviso (e ainda não foi avisado) recebe agora o email
+        $sent = app(ComingSoon::class)->notifyOpened($course);
 
-        return to_route('instructor.courses.index')->with('status', __('“:title” publicado. Já está no catálogo.', ['title' => $course->title]));
+        return to_route('instructor.courses.index')->with('status', $sent
+            ? trans_choice('“:title” publicado. Já está no catálogo e avisámos 1 pessoa que estava à espera.|“:title” publicado. Já está no catálogo e avisámos :count pessoas que estavam à espera.', $sent, ['title' => $course->title])
+            : __('“:title” publicado. Já está no catálogo.', ['title' => $course->title]));
+    }
+
+    /**
+     * «+ Brevemente» (2026-12-17): cria o curso já no catálogo como «Brevemente», só com título, área e capa
+     * (mês previsto e frase opcionais). Depois o formador constrói-o no editor e publica-o.
+     */
+    public function storeSoon(Request $request): RedirectResponse
+    {
+        Gate::authorize('create', Course::class);
+        abort_unless($request->user()->canDo('cursos.publicar') || $request->user()->canDo('cursos.todos'), 403);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'thumbnail_url' => ['required', 'string', 'max:255', 'regex:#^/(images/cursos|storage/'.CourseBuilder::UPLOAD_DIR.'/capas)/[\w.\-]+$#'],
+            'short_description' => ['nullable', 'string', 'max:'.CourseBuilder::SHORT_MAX],
+            'expected_month' => ['nullable', 'date_format:Y-m'],
+        ], [], ['title' => __('título'), 'category_id' => __('área'), 'thumbnail_url' => __('imagem de capa')]);
+
+        $course = new Course(['instructor_id' => $request->user()->id, 'status' => 'draft', 'currency' => 'EUR']);
+        $this->builder->save($course, $data + ['modules' => []], $request->user()->id);
+        $course->update(['status' => 'soon', 'soon_at' => now()]);
+
+        return back()->with('status', __('“:title” está no catálogo como Brevemente. Os alunos já podem pedir um aviso.', ['title' => $course->title]));
     }
 
     public function unpublish(Course $course): RedirectResponse
     {
         Gate::authorize('update', $course);
-        $course->update(['status' => 'draft']);
+        $wasSoon = $course->status === 'soon';
+        $course->update(['status' => 'draft', 'soon_at' => null]);
 
-        return back()->with('status', __('O curso voltou a rascunho e saiu do catálogo. Quem já está inscrito continua a ter acesso.'));
+        return back()->with('status', $wasSoon
+            ? __('O curso voltou a rascunho e saiu do catálogo. Os pedidos de aviso ficam guardados para quando o publicares.')
+            : __('O curso voltou a rascunho e saiu do catálogo. Quem já está inscrito continua a ter acesso.'));
     }
 
     public function destroy(Course $course): RedirectResponse
     {
         Gate::authorize('delete', $course);
-        abort_if($course->status === 'published', 422, __('Passe o curso a rascunho antes de o apagar.'));
+        abort_if(in_array($course->status, ['published', 'soon'], true), 422, __('Passe o curso a rascunho antes de o apagar.'));
         // Quem está inscrito perdia o curso e o acesso às aulas
         if ($course->enrollments()->exists()) {
             return back()->with('status', __('Este curso tem alunos inscritos e não pode ser apagado. Podes deixá-lo em rascunho: sai do catálogo e os alunos continuam a ter acesso.'));
@@ -424,19 +461,25 @@ class CourseBuilderController extends Controller
         return null;
     }
 
+    /** Capas da biblioteca da t.academy (editor e «Brevemente»). */
+    private static function library(): array
+    {
+        return array_values(array_unique(array_merge(
+            array_values(config('tacademy.course_images')),
+            array_values(config('tacademy.area_images')),
+            ['/images/cursos/cta-motor.jpg', '/images/cursos/cta-oficina.jpg', '/images/cursos/hibridos-eletricos.jpg', '/images/cursos/adas.jpg',
+                '/images/cursos/airbags.jpg', '/images/cursos/baterias-alta-tensao.jpg', '/images/cursos/climatizacao.jpg', '/images/cursos/colisoes-estrutura.jpg',
+                '/images/cursos/geometria-suspensao.jpg', '/images/cursos/pintura.jpg', '/images/cursos/travagem-abs.jpg'],
+        )));
+    }
+
     private function editor(?Course $course): Response
     {
         return Inertia::render('Instructor/CourseEditor', [
             'course' => $course ? $this->builder->toEditor($course) : null,
             'problems' => $course ? $this->builder->publishProblems($course) : null,
             'categories' => Category::orderBy('name')->get(['id', 'name']),
-            'library' => array_values(array_unique(array_merge(
-                array_values(config('tacademy.course_images')),
-                array_values(config('tacademy.area_images')),
-                ['/images/cursos/cta-motor.jpg', '/images/cursos/cta-oficina.jpg', '/images/cursos/hibridos-eletricos.jpg', '/images/cursos/adas.jpg',
-                    '/images/cursos/airbags.jpg', '/images/cursos/baterias-alta-tensao.jpg', '/images/cursos/climatizacao.jpg', '/images/cursos/colisoes-estrutura.jpg',
-                    '/images/cursos/geometria-suspensao.jpg', '/images/cursos/pintura.jpg', '/images/cursos/travagem-abs.jpg'],
-            ))),
+            'library' => self::library(),
             'shortMax' => CourseBuilder::SHORT_MAX,
             // Avatar: o formador liga-o nos seus cursos; o admin e o gestor de cursos também o bloqueiam
             'canAvatar' => (bool) (request()->user()?->canDo('cursos.avatar') || request()->user()?->canDo('cursos.avatar.gerir')),
@@ -479,6 +522,7 @@ class CourseBuilderController extends Controller
             'certificate_enabled' => ['boolean'],
             'certificate_min_progress' => ['integer', 'between:0,100'],
             'certificate_min_score' => ['integer', 'between:0,100'],
+            'expected_month' => ['nullable', 'date_format:Y-m'],
             'modules' => ['array', 'max:50'],
             'modules.*.key' => ['required', 'string', 'max:40'],
             'modules.*.id' => ['nullable', 'integer'],

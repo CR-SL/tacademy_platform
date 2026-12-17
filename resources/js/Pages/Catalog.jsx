@@ -44,6 +44,112 @@ function Card({ c, i, onOpen }) {
     );
 }
 
+const IconBell = (p) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...p}>
+        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+);
+
+// Curso «Brevemente» (2026-12-17, opção B): fita na diagonal, sem preço; abre a caixa com «Avisa-me quando abrir»
+function SoonCard({ c, i, onOpen }) {
+    return (
+        <a className="cc-card cc-soon" style={{ '--i': i }} href={`?curso=${encodeURIComponent(c.slug)}`} aria-haspopup="dialog"
+            aria-label={t(':title, brevemente disponível', { title: c.title })}
+            onClick={(e) => { e.preventDefault(); onOpen(c); }} onPointerMove={tilt} onPointerLeave={untilt}>
+            <span className="cc-lift"><span className="cc-ph">
+                <img src={c.image} alt="" loading="lazy" width="440" height="550" />
+                <span className="cc-grad" aria-hidden="true" />
+                <span className="cc-glare" aria-hidden="true" />
+                <span className="cc-ribbon" aria-hidden="true">{t('Brevemente')}</span>
+                <span className="cc-txt">
+                    <span className="cc-mono">{c.areaName}</span>
+                    <span className="cc-ttl">{c.title}</span>
+                    <span className="cc-meta">
+                        {c.notify
+                            ? <span className="cc-bell cc-bell-on"><IconBell />{t('Vais ser avisado')}</span>
+                            : c.expected ? <span>{t('Previsto para :when', { when: c.expected })}</span>
+                            : <span className="cc-bell"><IconBell />{t('Avisa-me')}</span>}
+                    </span>
+                </span>
+            </span></span>
+        </a>
+    );
+}
+
+// Rodapé do «Brevemente»: pedir ou cancelar o aviso (sem sessão: entrar e voltar a este curso)
+function SoonAction({ c, guest }) {
+    const [busy, setBusy] = useState(false);
+    if (guest) {
+        const to = (extra = '') => `/plataforma/cursos?curso=${encodeURIComponent(c.slug)}&entrar=1${extra}`;
+        return (
+            <>
+                <a className="cc-cta" href={to()}><IconBell />{t('Entrar para ser avisado')}</a>
+                <a className="cc-guest-new" href={to('&conta=nova')}>{t('Ainda não tenho conta')}</a>
+            </>
+        );
+    }
+    const send = (on) => router.post(`/plataforma/cursos/${encodeURIComponent(c.slug)}/aviso`, { on }, {
+        preserveState: true,
+        preserveScroll: true,
+        onStart: () => setBusy(true),
+        onFinish: () => setBusy(false),
+    });
+    if (c.notify) {
+        return (
+            <>
+                <p className="cc-soon-ok" role="status"><span aria-hidden="true">✓</span>{t('Vais receber um email quando o curso abrir.')}</p>
+                <button className="cc-cta cc-cta-line" type="button" onClick={() => send(false)} disabled={busy}>{t('Já não quero ser avisado')}</button>
+            </>
+        );
+    }
+    return (
+        <>
+            <button className="cc-cta" type="button" onClick={() => send(true)} disabled={busy}><IconBell />{busy ? t('A guardar…') : t('Avisa-me quando abrir')}</button>
+            <p className="cc-soon-note">{t('Só um email, no dia em que abrir. Podes cancelar quando quiseres.')}</p>
+        </>
+    );
+}
+
+function SoonDetail({ c, guest, onClose }) {
+    const closeRef = useRef(null);
+    const box = useRef(null);
+    useFocusTrap(box);
+    useEffect(() => {
+        const tx = setTimeout(() => closeRef.current?.focus({ preventScroll: true }), 60);
+        return () => clearTimeout(tx);
+    }, [c.id]);
+
+    return (
+        <>
+            <div className="cc-scrim" onClick={onClose} />
+            <aside ref={box} className="cc-drawer cc-drawer-soon" role="dialog" aria-modal="true" aria-labelledby="cc-d-title">
+                <div className="cc-d-scroll">
+                    <div className="cc-d-hero">
+                        <img src={c.image} alt="" />
+                        <span className="cc-tag cc-soon-tag">{t('Brevemente')}</span>
+                        <button ref={closeRef} className="cc-x" type="button" onClick={onClose} aria-label={t('Fechar detalhes do curso')}><IconClose width={24} height={24} strokeWidth={1.6} /></button>
+                    </div>
+                    <div className="cc-d-body">
+                        <div className="cc-d-head">
+                            <span className="cc-mono">{c.areaName}</span>
+                            <h2 id="cc-d-title">{c.title}</h2>
+                        </div>
+                        <p className="cc-short">{c.description || t('O formador está a preparar este curso. Pede um aviso e enviamos-te um email no dia em que abrir.')}</p>
+                        <div className="cc-soon-facts">
+                            {c.expected && <span>{t('Previsto para :when', { when: c.expected })}</span>}
+                            <span>{t('Preço anunciado na abertura')}</span>
+                            {c.instructor && <span>{t('Com :name', { name: c.instructor })}</span>}
+                        </div>
+                    </div>
+                </div>
+                <div className="cc-d-foot cc-soon-foot">
+                    <SoonAction c={c} guest={guest} />
+                </div>
+            </aside>
+        </>
+    );
+}
+
 // Botão do rodapé do detalhe: ir para o curso, compra pendente ou comprar (simulado)
 function FootAction({ c, owned, pending, guest }) {
     const [busy, setBusy] = useState(false);
@@ -166,7 +272,7 @@ export default function Catalog({ courses, areas, owned, pending }) {
         const params = new URLSearchParams(location.search);
         if (courses.some((c) => c.area === params.get('area'))) setArea(params.get('area'));
         const c = courses.find((x) => x.slug === params.get('curso'));
-        if (c) { setDetail(c); countView(c, guest); }
+        if (c) { setDetail(c); if (!c.soon) countView(c, guest); }
     }, []);
 
     // Aviso depois de uma compra (vem da sessão)
@@ -181,7 +287,7 @@ export default function Catalog({ courses, areas, owned, pending }) {
         lastFocus.current = document.activeElement;
         setDetail(c);
         setUrl(`?curso=${encodeURIComponent(c.slug)}`);
-        countView(c, guest);
+        if (!c.soon) countView(c, guest);
     };
     const close = () => {
         setDetail(null);
@@ -200,7 +306,10 @@ export default function Catalog({ courses, areas, owned, pending }) {
         return () => { removeEventListener('keydown', esc); document.body.style.overflow = ''; };
     }, [detail]);
 
-    const shown = courses.filter((c) => area === 'all' || c.area === area);
+    const inArea = courses.filter((c) => area === 'all' || c.area === area);
+    // Os «Brevemente» ficam no fim, numa fila própria «A chegar»
+    const shown = inArea.filter((c) => !c.soon);
+    const soon = inArea.filter((c) => c.soon);
     // O detalhe aberto acompanha os dados novos depois de comprar
     const current = detail && (courses.find((c) => c.id === detail.id) ?? detail);
 
@@ -238,16 +347,23 @@ export default function Catalog({ courses, areas, owned, pending }) {
 
                     <div className="cc-grid" key={area}>
                         {shown.map((c, i) => <Card key={c.id} c={c} i={i} onOpen={open} />)}
+                        {soon.length > 0 && (
+                            <>
+                                <h2 className="cc-sep cc-mono">{t('A chegar · :n', { n: soon.length })}</h2>
+                                {soon.map((c, i) => <SoonCard key={c.id} c={c} i={shown.length + i} onOpen={open} />)}
+                            </>
+                        )}
                     </div>
                     {shown.length > 0 && (
                         <p className="cc-total">{shown.length === 1 ? t('1 curso disponível') : t(':n cursos disponíveis', { n: shown.length })}</p>
                     )}
-                    {!shown.length && (
+                    {!shown.length && !soon.length && (
                         <div className="cc-empty"><b>{t('Ainda não há cursos nesta área')}</b><span>{t('Escolhe «Todas» para ver o catálogo completo.')}</span></div>
                     )}
                 </div>
 
-                {current && <Detail c={current} owned={owned} pending={pending} guest={guest} onClose={close} />}
+                {current?.soon && <SoonDetail c={current} guest={guest} onClose={close} />}
+                {current && !current.soon && <Detail c={current} owned={owned} pending={pending} guest={guest} onClose={close} />}
                 {notice && <div className="cc-notice" role="status">{notice}</div>}
             </div>
         </StudentLayout>

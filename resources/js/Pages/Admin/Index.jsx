@@ -174,7 +174,7 @@ function Catalog({ data }) {
                             <tr key={c.ulid}>
                                 <td><img src={c.image} alt="" /></td>
                                 <td><Link href={courseUrl(c.ulid)} className="font-semibold hover:underline">{c.title}</Link><br /><small className="text-muted">{[c.area, c.instructor].filter(Boolean).join(' · ')}</small></td>
-                                <td>{c.status === 'published' ? <Chip tone="ok">{t('Publicado')}</Chip> : <Chip>{t('Rascunho')}</Chip>}</td>
+                                <td>{c.status === 'published' ? <Chip tone="ok">{t('Publicado')}</Chip> : c.status === 'soon' ? <Chip tone="warn">{t('Brevemente')}</Chip> : <Chip>{t('Rascunho')}</Chip>}</td>
                                 <td className="num">{c.free ? t('Grátis') : fmtEuro(c.price)}</td>
                                 <td className="num">{fmtInt(c.enrolled)}</td>
                                 <td className="num">{fmtInt(c.views)}</td>
@@ -218,7 +218,7 @@ function AvatarSection({ data }) {
                                 <tr key={c.ulid}>
                                     <td>
                                         <b className="font-semibold">{c.title}</b><br />
-                                        <small className="text-muted">{[c.instructor, c.status === 'published' ? t('Publicado') : t('Rascunho'), c.ownPal ? t('Avatar próprio') : t('Avatar geral')].filter(Boolean).join(' · ')}</small>
+                                        <small className="text-muted">{[c.instructor, c.status === 'published' ? t('Publicado') : c.status === 'soon' ? t('Brevemente') : t('Rascunho'), c.ownPal ? t('Avatar próprio') : t('Avatar geral')].filter(Boolean).join(' · ')}</small>
                                     </td>
                                     <td>{c.blocked ? <Chip tone="bad">{t('Bloqueado')}</Chip> : <Chip tone="ok">{t('Ativo')}</Chip>}</td>
                                     <td className="num">{fmtInt(c.talks)}</td>

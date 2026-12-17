@@ -43,9 +43,10 @@ class OrphanFilesTest extends TestCase
         $this->file('public', 'cursos/capas/usada.jpg');
         $this->file('public', 'cursos/capas/orfa.jpg');
         $this->file('local', 'video-uploads/1-abc.part');
+        $this->file('local', 'attachment-uploads/1-def.part');
 
         // Sem ordem para apagar, só mostra a lista
-        $expected = ['videos' => ['cursos/videos/orfao.mp4'], 'anexos' => ['cursos/anexos/u1/orfao.pdf'], 'capas' => ['cursos/capas/orfa.jpg'], 'pedacos' => ['video-uploads/1-abc.part']];
+        $expected = ['videos' => ['cursos/videos/orfao.mp4'], 'anexos' => ['cursos/anexos/u1/orfao.pdf'], 'capas' => ['cursos/capas/orfa.jpg'], 'pedacos' => ['video-uploads/1-abc.part', 'attachment-uploads/1-def.part']];
         $this->assertSame($expected, OrphanFiles::clean());
         Storage::disk('public')->assertExists('cursos/videos/orfao.mp4');
 
@@ -53,6 +54,7 @@ class OrphanFilesTest extends TestCase
         Storage::disk('public')->assertExists(['cursos/videos/usado.mp4', 'cursos/videos/recente.mp4', 'cursos/anexos/u1/usado.pdf', 'cursos/capas/usada.jpg']);
         Storage::disk('public')->assertMissing(['cursos/videos/orfao.mp4', 'cursos/anexos/u1/orfao.pdf', 'cursos/capas/orfa.jpg']);
         Storage::disk('local')->assertMissing('video-uploads/1-abc.part');
+        Storage::disk('local')->assertMissing('attachment-uploads/1-def.part');
     }
 
     public function test_it_refuses_to_run_on_the_real_disk_or_an_empty_database(): void

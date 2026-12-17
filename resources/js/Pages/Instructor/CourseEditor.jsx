@@ -280,7 +280,9 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     const publish = async () => {
         if (!(await confirm({
             title: t('Publicar o curso?'),
-            body: t('Fica logo visível no catálogo e os alunos podem inscrever-se.'),
+            body: c.status === 'soon' && c.waiting > 0
+                ? t('Fica logo visível no catálogo e os alunos podem inscrever-se. As :n pessoas que pediram aviso recebem um email.', { n: c.waiting })
+                : t('Fica logo visível no catálogo e os alunos podem inscrever-se.'),
             action: t('Publicar'),
         }))) return;
         setPublishError('');
@@ -296,7 +298,10 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     const [confirm, confirmDialog] = useConfirm();
     confirmRef.current = confirm;
     const unpublish = async () => {
-        if (!(await confirm({ title: t('Passar o curso a rascunho?'), body: t('Sai do catálogo até voltar a publicar.'), action: t('Passar a rascunho') }))) return;
+        const soon = c.status === 'soon';
+        if (!(await confirm(soon
+            ? { title: t('Tirar o Brevemente do catálogo?'), body: t('O cartão sai do catálogo. Quem pediu aviso continua na lista e recebe o email quando publicares o curso.'), action: t('Tirar do catálogo') }
+            : { title: t('Passar o curso a rascunho?'), body: t('Sai do catálogo até voltar a publicar.'), action: t('Passar a rascunho') }))) return;
         // Num curso publicado, as alterações por publicar não vão para o catálogo: gravam-se depois, já em rascunho
         if (!liveRef.current) await flush();
         router.post(`/formador/cursos/${ulid.current}/rascunho`, {}, {
@@ -477,6 +482,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                             goTo={goTo}
                             onPublish={publish}
                             onUnpublish={unpublish}
+                            update={update}
                             publishing={publishing}
                             error={publishError}
                             onPreview={onPreview}

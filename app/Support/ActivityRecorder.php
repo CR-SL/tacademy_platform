@@ -94,7 +94,7 @@ class ActivityRecorder
         Course::created(fn (Course $c) => Activity::log('curso.criado', $c));
         Course::updated(function (Course $c) {
             if ($c->wasChanged('status')) {
-                Activity::log($c->status === 'published' ? 'curso.publicado' : 'curso.despublicado', $c);
+                Activity::log(match ($c->status) { 'published' => 'curso.publicado', 'soon' => 'curso.brevemente', default => 'curso.despublicado' }, $c);
             }
             if ($c->wasChanged('price') && (float) $c->getOriginal('price') !== (float) $c->price) {
                 Activity::log('curso.preco_mudado', $c, ['antes' => (float) $c->getOriginal('price'), 'depois' => (float) $c->price]);
