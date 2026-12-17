@@ -6,7 +6,7 @@ import '../../css/error.css';
 
 import { t } from '@/i18n';
 
-// Página de erro 404 (marca t.academy, 2026-11-29). A ideia: falta um degrau. O logótipo vertical
+// Página de erro (marca t.academy, 2026-11-29; 403, 500 e 503 desde 2026-12-17). A ideia: falta um degrau. O logótipo vertical
 // (uma letra por célula: T · / A C A / D E M Y) monta-se degrau a degrau, como na animação "Subida"
 // do livro de marca, mas a célula do ponto fica caída no chão; um clique (ou Enter) põe-na no lugar.
 // Abre sem sessão (endereços que não existem não passam pelas rotas), por isso só usa ligações simples.
@@ -26,7 +26,16 @@ function Cell({ col, row, ...rest }) {
     );
 }
 
-export default function ErrorPage({ status = 404 }) {
+// O texto de cada erro. O 500 mostra o código (ERR-…) que fica no registo, para o cliente o enviar ao suporte.
+const COPY = {
+    403: () => ({ title: t('Sem acesso a esta página'), h1: t('Esta página não é para a tua conta.'), p: t('Não tens permissão para abrir esta página. Se achas que devias ter, fala connosco.') }),
+    404: () => ({ title: t('Página não encontrada'), h1: t('Esta página não existe.'), p: t('Pode haver um erro no endereço, ou a página mudou de sítio. Volta ao início ou procura o curso no catálogo.') }),
+    500: () => ({ title: t('Algo correu mal'), h1: t('Algo correu mal do nosso lado.'), p: t('O erro ficou registado e a equipa vai ver o que aconteceu. Tenta outra vez daqui a pouco.') }),
+    503: () => ({ title: t('Plataforma em manutenção'), h1: t('Estamos a fazer melhorias.'), p: t('A plataforma volta dentro de minutos. Obrigado pela paciência.') }),
+};
+
+export default function ErrorPage({ status = 404, code = null }) {
+    const copy = (COPY[status] ?? COPY[500])();
     const stairRef = useRef(null);
     const looseRef = useRef(null);
     const [placed, setPlaced] = useState(false);
@@ -46,7 +55,7 @@ export default function ErrorPage({ status = 404 }) {
 
     return (
         <div className="er-page">
-            <Head title={t('Página não encontrada')} />
+            <Head title={copy.title} />
             <header className="er-top">
                 <a href="/" aria-label={t('t.academy, ir para o início')}><Logo variant="stacked" className="er-logo" label={false} /></a>
             </header>
@@ -66,19 +75,27 @@ export default function ErrorPage({ status = 404 }) {
                 </div>
 
                 <div className="er-txt">
-                    <h1>{placed ? t('Assim está melhor.') : t('Esta página não existe.')}</h1>
+                    <h1>{placed ? t('Assim está melhor.') : copy.h1}</h1>
                     <p>
-                        {placed
+                        {placed && status === 404
                             ? t('A escada já está completa. A página que procuravas é que continua sem aparecer: volta ao início ou procura no catálogo.')
-                            : t('Pode haver um erro no endereço, ou a página mudou de sítio. Volta ao início ou procura o curso no catálogo.')}
+                            : copy.p}
                     </p>
                     <div className="er-acts">
-                        <Button href="/" external variant="accent">{t('Ir para o início')}</Button>
-                        <Button href="/plataforma/cursos" external variant="soft">{t('Ver o catálogo')}</Button>
+                        {status === 503 || status === 500 ? (
+                            <Button variant="accent" onClick={() => window.location.reload()}>{t('Tentar outra vez')}</Button>
+                        ) : (
+                            <Button href="/" external variant="accent">{t('Ir para o início')}</Button>
+                        )}
+                        {status === 404 && <Button href="/plataforma/cursos" external variant="soft">{t('Ver o catálogo')}</Button>}
+                        {status === 403 && <Button variant="soft" onClick={() => window.history.back()}>{t('Voltar atrás')}</Button>}
+                        {status === 500 && <Button href="/" external variant="soft">{t('Ir para o início')}</Button>}
                     </div>
                     <p className="er-small">
-                        {t('Erro :status.', { status })}{' '}
-                        <a href="/plataforma/contactos">{t('Falar connosco')}</a>
+                        {code
+                            ? <>{t('Erro :status · código', { status })} <code className="er-ref">{code}</code>. {t('Se o problema continuar, envia-nos este código.')}{' '}</>
+                            : <>{t('Erro :status.', { status })}{' '}</>}
+                        {status !== 503 && <a href="/plataforma/contactos">{t('Falar connosco')}</a>}
                     </p>
                 </div>
             </main>

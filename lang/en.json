@@ -2096,5 +2096,19 @@
     "Aparece quando o aluno abre o cartão.": "It shows when the student opens the card.",
     "+ Brevemente": "+ Coming soon",
     "área": "area",
-    "imagem de capa": "cover image"
+    "imagem de capa": "cover image",
+    "Sem acesso a esta página": "No access to this page",
+    "Esta página não é para a tua conta.": "This page isn't available to your account.",
+    "Não tens permissão para abrir esta página. Se achas que devias ter, fala connosco.": "You don't have permission to open this page. If you think you should, get in touch.",
+    "Algo correu mal": "Something went wrong",
+    "Algo correu mal do nosso lado.": "Something went wrong on our side.",
+    "O erro ficou registado e a equipa vai ver o que aconteceu. Tenta outra vez daqui a pouco.": "The error has been logged and the team will look into it. Please try again in a little while.",
+    "Plataforma em manutenção": "Platform under maintenance",
+    "Estamos a fazer melhorias.": "We're making improvements.",
+    "A plataforma volta dentro de minutos. Obrigado pela paciência.": "The platform will be back in a few minutes. Thank you for your patience.",
+    "Voltar atrás": "Go back",
+    "Erro :status · código": "Error :status · code",
+    "Se o problema continuar, envia-nos este código.": "If the problem continues, send us this code.",
+    "A tua sessão terminou. Entra outra vez para continuar.": "Your session has ended. Sign in again to continue.",
+    "A página esteve aberta muito tempo e a sessão expirou. Tenta outra vez.": "The page was open for a long time and your session expired. Please try again."
 }

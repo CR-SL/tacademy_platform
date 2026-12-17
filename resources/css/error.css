@@ -53,3 +53,5 @@
     .er-art { width: min(64vw, 240px); }
     .er-acts > * { flex: 1 1 auto; }
 }
+/* Código do erro 500 (ERR-…), para o cliente o copiar e enviar ao suporte */
+.er-ref { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12.5px; color: var(--color-ink); background: var(--color-surface2); padding: 1px 6px; user-select: all; }

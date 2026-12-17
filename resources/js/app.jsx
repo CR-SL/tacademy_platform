@@ -8,6 +8,7 @@ import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { setLocale } from './i18n';
 import AvatarHost from './Components/Avatar/AvatarCall';
+import { ProblemToast } from './Components/ui';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -32,6 +33,7 @@ createInertiaApp({
                         <>
                             {Component.layout ? Component.layout(page) : page}
                             <AvatarHost />
+                            <ProblemToast />
                         </>
                     );
                 }}

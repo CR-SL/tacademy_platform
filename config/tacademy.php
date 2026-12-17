@@ -43,6 +43,9 @@ return [
      */
     'csp_enforce' => (bool) env('CSP_ENFORCE', false),
 
+    // Quem recebe o email de cada erro do servidor (um ou vários, separados por vírgulas). Vazio: sem email.
+    'error_mail_to' => env('ERROR_MAIL_TO'),
+
     'contact' => [
         'email' => env('TACADEMY_CONTACT_EMAIL'),
         'phone' => env('TACADEMY_CONTACT_PHONE'),

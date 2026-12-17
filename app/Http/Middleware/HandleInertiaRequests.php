@@ -56,6 +56,8 @@ class HandleInertiaRequests extends Middleware
             'locale' => fn () => app()->getLocale(),
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
+                // Aviso de que algo não correu como esperado (ex.: sessão expirada); aparece em todas as páginas
+                'problem' => fn () => $request->session()->get('problem'),
             ],
             // Números da navegação (o que pede ação): mensagens por ler, cursos atribuídos por começar, equipa, presenças
             'navCounts' => fn () => $request->user() ? app(\App\Services\Tasks::class)->navCounts($request->user()) : [],

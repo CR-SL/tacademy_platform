@@ -225,6 +225,19 @@ export function FlashToast() {
     return <Toast message={msg} />;
 }
 
+/** Aviso de que algo não correu como esperado (flash.problem, ex.: sessão expirada), em todas as páginas, durante 7 segundos. */
+export function ProblemToast() {
+    const { flash } = usePage().props;
+    const [msg, setMsg] = useState(null);
+    useEffect(() => {
+        if (!flash?.problem) return undefined;
+        setMsg(flash.problem);
+        const tx = setTimeout(() => setMsg(null), 7000);
+        return () => clearTimeout(tx);
+    }, [flash]);
+    return <div className={`ui-toast ui-toast-problem ${msg ? 'ui-on' : ''}`} role="alert">{msg ?? ''}</div>;
+}
+
 /**
  * Janela de confirmação para o que não se desfaz (em vez do confirm() do browser).
  * const [confirm, confirmDialog] = useConfirm();

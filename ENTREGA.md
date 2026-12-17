@@ -43,6 +43,7 @@ php artisan optimize
 **Emails**
 - [ ] Verificar o domínio tacademy.pt no Resend (SPF e DKIM no DNS) e mudar `MAIL_FROM_ADDRESS` (no Railway ainda é `onboarding@resend.dev`). Em alternativa, SMTP do servidor (`MAIL_MAILER=smtp`).
 - [ ] **`MAIL_ALWAYS_TO` vazio em produção** (em testes manda todos os emails para uma só caixa).
+- [ ] **`ERROR_MAIL_TO`** com o email do dev: cada erro do servidor manda um email (no máximo um por hora para o mesmo erro) com o código `ERR-…` que o cliente vê na página de erro. Procura esse código nos registos para ver o erro completo.
 - [ ] Testar: validar email, recuperar palavra-passe, convite de empresa, compra autorizada, pedido de contacto.
 
 **Compras na aplicação**
