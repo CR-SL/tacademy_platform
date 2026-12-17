@@ -1,4 +1,4 @@
-# t.academy · entrega para o servidor (2026-11-30)
+# t.academy · entrega para o servidor (2026-11-30, atualizado a 2026-12-17)
 
 Laravel 12 + Inertia React + Tailwind, MySQL/MariaDB. Código em `github.com/CR-SL/tacademy_platform` (branch `main`).
 O Railway (`tacademy-platform-production.up.railway.app`) foi só para testes.
@@ -10,7 +10,7 @@ O Railway (`tacademy-platform-production.up.railway.app`) foi só para testes.
 | Código | GitHub (clonar) | Tudo o que está no repositório |
 | Configuração | `.env` (à parte, nunca por email) | Modelo em `.env.example`; os valores secretos (chaves do Resend e do Tavus) vêm por um gestor de palavras-passe |
 | Ficheiros dos cursos | pasta `storage/app/public/cursos/` (~700 MB) | Capas, vídeos e anexos já carregados |
-| Base de dados | exportação `mysqldump` | Tem o curso AVAC (rascunho) com os módulos e o teste final |
+| Base de dados | exportação `mysqldump` | Tem o curso AVAC (publicado, 125 €) com os módulos e o teste final |
 
 Não são precisos (geram-se ou são lixo local): `vendor/`, `node_modules/`, `public/build/`, `public/storage`, `storage/logs/`, `storage/framework/`, `storage/app/private/*-uploads/` (restos de envios), `public/landing-concepts/` (protótipos).
 
@@ -52,6 +52,16 @@ php artisan optimize
   - Ideia, se preferires que não dependa do servidor: um comando da plataforma que faz a cópia em PHP (sem `mysqldump`), comprime, cifra com uma chave própria e envia para um armazenamento S3 compatível (ex.: Cloudflare R2, 10 GB grátis). Guarda 30 dias, avisa por email se falhar e tem um comando para testar a reposição. Os ficheiros dos cursos (~700 MB) podem ir uma vez por semana.
 - **Versão:** usar a mesma no computador de desenvolvimento e no servidor (MySQL 8.4 ou MariaDB 10.11/11.4). O XAMPP local tem a MariaDB 10.4, que já não tem atualizações.
 - **Sessões cifradas:** `SESSION_ENCRYPT=true` no `.env` de produção.
+- **NIF cifrado** (utilizadores, pedidos e empresas), com a `APP_KEY`: ver o aviso acima. A plataforma lê-o normalmente; na base de dados aparece ilegível.
+- **Migrações de 2026-12-17** (correm com o `php artisan migrate --force` de sempre):
+  - cursos «Brevemente» (estado `soon`, mês previsto e a lista de quem pediu aviso);
+  - colunas alargadas (respostas dos testes até 300 caracteres, links de vídeo até 500);
+  - **únicos:** um certificado por pessoa e curso, um teste por aula, uma avaliação final por curso. Se a base importada tiver repetidos, a migração **pára e diz quais** (não apaga nada): resolver à mão e correr outra vez;
+  - o pedido de compra guarda o título do curso; compras pessoais antigas já concluídas e sem valor ficam com o preço atual do curso;
+  - saem colunas sem uso (`users.level`, `users.streak_days`, `lesson_checks.ai_generated`);
+  - o NIF é cifrado (as colunas passam a TEXT).
+- **Apagar a conta (RGPD):** `App\Support\AccountEraser`. Tira também as opiniões, os avisos de «Brevemente», os convites e o email do registo de atividade. Se juntares tabelas com dados pessoais, acrescenta-as lá (há um teste: `DatabaseReviewTest`).
+- **Os testes correm em SQLite**, que não impõe o tamanho das colunas: ao mudar um limite de validação (`max:`), confirmar que a coluna o guarda.
 
 ## 3. Por fazer
 
@@ -83,8 +93,8 @@ Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referênc
 
 **Outros pendentes**
 - [ ] Documentos legais (em revisão): criar as páginas de privacidade, termos e cookies, com links no rodapé e no registo.
-- [ ] Curso AVAC: definir o preço e publicar.
+- [ ] Curso AVAC: já está publicado (125 €) na base local; confirmar o preço com a direção e publicar no servidor.
 - [ ] Avaliação com o avatar: a nota vem da outra plataforma (dos avatares), por uma API ainda por fazer; até lá a avaliação não fica concluída. O cálculo da nota final (40% módulos / 60% teste) depende disso.
-- [ ] Certificado em PDF (hoje só existe o registo e o número).
+- [ ] Certificado em PDF (hoje só existe o registo e o número). As colunas `pdf_url`, `expires_at` e `revoked_at` de `certificates` já existem para isso. Só pode haver um certificado por pessoa e curso: para reemitir, atualizar o que existe em vez de criar outro.
 - [ ] Depois de uns dias sem avisos em `/csp-report` (incluindo uma conversa com o avatar), pôr `CSP_ENFORCE=true`.
 - [ ] Quando o servidor estiver no ar, desligar o Railway.
