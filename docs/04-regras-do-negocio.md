@@ -56,6 +56,7 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 | Regra | Valor |
 |---|---|
 | Quem publica | O próprio formador com `cursos.publicar`, ou quem tem `cursos.todos`. Sem aprovação da t.academy |
+| Vídeos no Bunny | Só se publica com todos prontos a ver (`CourseBuilder::videoProblem`). Num curso já publicado, um vídeo novo por preparar recusa a gravação e os alunos continuam com o anterior. Se o Bunny não responder, não publica |
 | Preço | Definido pelo formador |
 | Curso publicado incompleto | Gravar é recusado (não se pode estragar um curso que está à venda) |
 | Endereço (`slug`) | Muda com o título só em rascunho; publicado ou Brevemente, fica |

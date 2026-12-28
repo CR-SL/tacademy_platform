@@ -113,6 +113,9 @@ class CourseBuilderController extends Controller
         if ($problems = $this->builder->publishProblems($course)) {
             return back()->withErrors(['publish' => __('Falta completar: :items.', ['items' => collect($problems)->pluck(0)->map(fn ($p) => __($p))->implode(', ')])]);
         }
+        if ($waiting = $this->builder->videoProblem($course)) {
+            return back()->withErrors(['publish' => $waiting]);
+        }
         $course->update(['status' => 'published', 'soon_at' => null]);
         // Esteve em «Brevemente»: quem pediu aviso (e ainda não foi avisado) recebe o email. Os emails saem depois de
         // a página responder, para publicar não ficar lento quando há muita gente à espera (não precisa de fila).

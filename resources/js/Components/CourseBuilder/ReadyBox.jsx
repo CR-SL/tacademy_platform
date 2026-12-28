@@ -1,4 +1,5 @@
 import { lessonMissing, percentsReady, questionsReady } from './model';
+import { lessonGuid, videoReady } from './videoStates';
 
 import { t } from '@/i18n';
 
@@ -6,7 +7,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Lista do que falta para publicar, na coluna do editor (2026-11-26, opção D): anel com a percentagem,
 // o que já está feito riscado e "Fazer →" a levar ao passo (e à aula) certos.
-export function readyItems(c, shortMax, previewed) {
+export function readyItems(c, shortMax, previewed, videos = {}) {
     const lessons = c.modules.flatMap((m, mi) => m.lessons.map((l, li) => ({ n: `${mi + 1}.${li + 1}`, l, miss: lessonMissing(l) })));
     const todo = lessons.filter((x) => x.miss.length);
     const items = [
@@ -23,6 +24,14 @@ export function readyItems(c, shortMax, previewed) {
         label: t(':what · atividade :n', { what: cap(x.miss[0]), n: x.n }),
     }));
     if (todo.length > 2) items.push({ id: 'more', step: 1, lesson: todo[2].l.key, ok: false, label: t('Mais :n atividades por completar', { n: todo.length - 2 }) });
+    // Vídeos que o Bunny ainda está a preparar: o curso não se publica até estarem prontos
+    const slow = lessons.find((x) => !videoReady(x.l, videos));
+    if (lessons.some((x) => lessonGuid(x.l))) items.push({
+        id: 'videos', step: 1, lesson: slow?.l.key, ok: !slow, wait: !!slow && videos[lessonGuid(slow.l)] !== 'failed',
+        label: !slow ? t('Vídeos prontos a ver')
+            : videos[lessonGuid(slow.l)] === 'failed' ? t('Carregar outra vez o vídeo · atividade :n', { n: slow.n })
+                : t('Vídeo a ser preparado · atividade :n', { n: slow.n }),
+    });
     // Avatar de ajuda ligado (passo 3): a persona do Tavus que tira as dúvidas
     if (c.avatar_enabled) items.push({ id: 'help', step: 2, label: t('Nome e PAL ID do avatar de ajuda'), ok: !!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim() });
     // Avaliação final (passo 4): com perguntas, têm de estar prontas
@@ -73,7 +82,7 @@ export default function ReadyBox({ items, onDo }) {
                             </span>
                             {!i.ok && (
                                 <button type="button" onClick={() => onDo(i)} className="flex-none font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
-                                    {t('Fazer →')}
+                                    {i.wait ? t('Ver →') : t('Fazer →')}
                                 </button>
                             )}
                         </li>

@@ -1,7 +1,8 @@
 import { usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/Components/ui';
 import { AddLink, Field, IconButton, inputCls, Panel } from './ui';
+import { VideoStates } from './videoStates';
 import { bunnyGuid, formatBytes, formatMinutes, isUploadedVideo } from './format';
 import { tusUpload } from './tusUpload';
 import { blankActivity, blankLessonData, lessonMissing, newKey, totalMinutes } from './model';
@@ -410,32 +411,44 @@ const endUpload = (key, error = '') => {
 
 // O Bunny prepara o vídeo depois do envio (alguns minutos): mostra em que ponto está, até ficar pronto
 function BunnyStatus({ guid }) {
-    const [s, setS] = useState(null);
-    useEffect(() => {
-        let timer;
-        let gone = false;
-        const ask = async () => {
-            let state = 'unknown';
-            try {
-                const { data } = await window.axios.get(`/formador/videos/bunny/${guid}`);
-                if (gone) return;
-                state = data.state;
-                setS(data);
-            } catch { /* pergunta outra vez daqui a pouco */ }
-            if (!gone && state !== 'ready' && state !== 'failed') timer = setTimeout(ask, 10000);
-        };
-        ask();
-        return () => { gone = true; clearTimeout(timer); };
-    }, [guid]);
-
-    if (s?.state === 'ready') return <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Pronto a ver')}</span>;
-    if (s?.state === 'failed') return <span role="alert" className="text-xs font-semibold text-live-ink">{t('O vídeo não ficou bem. Carrega-o outra vez.')}</span>;
-    if (s?.state === 'preparing') return <span className="text-xs text-muted" role="status">{t('A preparar as várias qualidades… Podes continuar a editar.')}</span>;
+    const state = useContext(VideoStates)[guid];
+    if (state === 'ready') return <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Pronto a ver')}</span>;
+    if (state === 'failed') return <span role="alert" className="text-xs font-semibold text-live-ink">{t('O vídeo não ficou bem. Carrega-o outra vez.')}</span>;
+    if (state === 'preparing') return <span className="text-xs text-muted" role="status">{t('A preparar as várias qualidades… Podes continuar a editar, mas só publicas quando estiver pronto.')}</span>;
     return null;
+}
+
+// Onde fica o vídeo (2026-12-28): o formador escolhe em cada um. Só aparece com o Bunny ligado, que vem já escolhido.
+const PLACES = [
+    ['bunny', 'Bunny', 'A qualidade ajusta-se à internet do aluno. Demora alguns minutos a ficar pronto.'],
+    ['servidor', 'Plataforma', 'Fica pronto logo que o envio acaba. Tem uma só qualidade.'],
+];
+
+function PlacePicker({ name, value, onChange }) {
+    return (
+        <fieldset>
+            <legend className="mb-1.5 text-[13px] font-semibold">{t('Onde fica o vídeo?')}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+                {PLACES.map(([id, title, hint]) => (
+                    <label key={id} className={`flex cursor-pointer items-start gap-2.5 border bg-surface p-3 ${value === id ? 'border-ink' : 'border-line hover:border-muted'}`}>
+                        <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="mt-0.5 text-accent focus:ring-ink" />
+                        <span>
+                            <b className="text-sm font-semibold">{t(title)}</b>
+                            {id === 'bunny' && <span className="text-[12.5px] text-muted"> {t('(recomendado)')}</span>}
+                            <small className="mt-0.5 block text-[12.5px] leading-snug text-muted">{t(hint)}</small>
+                        </span>
+                    </label>
+                ))}
+            </div>
+        </fieldset>
+    );
 }
 
 function VideoUpload({ l, set }) {
     const { videoMaxMb = 1024, videoStorage = 'servidor' } = usePage().props;
+    const canChoose = videoStorage === 'bunny';
+    const [place, setPlace] = useState(videoStorage);
+    const [swapping, setSwapping] = useState(false); // «Trocar vídeo» com escolha: mostra outra vez a caixa de envio
     const [progress, setProgress] = useState(null);
     const [err, setErr] = useState('');
     const [name, setName] = useState('');
@@ -458,15 +471,15 @@ function VideoUpload({ l, set }) {
         let failed = '';
         try {
             let res;
-            // Bunny ligado: o ficheiro vai direto do browser para lá; o nosso servidor só cria o vídeo e assina o envio
-            if (videoStorage === 'bunny') {
+            // Para o Bunny: o ficheiro vai direto do browser para lá; o nosso servidor só cria o vídeo e assina o envio
+            if (place === 'bunny') {
                 res = await window.axios.post('/formador/videos/bunny', { name: file.name, size: file.size });
                 const sent = await tusUpload(file, {
                     ...res.data, onProgress: setProgress, cancelled: () => cancel.current || activeUploads.stop,
                 });
                 if (!sent) return;
             }
-            for (let i = 0; videoStorage !== 'bunny' && i < total; i++) {
+            for (let i = 0; place !== 'bunny' && i < total; i++) {
                 if (cancel.current || activeUploads.stop) { setProgress(null); return; }
                 const form = new FormData();
                 form.append('id', id);
@@ -482,6 +495,7 @@ function VideoUpload({ l, set }) {
                 x.url = res.data.url;
                 if (minutes && !Number(x.minutes)) x.minutes = minutes;
             });
+            setSwapping(false);
         } catch (e) {
             const d = e.response?.data;
             failed = d?.message && e.response.status !== 500 ? (Object.values(d.errors ?? {})[0]?.[0] ?? d.message) : t('Não foi possível carregar o vídeo. Tenta outra vez.');
@@ -508,22 +522,31 @@ function VideoUpload({ l, set }) {
 
     return (
         <div className="flex flex-col gap-1.5">
-            {uploaded ? (
+            {uploaded && (
                 <div className="flex flex-wrap items-center gap-3 bg-surface p-2.5">
                     {!guid && <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />}
                     <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
-                    {guid ? <BunnyStatus key={guid} guid={guid} /> : (
+                    {(canChoose || guid) && <span className="border border-line px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-muted">{guid ? 'Bunny' : t('Plataforma')}</span>}
+                    {guid ? <BunnyStatus guid={guid} /> : (
                         <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
                     )}
                     <span className="ml-auto flex gap-3">
-                        <label className="cursor-pointer font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
-                            {t('Trocar vídeo')}
-                            <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
-                        </label>
-                        <button type="button" onClick={() => set((x) => { x.url = ''; })} className="font-display text-[13px] font-semibold text-muted hover:text-live-ink">{t('Remover')}</button>
+                        {canChoose ? (
+                            <button type="button" aria-expanded={swapping} onClick={() => { setPlace(videoStorage); setSwapping((s) => !s); }} className="font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
+                                {swapping ? t('Cancelar') : t('Trocar vídeo')}
+                            </button>
+                        ) : (
+                            <label className="cursor-pointer font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
+                                {t('Trocar vídeo')}
+                                <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
+                            </label>
+                        )}
+                        <button type="button" onClick={() => { setSwapping(false); set((x) => { x.url = ''; }); }} className="font-display text-[13px] font-semibold text-muted hover:text-live-ink">{t('Remover')}</button>
                     </span>
                 </div>
-            ) : (
+            )}
+            {canChoose && (!uploaded || swapping) && <PlacePicker name={`onde-${l.key}`} value={place} onChange={setPlace} />}
+            {(!uploaded || (canChoose && swapping)) && (
                 <label className="flex cursor-pointer flex-wrap items-center gap-3 border border-dashed border-line bg-surface px-3 py-2.5 text-sm hover:border-muted">
                     <span className="rounded-full bg-ink px-3 py-1.5 font-display text-xs font-bold uppercase tracking-[0.04em] text-on-ink">{t('Carregar vídeo')}</span>
                     <span className="text-muted">{t('MP4 ou WebM, até')}{' '}{videoMaxMb >= 1024 ? `${(videoMaxMb / 1024).toString().replace('.', ',')} GB` : `${videoMaxMb} MB`}</span>

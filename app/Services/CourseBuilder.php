@@ -9,6 +9,7 @@ use App\Models\Module;
 use App\Models\QuizAttempt;
 use App\Support\CourseFiles;
 use App\Support\GoogleLink;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -165,6 +166,14 @@ class CourseBuilder
         $missingBefore = $course->exists && $course->status === 'published'
             ? collect($this->publishProblems($course->fresh()))->pluck(0)
             : collect();
+
+        // Curso publicado: um vídeo novo só chega aos alunos depois de o Bunny o preparar (o antigo continua a tocar)
+        if ($course->exists && $course->status === 'published') {
+            $current = Lesson::whereIn('module_id', $course->modules()->select('id'))->whereNotNull('content_url')->pluck('content_url');
+            if ($waiting = $this->videosNotReady($this->dataVideos($data)->diff($current))) {
+                throw ValidationException::withMessages(['course' => $waiting.' '.__('Até lá, os alunos continuam a ver a versão anterior.')]);
+            }
+        }
 
         return DB::transaction(function () use ($course, $data, $missingBefore) {
             $isFree = (bool) ($data['is_free'] ?? false);
@@ -364,6 +373,54 @@ class CourseBuilder
         if (! $course->is_free && (float) $course->price <= 0) $problems[] = [__('Preço definido'), 4];
 
         return $problems;
+    }
+
+    /** Vídeos por preparar no Bunny neste curso: a mensagem para o formador, ou null se pode publicar (2026-12-28). */
+    public function videoProblem(Course $course): ?string
+    {
+        $videos = $course->modules()->with('lessons')->get()->values()->flatMap(fn (Module $m, int $mi) => $m->lessons->values()
+            ->filter(fn (Lesson $l) => $l->hasPart('video'))
+            ->mapWithKeys(fn (Lesson $l, int $li) => [($mi + 1).'.'.($li + 1) => $l->content_url]));
+
+        return $this->videosNotReady($videos);
+    }
+
+    /** Vídeos das aulas no estado enviado pelo editor: ['1.2' => endereço]. */
+    private function dataVideos(array $data): Collection
+    {
+        $videos = [];
+        foreach (array_values($data['modules'] ?? []) as $mi => $m) {
+            foreach (array_values($m['lessons'] ?? []) as $li => $l) {
+                if (in_array('video', (array) ($l['parts'] ?? ['video']), true)) $videos[($mi + 1).'.'.($li + 1)] = trim($l['url'] ?? '');
+            }
+        }
+
+        return collect($videos);
+    }
+
+    /**
+     * Pergunta ao Bunny por cada vídeo (os do nosso servidor estão sempre prontos). Se o Bunny não responder, não se
+     * publica: antes esperar do que os alunos encontrarem uma aula sem vídeo.
+     *
+     * @param  Collection<string, string|null>  $videos  ['1.2' => endereço]
+     */
+    private function videosNotReady(Collection $videos): ?string
+    {
+        $preparing = $failed = [];
+        foreach ($videos as $n => $url) {
+            if (! $guid = BunnyStream::guid($url)) continue;
+            try {
+                $state = app(BunnyStream::class)->status($guid)['state'];
+            } catch (\RuntimeException) {
+                return __('Não foi possível confirmar se os vídeos estão prontos. Tenta outra vez daqui a pouco.');
+            }
+            if ($state === 'preparing') $preparing[] = $n;
+            if ($state === 'failed') $failed[] = $n;
+        }
+        if ($failed) return __('O vídeo não ficou bem nas atividades: :items. Carrega-o outra vez.', ['items' => implode(', ', $failed)]);
+        if ($preparing) return __('O vídeo ainda está a ser preparado nas atividades: :items. Só podes publicar quando estiver pronto a ver.', ['items' => implode(', ', $preparing)]);
+
+        return null;
     }
 
     public function lessonComplete(Lesson $l): bool

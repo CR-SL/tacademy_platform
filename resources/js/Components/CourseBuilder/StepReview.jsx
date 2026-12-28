@@ -6,11 +6,11 @@ import { checklist, lessonCount, totalMinutes } from './model';
 import { t } from '@/i18n';
 
 // Passo 5 · Rever e publicar: o cartão do catálogo e o que ainda falta.
-export default function StepReview({ c, categories, shortMax, goTo, onPublish, onUnpublish, update, publishing, error, onPreview, hasChanges, onPublishChanges }) {
+export default function StepReview({ c, categories, shortMax, videos, goTo, onPublish, onUnpublish, update, publishing, error, onPreview, hasChanges, onPublishChanges }) {
     // Sem permissão para publicar (Administração › Permissões), o curso fica em rascunho até alguém o publicar
     const { can } = usePage().props;
     const canPublish = can?.['cursos.publicar'] || can?.['cursos.todos'];
-    const items = checklist(c, shortMax);
+    const items = checklist(c, shortMax, videos);
     const ready = items.every((i) => i[2]);
     const area = categories.find((x) => x.id === c.category_id)?.name;
     const ai = c.modules.some((m) => m.lessons.some((l) => (l.parts ?? []).includes('avatar') || l.evaluation === 'avatar'));

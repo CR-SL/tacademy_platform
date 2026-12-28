@@ -212,7 +212,7 @@ Começar pelo `.env.example` e preencher o seguinte.
 | Variável | Valor |
 |---|---|
 | `COURSE_FILES_SENT_BY` | `nginx`, só com a configuração da secção 3 feita. Vazio: envia o PHP |
-| `VIDEO_STORAGE` | `bunny` (o que está decidido), quando a conta estiver pronta. Até lá, `servidor`. Só muda para onde vão os vídeos **novos** |
+| `VIDEO_STORAGE` | `bunny` (o que está decidido), quando a conta estiver pronta. Até lá, `servidor`. Com `bunny`, o formador escolhe em cada vídeo novo entre o Bunny (já selecionado) e a plataforma |
 | `BUNNY_LIBRARY_ID`, `BUNNY_API_KEY`, `BUNNY_CDN_HOST`, `BUNNY_TOKEN_KEY` | As quatro chaves do Bunny. Onde estão: [`docs/07-integracoes.md`](docs/07-integracoes.md#vídeos) |
 
 **Serviços e contactos:**

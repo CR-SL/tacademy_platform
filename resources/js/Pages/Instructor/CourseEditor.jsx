@@ -8,6 +8,7 @@ import StepPrice from '@/Components/CourseBuilder/StepPrice';
 import StepFinal from '@/Components/CourseBuilder/StepFinal';
 import StepReview from '@/Components/CourseBuilder/StepReview';
 import { blankCourse, checklist } from '@/Components/CourseBuilder/model';
+import { VideoStates, useVideoStates } from '@/Components/CourseBuilder/videoStates';
 import { useConfirm } from '@/Components/ui';
 import EditorGuide from '@/Components/CourseBuilder/EditorGuide';
 import ReadyBox, { readyItems } from '@/Components/CourseBuilder/ReadyBox';
@@ -47,6 +48,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     const [step, setStep] = useState(0);
     // Curso novo: primeiro escolhe-se um modelo (2026-11-26); o modelo usado aparece no Programa até à 1.ª gravação
     const [picking, setPicking] = useState(!course);
+    const videos = useVideoStates(c); // vídeos no Bunny: só se publica quando estiverem prontos
     const [modelName, setModelName] = useState(null);
     const [openKey, setOpenKey] = useState(() => (course ? null : blankFirstLesson(c)));
     const [save, setSave] = useState(course ? 'saved' : 'new'); // new | pending | saving | saved | error
@@ -266,7 +268,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
         setPreviewed(true);
         try { localStorage.setItem(previewKey, '1'); } catch { /* ignora */ }
     };
-    const ready = readyItems(c, shortMax, previewed);
+    const ready = readyItems(c, shortMax, previewed, videos);
     const doItem = (item) => {
         setGuide(null);
         goTo(item.step);
@@ -346,9 +348,9 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     useEffect(() => () => clearTimeout(doneTimer.current), []);
     const { can } = usePage().props;
     const canPublish = !!(can?.['cursos.publicar'] || can?.['cursos.todos']);
-    const allReady = checklist(c, shortMax).every((x) => x[2]);
+    const allReady = checklist(c, shortMax, videos).every((x) => x[2]);
 
-    const doneStep = (i) => checklist(c, shortMax).filter((x) => x[1] === i).every((x) => x[2]);
+    const doneStep = (i) => checklist(c, shortMax, videos).filter((x) => x[1] === i).every((x) => x[2]);
     const saveLabel = {
         new: t('Começa a preencher. Fica guardado sozinho.'),
         pending: t('Alterações por guardar…'),
@@ -470,7 +472,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                         <p role="alert" className="mb-3 bg-live/10 px-4 py-2.5 text-sm text-live-ink">{saveError}</p>
                     )}
                     {step === 0 && <StepInfo c={c} update={update} categories={categories} library={library} shortMax={shortMax} upload={upload} />}
-                    {step === 1 && <StepProgram c={c} update={update} upload={upload} openKey={openKey} setOpenKey={setOpenKey} canAvatar={canManageAvatar || (canAvatar && !c.avatar_blocked)} />}
+                    {step === 1 && <VideoStates.Provider value={videos}><StepProgram c={c} update={update} upload={upload} openKey={openKey} setOpenKey={setOpenKey} canAvatar={canManageAvatar || (canAvatar && !c.avatar_blocked)} /></VideoStates.Provider>}
                     {step === 2 && <StepAvatar c={c} update={update} canAvatar={canAvatar} canManageAvatar={canManageAvatar} />}
                     {step === 3 && <StepFinal c={c} update={update} canAvatar={canManageAvatar || (canAvatar && !c.avatar_blocked)} />}
                     {step === 4 && <StepPrice c={c} update={update} />}
@@ -479,6 +481,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                             c={c}
                             categories={categories}
                             shortMax={shortMax}
+                            videos={videos}
                             goTo={goTo}
                             onPublish={publish}
                             onUnpublish={unpublish}

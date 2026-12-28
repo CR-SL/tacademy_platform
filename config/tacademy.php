@@ -34,7 +34,7 @@ return [
      */
     'files_sent_by' => env('COURSE_FILES_SENT_BY'),
 
-    // Para onde vão os vídeos NOVOS: "servidor" (este) ou "bunny" (com as chaves BUNNY_*). Ver App\Services\BunnyStream.
+    // Vídeos NOVOS: "servidor" (todos neste) ou "bunny" (com as chaves BUNNY_*; o formador escolhe em cada vídeo, com o Bunny já selecionado). Ver App\Services\BunnyStream.
     'video_storage' => env('VIDEO_STORAGE', 'servidor'),
 
     // Dias que se guardam as transcrições das conversas com o avatar (RGPD). Depois, só fica a conversa sem o texto.

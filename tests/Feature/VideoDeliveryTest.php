@@ -201,4 +201,44 @@ class VideoDeliveryTest extends TestCase
         $save(['/storage/'.self::FILE, '']);
         Http::assertSent(fn (ClientRequest $r) => $r->method() === 'DELETE' && str_ends_with($r->url(), '/library/133/videos/'.self::GUID));
     }
+
+    public function test_a_course_is_only_published_when_its_bunny_videos_are_ready(): void
+    {
+        $this->bunny();
+        $this->course->update(['status' => 'draft', 'thumbnail_url' => '/images/cursos/a.jpg', 'short_description' => 'Curta']);
+        $this->lesson->update(['content_url' => 'bunny:'.self::GUID]);
+        $publish = fn () => $this->actingAs($this->formador)->post("/formador/cursos/{$this->course->ulid}/publicar");
+
+        Http::fakeSequence()->push(['status' => 1])->push(['status' => 5])->push('erro', 500)->push(['status' => 4]);
+        foreach (['a ser preparado nas atividades: 1.1', 'não ficou bem nas atividades: 1.1', 'Não foi possível confirmar'] as $message) {
+            $publish()->assertSessionHasErrors('publish');
+            $this->assertStringContainsString($message, session('errors')->first('publish'));
+            $this->assertSame('draft', $this->course->fresh()->status);
+        }
+        $publish()->assertSessionHasNoErrors();
+        $this->assertSame('published', $this->course->fresh()->status);
+    }
+
+    public function test_a_published_course_keeps_the_old_video_until_the_new_one_is_ready(): void
+    {
+        $this->bunny();
+        $save = fn (string $url) => $this->actingAs($this->formador)->putJson("/formador/cursos/{$this->course->ulid}", [
+            'title' => 'Curso pago', 'is_free' => false, 'price' => 49, 'category_id' => $this->course->category_id, 'level' => 'iniciante',
+            'modules' => [['key' => 'm', 'id' => $this->lesson->module_id, 'title' => 'Módulo 1', 'lessons' => [[
+                'key' => 'l', 'id' => $this->lesson->id, 'title' => 'Vídeo', 'kind' => 'aula', 'parts' => ['video'], 'evaluation' => 'none', 'url' => $url, 'minutes' => 5,
+            ]]]],
+        ]);
+        Http::fakeSequence()->push(['status' => 3])->push(['status' => 4]);
+
+        $save('bunny:'.self::GUID)->assertStatus(422)->assertJsonValidationErrors('course');
+        $this->assertSame('/storage/'.self::FILE, $this->lesson->fresh()->content_url);
+        CourseFiles::disk()->assertExists(self::FILE);
+
+        $save('bunny:'.self::GUID)->assertOk();
+        $this->assertSame('bunny:'.self::GUID, $this->lesson->fresh()->content_url);
+
+        // Já publicado: gravar outra alteração não volta a perguntar ao Bunny
+        $save('bunny:'.self::GUID)->assertOk();
+        Http::assertSentCount(2);
+    }
 }

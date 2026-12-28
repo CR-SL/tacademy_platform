@@ -11,8 +11,8 @@ use RuntimeException;
 /**
  * Vídeos das aulas no Bunny Stream (2026-12-23), em alternativa ao nosso servidor. https://docs.bunny.net/stream
  *
- * - Desligado por defeito. Liga-se no .env com VIDEO_STORAGE=bunny e as quatro chaves BUNNY_*: a partir daí os vídeos
- *   NOVOS vão para o Bunny. Os que já estão no nosso servidor continuam a tocar de lá; as duas formas convivem.
+ * - Desligado por defeito. Liga-se no .env com VIDEO_STORAGE=bunny e as quatro chaves BUNNY_*: a partir daí o
+ *   formador escolhe, em cada vídeo NOVO, o Bunny (já selecionado) ou a plataforma. Os que já estão no nosso servidor continuam a tocar de lá; as duas formas convivem.
  *   Ao voltar a VIDEO_STORAGE=servidor, os que estão no Bunny continuam a tocar enquanto as chaves lá estiverem.
  * - O vídeo vai do browser do formador direto para o Bunny (protocolo TUS), com uma assinatura feita aqui: não passa
  *   pelo nosso servidor e a chave da API nunca sai dele.
@@ -41,7 +41,7 @@ class BunnyStream
         return true;
     }
 
-    /** Os vídeos novos vão para o Bunny? */
+    /** O formador pode pôr vídeos novos no Bunny? (com isto ligado, escolhe em cada um: Bunny ou plataforma) */
     public static function active(): bool
     {
         return config('tacademy.video_storage') === 'bunny' && self::configured();

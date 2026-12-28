@@ -1,5 +1,6 @@
 // Estado do editor de cursos e as mesmas regras de publicação do servidor (CourseBuilder::publishProblems).
 import { isHttpUrl, isUploadedVideo } from './format';
+import { lessonGuid, videoReady } from './videoStates';
 
 import { t } from '@/i18n';
 
@@ -109,7 +110,7 @@ export function lessonMissing(l) {
 
 export const lessonComplete = (l) => lessonMissing(l).filter((m) => m !== t('minutos do vídeo')).length === 0;
 // [texto, passo do editor, ok] (passos: 0 Informação, 1 Programa, 2 Avatar de ajuda, 3 Avaliação final, 4 Preço, 5 Rever)
-export function checklist(c, shortMax) {
+export function checklist(c, shortMax, videos = {}) {
     const lessons = c.modules.flatMap((m) => m.lessons);
     return [
         [t('Título do curso'), 0, !!c.title.trim()],
@@ -121,6 +122,8 @@ export function checklist(c, shortMax) {
         [t('Todas as aulas completas (título + link/conteúdo)'), 1, lessons.every(lessonComplete)],
         // Igual ao servidor: sem os minutos, o vídeo não conclui a aula
         [t('Minutos em todas as aulas de vídeo'), 1, lessons.every((l) => !(l.parts ?? []).includes('video') || Number(l.minutes) > 0)],
+        // Só aparece com vídeos no Bunny (os do nosso servidor estão sempre prontos)
+        ...(lessons.some(lessonGuid) ? [[t('Vídeos prontos a ver'), 1, lessons.every((l) => videoReady(l, videos))]] : []),
         [t('Nome e PAL ID do avatar de ajuda'), 2, !c.avatar_enabled || (!!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim())],
         [t('Perguntas da avaliação final'), 3, c.final_mode !== 'questions' || (questionsReady(c.final_quiz) && percentsReady(c.final_quiz, c.final_weighted))],
         [t('PAL ID da avaliação final'), 3, c.final_mode !== 'avatar' || !!(c.final_pal_id ?? '').trim()],

@@ -50,9 +50,9 @@ Emails que a plataforma envia: validar a conta, repor a palavra-passe, convite d
 
 ## Vídeos
 
-Há dois sítios para os vídeos, e convivem. O `VIDEO_STORAGE` decide só para onde vão os **novos**; o formador não escolhe nem nota a diferença.
+Há dois sítios para os vídeos, e convivem. Com `VIDEO_STORAGE=bunny` e as chaves, o formador escolhe em cada vídeo onde ele fica, com o Bunny já selecionado. Com `servidor`, a escolha não aparece e os novos ficam todos no nosso servidor.
 
-| | `servidor` (por defeito) | `bunny` |
+| | Plataforma (o nosso servidor) | Bunny |
 |---|---|---|
 | Envio | Aos pedaços para o nosso servidor (`uploadVideo`) | Do browser direto para o Bunny, com uma assinatura nossa (`startBunnyVideo`, `tusUpload.js`) |
 | O que a aula guarda (`lessons.content_url`) | `/storage/cursos/videos/…` | `bunny:<guid>` |
@@ -68,11 +68,12 @@ YouTube e Vimeo foram retirados de propósito (cookies e política de privacidad
 2. Na biblioteca, em **API**: copiar o *Video Library ID* (`BUNNY_LIBRARY_ID`), a *API Key* (`BUNNY_API_KEY`) e o *CDN Hostname* (`BUNNY_CDN_HOST`, por exemplo `vz-xxxx.b-cdn.net`).
 3. Na **pull zone** dessa biblioteca, em Security › Token Authentication: ligar a autenticação e copiar a chave (`BUNNY_TOKEN_KEY`). **É obrigatório:** sem ela ligada no Bunny, quem tiver o link vê o vídeo. A validação por IP fica desligada.
 4. Em Encoding, escolher as qualidades (por exemplo 360p, 720p e 1080p). Mais qualidades ocupam mais espaço. O *Early-Play* fica desligado.
-5. `VIDEO_STORAGE=bunny` no `.env` e `php artisan optimize`. Se faltar alguma das quatro chaves, os vídeos continuam a ir para o nosso servidor.
+5. `VIDEO_STORAGE=bunny` no `.env` e `php artisan optimize`. Se faltar alguma das quatro chaves, a escolha não aparece e os vídeos continuam a ir para o nosso servidor.
 6. Carregar um vídeo pequeno no editor, esperar por "Pronto a ver" e abri-lo como aluno inscrito.
 
 Bom saber:
-- **Ainda não foi experimentado com uma conta real.** Foi escrito pela documentação do Bunny e testado com respostas simuladas (`VideoDeliveryTest`).
+- **Confirmado com uma conta de teste (2026-12-28):** o envio, o vídeo a carregar no nosso leitor em várias qualidades e a recusa de links sem assinatura. Um vídeo de 1 minuto demorou até 15 minutos a ficar pronto.
+- **A conversão gratuita é uma fila partilhada** e pode demorar. Um curso só se publica com os vídeos todos prontos (`videoStates.js` no editor, `CourseBuilder::videoProblem` no servidor).
 - Os vídeos que já existem ficam no nosso servidor. Para passar um para o Bunny, usar "Trocar vídeo" no editor.
 - Voltar a `VIDEO_STORAGE=servidor` não estraga nada, desde que as chaves fiquem no `.env`: os vídeos do Bunny continuam a tocar.
 - Um envio cancelado, ou um vídeo carregado e nunca gravado num curso, fica na biblioteca do Bunny. O `files:clean` só limpa o nosso servidor; esses apagam-se no painel do Bunny.
