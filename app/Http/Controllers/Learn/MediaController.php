@@ -82,8 +82,8 @@ class MediaController extends Controller
             ? $this->handOver($disk, $path)
             : response()->file($disk->path($path));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        // Só o browser de quem pediu guarda o ficheiro (nunca uma cache partilhada, que o daria a outros)
-        $response->setPrivate()->setMaxAge(3600);
+        // Nenhuma cópia fica guardada: num computador partilhado, o vídeo abria até 1 hora depois de o aluno sair da conta
+        $response->headers->set('Cache-Control', 'no-store, private');
         if ($name) {
             $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
                 'inline', str_replace(['/', '\\'], '-', $name), str($name)->ascii()->replace(['/', '\\', '%'], '-')->value(),

@@ -78,7 +78,7 @@ class VideoDeliveryTest extends TestCase
         config(['tacademy.files_sent_by' => 'nginx']);
         $res = $this->actingAs($this->enrolled())->get('/storage/'.self::FILE, ['Range' => 'bytes=100-199'])->assertOk()
             ->assertHeader('X-Accel-Redirect', '/_ficheiros/private/'.self::FILE)
-            ->assertHeader('Cache-Control', 'max-age=3600, private')->assertHeader('X-Content-Type-Options', 'nosniff');
+            ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Content-Type-Options', 'nosniff');
         $this->assertSame('', $res->getContent()); // o PHP não envia nada
 
         // Sem acesso continua a ser 404, sem dizer onde está o ficheiro

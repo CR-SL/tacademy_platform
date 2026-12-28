@@ -68,7 +68,7 @@ class MediaTest extends TestCase
     {
         $u = $this->enrolled();
 
-        $this->actingAs($u)->get('/storage/'.self::VIDEO)->assertOk()->assertHeader('Cache-Control', 'max-age=3600, private');
+        $this->actingAs($u)->get('/storage/'.self::VIDEO)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         // Avançar no vídeo: pedido de um pedaço
         $this->actingAs($u)->get('/storage/'.self::VIDEO, ['Range' => 'bytes=100-199'])
             ->assertStatus(206)->assertHeader('Content-Range', 'bytes 100-199/1000');

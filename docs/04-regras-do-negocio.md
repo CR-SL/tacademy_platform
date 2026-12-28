@@ -62,7 +62,7 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 | Brevemente | Pede só título, área e capa. «Avisa-me» manda um email uma só vez, ao publicar |
 | Vídeos | Só carregados (MP4, WebM), até 1 GB (`VIDEO_MAX_MB`). Links do YouTube e do Vimeo recusados |
 | Anexos | PDF, imagens e PowerPoint (só para descarregar), até 100 MB (`ATTACHMENT_MAX_MB`); links do Google Slides e Forms |
-| Capa | JPG, PNG ou WebP, até 5 MB |
+| Capa | JPG, PNG ou WebP, até 5 MB. O editor reduz as imagens grandes antes de as enviar (ficam normalmente abaixo de 500 KB, `coverImage.js`) |
 
 ## Compras e pedidos
 

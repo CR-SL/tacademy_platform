@@ -29,7 +29,7 @@ O que protege a plataforma, onde está, e o que não se pode desligar sem pensar
 
 ## Conteúdo pago
 
-- **Vídeos e anexos** ficam na pasta privada (`storage/app/private/cursos/…`). Os endereços parecem públicos (`/storage/cursos/videos/…`), mas o pedido chega à app (`Learn/MediaController`), que só entrega a quem pode abrir a aula; os outros recebem 404 (`CourseFiles`).
+- **Vídeos e anexos** ficam na pasta privada (`storage/app/private/cursos/…`). Os endereços parecem públicos (`/storage/cursos/videos/…`), mas o pedido chega à app (`Learn/MediaController`), que só entrega a quem pode abrir a aula; os outros recebem 404 (`CourseFiles`). O browser não guarda cópia (`Cache-Control: no-store`), para nada abrir depois de o aluno sair da conta num computador partilhado.
 - **Quem envia o ficheiro** pode ser o servidor web (`COURSE_FILES_SENT_BY`): o PHP confirma o acesso na mesma, e o endereço interno `/_ficheiros/` nunca abre de fora.
 - **Vídeos no Bunny** (se estiver ligado): o aluno só recebe o link depois de a aula confirmar o acesso. O link é assinado e vale 12 horas; quem o partilhar nesse tempo dá acesso ao vídeo. O Bunny recebe o IP do aluno.
 - **No Railway** a pasta privada não sobrevive aos deploys, por isso lá os ficheiros ficam na pasta pública e quem protege é o nginx (`servidor/nginx-regras.conf`), que manda sempre esses pedidos à plataforma. No servidor final ficam na pasta privada.

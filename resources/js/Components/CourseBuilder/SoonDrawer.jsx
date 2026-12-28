@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Drawer, Field, btnClass, inputCls } from '@/Components/ui';
 
+import { shrinkCover } from './coverImage';
 import { t } from '@/i18n';
 
 // «+ Brevemente» (2026-12-17): ao lado de «+ Criar curso» em Os meus cursos.
@@ -24,7 +25,7 @@ export default function SoonDrawer({ categories, library, onClose }) {
         try {
             const form = new FormData();
             form.append('kind', 'cover');
-            form.append('file', file);
+            form.append('file', await shrinkCover(file));
             const r = await window.axios.post('/formador/uploads', form);
             set('thumbnail_url', r.data.url);
         } catch (e) {

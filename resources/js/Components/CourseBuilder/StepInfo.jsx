@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AddLink, Field, IconButton, inputCls, Panel, Seg } from './ui';
 import { levelLabels } from './format';
+import { shrinkCover } from './coverImage';
 
 import { t } from '@/i18n';
 
@@ -15,7 +16,7 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
         setErr('');
         setBusy(true);
         try {
-            const r = await upload(file, 'cover');
+            const r = await upload(await shrinkCover(file), 'cover');
             update((d) => { d.thumbnail_url = r.url; });
         } catch (e) {
             setErr(e.message);
