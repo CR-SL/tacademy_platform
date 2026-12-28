@@ -26,5 +26,6 @@ export function formatBytes(b = 0) {
 export const isHttpUrl = (u) => /^https?:\/\/[^\s/$.?#][^\s]*\.[^\s]+$/i.test((u ?? '').trim());
 
 
-// Vídeo carregado pelo formador (leitor próprio)
-export const isUploadedVideo = (u) => /^\/storage\/cursos\/videos\/[\w-]+\.(mp4|webm)$/i.test((u ?? '').trim());
+// Vídeo carregado pelo formador (leitor próprio): no nosso servidor ou no Bunny ("bunny:<guid>")
+export const bunnyGuid = (u) => ((u ?? '').trim().match(/^bunny:([0-9a-f-]{36})$/) ?? [])[1] ?? null;
+export const isUploadedVideo = (u) => /^\/storage\/cursos\/videos\/[\w-]+\.(mp4|webm)$/i.test((u ?? '').trim()) || !!bunnyGuid(u);

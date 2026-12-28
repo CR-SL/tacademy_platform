@@ -16,6 +16,9 @@ const BITS = Array.from({ length: 256 }, (_, i) => i.toString(2).split('1').leng
 
 const VideoPlayer = forwardRef(function VideoPlayer({ source, lessonUlid, initial, canSave, onWatched, onSaved }, ref) {
     const player = useRef(null);
+    // O endereço do Bunny é assinado e muda em cada pedido à página: fica o primeiro (há um leitor por aula, com key),
+    // senão o vídeo recomeçava a meio quando a página pedia dados novos
+    const [url] = useState(source.url);
     const map = useRef(fromBase64(initial.map));
     const state = useRef({ playing: false, lastT: null, dirty: false, position: initial.position, duration: initial.duration });
     const [, redraw] = useState(0);
@@ -109,13 +112,13 @@ const VideoPlayer = forwardRef(function VideoPlayer({ source, lessonUlid, initia
             save(true);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [source.kind, source.url, lessonUlid]);
+    }, [source.kind, url, lessonUlid]);
 
     if (source.kind === 'link') {
         return (
             <div className="flex aspect-video flex-col items-center justify-center gap-4 bg-carbon p-6 text-center text-white">
                 <p className="max-w-md text-white/80">{t('Este vídeo abre noutro separador. O tempo conta enquanto esta página estiver aberta depois de carregares em «Abrir vídeo».')}</p>
-                <a href={source.url} target="_blank" rel="noopener noreferrer"
+                <a href={url} target="_blank" rel="noopener noreferrer"
                     onClick={() => { state.current.playing = true; }}
                     className="ui-btn ui-btn-accent">
                     {t('Abrir vídeo ↗')}
@@ -126,7 +129,7 @@ const VideoPlayer = forwardRef(function VideoPlayer({ source, lessonUlid, initia
 
     const st = state.current;
     return (
-        <CinemaPlayer ref={player} src={source.url} startAt={initial.position} map={map.current} duration={st.duration}
+        <CinemaPlayer ref={player} src={url} startAt={initial.position} map={map.current} duration={st.duration}
             onReady={(d) => { st.duration = Math.floor(d) || st.duration; onWatched?.(count(), st.duration); }}
             onPlay={(tx) => { st.playing = true; st.lastT = Math.floor(tx); }}
             onTime={(tx) => { if (st.playing) advance(Math.floor(tx)); }}

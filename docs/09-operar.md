@@ -4,7 +4,7 @@ O dia a dia de quem mantém a plataforma no ar. Para instalar e mudar de servido
 
 ## Publicar uma versão nova
 
-Copiar a versão nova do código por cima da antiga, sem tocar no `.env` nem na pasta `storage/`. Depois:
+Copiar a versão nova do código por cima da antiga, sem tocar no `.env` nem na pasta `storage/`. No Ubuntu com nginx, seguir antes o fim do "Passo a passo" do [`ENTREGA.md`](../ENTREGA.md), que trata também das permissões. Depois:
 
 ```
 composer install --no-dev --optimize-autoloader
@@ -66,6 +66,8 @@ Estas fazem-se na plataforma, por quem tem a permissão:
 ## Railway (ambiente de testes)
 
 - Projeto `alert-commitment`, serviços `tacademy_platform` e `MySQL`, endereço `tacademyplatform.up.railway.app`.
+- **Montagem:** `servidor/Dockerfile` (Ubuntu 24.04, nginx e PHP-FPM, como no servidor final), desde 2026-12-28. O arranque está em `servidor/railway-arranque.sh` e as regras do nginx em `servidor/nginx-regras.conf`.
+- **Voltar ao servidor anterior** (FrankenPHP): no painel, em Deployments, o botão Rollback no deploy que funcionava. Para ficar assim, pôr no `railway.json` `"builder": "RAILPACK"` e tirar o `dockerfilePath`. O `Caddyfile` ficou no projeto só para isso.
 - Os ficheiros carregados ficam no volume `tacademy-uploads` (`/app/storage/app/public`).
 - **Sem cópias de segurança** (só existem no plano Pro). Se lá houver dados reais, fazer uma cópia à mão.
 - Bloqueia o SMTP, por isso os emails saem pela API do Resend.

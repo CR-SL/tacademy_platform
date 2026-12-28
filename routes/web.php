@@ -135,6 +135,9 @@ Route::middleware(['auth', 'verified', 'can:viewAny,App\Models\Course'])
         Route::post('/uploads', 'upload')->middleware('throttle:60,1')->name('uploads');
         // Vídeo da aula, enviado aos pedaços (cada pedido fica abaixo dos limites do PHP e do proxy)
         Route::post('/videos', 'uploadVideo')->middleware('throttle:1200,1')->name('videos');
+        // Vídeo no Bunny (VIDEO_STORAGE=bunny): cria e assina o envio, e diz se já está pronto
+        Route::post('/videos/bunny', 'startBunnyVideo')->middleware('throttle:30,1')->name('videos.bunny');
+        Route::get('/videos/bunny/{guid}', 'bunnyVideo')->whereUuid('guid')->middleware('throttle:120,1')->name('videos.bunny.status');
         Route::post('/anexos', 'uploadAttachment')->middleware('throttle:1200,1')->name('attachments');
         // Link do Google Slides ou Forms: confirma o tipo e se está partilhado (o servidor pergunta ao Google)
         Route::post('/links/google', 'googleLink')->middleware('throttle:30,1')->name('google-link');

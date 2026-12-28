@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\LessonProgress;
 use App\Models\User;
 use App\Services\LearningService;
+use App\Services\BunnyStream;
 use App\Services\ComingSoon;
 use App\Services\CourseBuilder;
 use App\Support\CourseFiles;
@@ -311,6 +312,40 @@ class CourseBuilderController extends Controller
     }
 
     /**
+     * Vídeo da aula no Bunny (VIDEO_STORAGE=bunny): cria-o lá e devolve a assinatura com que o browser envia o ficheiro
+     * diretamente. O endereço devolvido (bunny:…) fica no link da aula quando o envio acaba.
+     */
+    public function startBunnyVideo(Request $request, BunnyStream $bunny): JsonResponse
+    {
+        Gate::authorize('create', Course::class);
+        abort_unless(BunnyStream::active(), 404);
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'regex:/\.(mp4|webm)$/i'],
+            'size' => ['required', 'integer', 'min:1', 'max:'.(config('tacademy.video_max_mb') * 1024 * 1024)],
+        ], [
+            'name.regex' => __('O vídeo tem de ser MP4 ou WebM.'),
+            'size.max' => __('O vídeo não pode ter mais de :mb MB.', ['mb' => config('tacademy.video_max_mb')]),
+        ]);
+        try {
+            return response()->json($bunny->createUpload($data['name']));
+        } catch (RuntimeException) {
+            return response()->json(['message' => __('O serviço de vídeo não respondeu. Tenta outra vez daqui a pouco.')], 502);
+        }
+    }
+
+    /** O Bunny já preparou o vídeo? (o editor pergunta de vez em quando) */
+    public function bunnyVideo(BunnyStream $bunny, string $guid): JsonResponse
+    {
+        Gate::authorize('create', Course::class);
+        abort_unless(BunnyStream::configured(), 404);
+        try {
+            return response()->json($bunny->status($guid));
+        } catch (RuntimeException) {
+            return response()->json(['state' => 'unknown', 'progress' => 0]);
+        }
+    }
+
+    /**
      * Link do Google Slides ou Forms colado no editor: devolve a forma canónica (o que se grava), o tipo, se o Google o
      * abre sem login e o título (para sugerir o nome). Só docs.google.com e forms.gle; o servidor não pede outros sites.
      */
@@ -489,6 +524,7 @@ class CourseBuilderController extends Controller
             'canAvatar' => (bool) (request()->user()?->canDo('cursos.avatar') || request()->user()?->canDo('cursos.avatar.gerir')),
             'canManageAvatar' => (bool) request()->user()?->canDo('cursos.avatar.gerir'),
             'videoMaxMb' => config('tacademy.video_max_mb'),
+            'videoStorage' => BunnyStream::active() ? 'bunny' : 'servidor',
             'attachmentMaxMb' => config('tacademy.attachment_max_mb'),
         ]);
     }

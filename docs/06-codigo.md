@@ -43,6 +43,7 @@ flowchart LR
 | `CourseBuilder` | Editor: converte o curso para o editor e grava-o (sincroniza módulos, aulas, anexos, testes); o que falta para publicar |
 | `TeamService` | Equipas: criar, membros, inscrições, relatório, lembretes, atribuir, avisos aos gestores |
 | `Purchases` | Confirmar uma compra pessoal (curso ou minutos) |
+| `BunnyStream` | Vídeos no Bunny: criar, assinar o envio, estado, link do aluno, apagar |
 | `AvatarService`, `TavusClient` | Conversas com o avatar, minutos, contexto, aviso do Tavus |
 | `ComingSoon` | «Avisa-me» e os emails quando o curso abre |
 | `Opinions` | Opiniões, respostas e aprovação |

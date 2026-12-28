@@ -37,6 +37,14 @@ return [
         'packs' => [30 => 10, 60 => 18, 120 => 32],
     ],
 
+    // Vídeos das aulas no Bunny Stream (só com VIDEO_STORAGE=bunny). Ver App\Services\BunnyStream.
+    'bunny' => [
+        'library_id' => env('BUNNY_LIBRARY_ID'),
+        'api_key' => env('BUNNY_API_KEY'),       // a da biblioteca (Stream), não a da conta
+        'cdn_host' => env('BUNNY_CDN_HOST'),     // ex.: vz-xxxxxxxx-xxx.b-cdn.net
+        'token_key' => env('BUNNY_TOKEN_KEY'),   // Token Authentication Key da pull zone
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

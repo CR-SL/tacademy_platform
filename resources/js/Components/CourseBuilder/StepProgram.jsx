@@ -2,7 +2,8 @@ import { usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { useConfirm } from '@/Components/ui';
 import { AddLink, Field, IconButton, inputCls, Panel } from './ui';
-import { formatBytes, formatMinutes, isUploadedVideo } from './format';
+import { bunnyGuid, formatBytes, formatMinutes, isUploadedVideo } from './format';
+import { tusUpload } from './tusUpload';
 import { blankActivity, blankLessonData, lessonMissing, newKey, totalMinutes } from './model';
 import { ExerciseEditor, RoleplayEditor, TestEditor } from './Activities';
 
@@ -407,13 +408,40 @@ const endUpload = (key, error = '') => {
     activeUploads.notify?.(error);
 };
 
+// O Bunny prepara o vídeo depois do envio (alguns minutos): mostra em que ponto está, até ficar pronto
+function BunnyStatus({ guid }) {
+    const [s, setS] = useState(null);
+    useEffect(() => {
+        let timer;
+        let gone = false;
+        const ask = async () => {
+            let state = 'unknown';
+            try {
+                const { data } = await window.axios.get(`/formador/videos/bunny/${guid}`);
+                if (gone) return;
+                state = data.state;
+                setS(data);
+            } catch { /* pergunta outra vez daqui a pouco */ }
+            if (!gone && state !== 'ready' && state !== 'failed') timer = setTimeout(ask, 10000);
+        };
+        ask();
+        return () => { gone = true; clearTimeout(timer); };
+    }, [guid]);
+
+    if (s?.state === 'ready') return <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Pronto a ver')}</span>;
+    if (s?.state === 'failed') return <span role="alert" className="text-xs font-semibold text-live-ink">{t('O vídeo não ficou bem. Carrega-o outra vez.')}</span>;
+    if (s?.state === 'preparing') return <span className="text-xs text-muted" role="status">{t('A preparar as várias qualidades… Podes continuar a editar.')}</span>;
+    return null;
+}
+
 function VideoUpload({ l, set }) {
-    const { videoMaxMb = 1024 } = usePage().props;
+    const { videoMaxMb = 1024, videoStorage = 'servidor' } = usePage().props;
     const [progress, setProgress] = useState(null);
     const [err, setErr] = useState('');
     const [name, setName] = useState('');
     const cancel = useRef(false);
     const uploaded = isUploadedVideo(l.url);
+    const guid = bunnyGuid(l.url);
 
     const send = async (file) => {
         if (!file) return;
@@ -430,7 +458,15 @@ function VideoUpload({ l, set }) {
         let failed = '';
         try {
             let res;
-            for (let i = 0; i < total; i++) {
+            // Bunny ligado: o ficheiro vai direto do browser para lá; o nosso servidor só cria o vídeo e assina o envio
+            if (videoStorage === 'bunny') {
+                res = await window.axios.post('/formador/videos/bunny', { name: file.name, size: file.size });
+                const sent = await tusUpload(file, {
+                    ...res.data, onProgress: setProgress, cancelled: () => cancel.current || activeUploads.stop,
+                });
+                if (!sent) return;
+            }
+            for (let i = 0; videoStorage !== 'bunny' && i < total; i++) {
                 if (cancel.current || activeUploads.stop) { setProgress(null); return; }
                 const form = new FormData();
                 form.append('id', id);
@@ -474,9 +510,11 @@ function VideoUpload({ l, set }) {
         <div className="flex flex-col gap-1.5">
             {uploaded ? (
                 <div className="flex flex-wrap items-center gap-3 bg-surface p-2.5">
-                    <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />
+                    {!guid && <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />}
                     <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
-                    <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
+                    {guid ? <BunnyStatus key={guid} guid={guid} /> : (
+                        <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
+                    )}
                     <span className="ml-auto flex gap-3">
                         <label className="cursor-pointer font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
                             {t('Trocar vídeo')}

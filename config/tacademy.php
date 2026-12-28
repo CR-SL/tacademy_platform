@@ -20,11 +20,22 @@ return [
      | Vídeos e anexos das aulas na pasta privada (storage/app/private), entregues só a quem pode ver a aula
      | (ver App\Support\CourseFiles). Ligado por defeito, MENOS no Railway: lá o volume que sobrevive aos deploys
      | é só storage/app/public (e só há um volume por serviço), por isso a pasta privada perdia-se a cada deploy.
-     | No Railway a proteção vem do Caddyfile (raiz do projeto), que manda esses pedidos para a app em vez de
-     | entregar o ficheiro diretamente. Num servidor sem esse Caddyfile, ligar e correr `files:make-private --force`.
+     | No Railway a proteção vem do nginx (servidor/nginx-regras.conf), que manda esses pedidos para a app em vez de
+     | entregar o ficheiro diretamente. Num servidor sem essas regras, ligar e correr `files:make-private --force`.
      */
     'private_files' => (bool) env('COURSE_FILES_PRIVATE', env('RAILWAY_ENVIRONMENT') === null),
     'seed_demo_password' => env('SEED_DEMO_PASSWORD'),
+
+    /*
+     | Quem envia os vídeos e anexos protegidos ao aluno. Vazio: o próprio PHP (funciona em qualquer lado, mas cada
+     | vídeo a tocar pode ocupar um processo do PHP). "nginx" ou "caddy": o PHP só confirma o acesso e o servidor web
+     | envia o ficheiro (X-Accel-Redirect). Só ligar com a configuração do servidor feita (ENTREGA.md, secção 3):
+     | sem ela, os vídeos chegam vazios.
+     */
+    'files_sent_by' => env('COURSE_FILES_SENT_BY'),
+
+    // Para onde vão os vídeos NOVOS: "servidor" (este) ou "bunny" (com as chaves BUNNY_*). Ver App\Services\BunnyStream.
+    'video_storage' => env('VIDEO_STORAGE', 'servidor'),
 
     // Dias que se guardam as transcrições das conversas com o avatar (RGPD). Depois, só fica a conversa sem o texto.
     'avatar_transcript_days' => (int) env('AVATAR_TRANSCRIPT_DAYS', env('ALEX_TRANSCRIPT_DAYS', 90)),

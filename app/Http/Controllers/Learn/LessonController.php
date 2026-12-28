@@ -10,6 +10,7 @@ use App\Models\LessonNote;
 use App\Models\LessonProgress;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Services\BunnyStream;
 use App\Services\CourseBuilder;
 use App\Services\LearningService;
 use Illuminate\Http\JsonResponse;
@@ -364,12 +365,18 @@ class LessonController extends Controller
     }
 
     /**
-     * Vídeos nossos (HLS .m3u8 ou MP4/WebM) tocam no leitor próprio; outros links abrem num separador.
+     * Vídeos nossos (carregados no servidor ou no Bunny, HLS .m3u8 ou MP4/WebM) tocam no leitor próprio; outros links
+     * abrem num separador. O do Bunny vai com um endereço assinado, que expira: só chamar depois de confirmar o acesso.
      * Sem YouTube nem Vimeo (2026-11-30): esses links não tocam.
      */
     private function videoSource(?string $url): ?array
     {
         if (CourseBuilder::uploadedVideo($url)) return ['kind' => 'file', 'url' => $url]; // carregado pelo formador
+        if ($guid = BunnyStream::guid($url)) {
+            $signed = BunnyStream::playbackUrl($guid);
+
+            return $signed ? ['kind' => 'file', 'url' => $signed] : null; // sem as chaves BUNNY_*, não toca
+        }
         if (! CourseBuilder::validUrl($url)) return null;
         if (preg_match('~\.(m3u8|mp4|webm)(\?|$)~i', $url)) {
             return ['kind' => 'file', 'url' => $url];

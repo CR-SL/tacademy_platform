@@ -30,7 +30,9 @@ O que protege a plataforma, onde está, e o que não se pode desligar sem pensar
 ## Conteúdo pago
 
 - **Vídeos e anexos** ficam na pasta privada (`storage/app/private/cursos/…`). Os endereços parecem públicos (`/storage/cursos/videos/…`), mas o pedido chega à app (`Learn/MediaController`), que só entrega a quem pode abrir a aula; os outros recebem 404 (`CourseFiles`).
-- **No Railway** a pasta privada não sobrevive aos deploys, por isso lá os ficheiros ficam na pasta pública e quem protege é o `Caddyfile` (`COURSE_FILES_PRIVATE=false`). No servidor OVH, ver os dois caminhos no `ENTREGA.md`.
+- **Quem envia o ficheiro** pode ser o servidor web (`COURSE_FILES_SENT_BY`): o PHP confirma o acesso na mesma, e o endereço interno `/_ficheiros/` nunca abre de fora.
+- **Vídeos no Bunny** (se estiver ligado): o aluno só recebe o link depois de a aula confirmar o acesso. O link é assinado e vale 12 horas; quem o partilhar nesse tempo dá acesso ao vídeo. O Bunny recebe o IP do aluno.
+- **No Railway** a pasta privada não sobrevive aos deploys, por isso lá os ficheiros ficam na pasta pública e quem protege é o nginx (`servidor/nginx-regras.conf`), que manda sempre esses pedidos à plataforma. No servidor final ficam na pasta privada.
 - **Envio de ficheiros:** o tipo real do ficheiro é confirmado (não só a extensão); os anexos novos ficam na pasta de quem os carrega e só esses são aceites ao gravar; um ficheiro só se apaga se nenhuma outra aula o usar.
 - **Progresso verdadeiro:** o servidor não confia no browser (ver [Regras](04-regras-do-negocio.md#progresso)): segundos vistos limitados pelo tempo real, duração do formador obrigatória, linha da pessoa bloqueada para não haver tentativas ou certificados a mais.
 - **Compras:** o acesso só se dá com a referência do pagamento, e uma só vez por pedido.
@@ -71,6 +73,6 @@ Quase todas as rotas que escrevem têm `throttle` em `routes/web.php` (por exemp
 | Cookies | Só os necessários (sessão, língua). Sem YouTube nem Vimeo. O Google Slides/Forms só carrega depois de o aluno escolher «Abrir aqui» |
 | Letra | Servida pelo próprio servidor, nada da Google Fonts |
 | Erros | Sem dados pessoais no email do erro |
-| Por fazer | Página de privacidade (deve referir o IP no registo e os cookies do Google), acordo de dados (DPA) com o Tavus |
+| Por fazer | Página de privacidade (deve referir o IP no registo e os cookies do Google), acordo de dados (DPA) com o Tavus, e também com o Bunny, se for ligado |
 
 **Quem juntar dados pessoais novos** (uma tabela, uma coluna, um JSON) acrescenta-os ao `AccountEraser` e ao teste `DatabaseReviewTest`, e pensa se devem ser cifrados.

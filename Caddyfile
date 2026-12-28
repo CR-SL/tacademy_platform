@@ -18,6 +18,7 @@
 
 {$CADDY_EXTRA_CONFIG}
 
+# De reserva desde 2026-12-28: o Railway passou para o nginx (servidor/Dockerfile). Só conta com "builder": "RAILPACK".
 # Servidor web do Railway (Railpack/FrankenPHP). É o Caddyfile de origem do Railpack, com uma regra a mais:
 # os vídeos e anexos das aulas nunca são entregues diretamente do disco. O pedido vai sempre para a app
 # (Learn/MediaController), que só entrega o ficheiro a quem pode abrir a aula. As capas e o resto ficam como estavam.

@@ -1,7 +1,7 @@
-# t.academy · entrega para o servidor (2026-11-30, atualizado a 2026-12-18)
+# t.academy · entrega para o servidor (2026-11-30, atualizado a 2026-12-28)
 
 Laravel 12 + Inertia React + Tailwind, MySQL/MariaDB.
-O Railway (`tacademyplatform.up.railway.app`) foi só para testes. No servidor OVH a plataforma **começa de novo**, com o domínio final (provavelmente `tacademy.pt`): as contas, os pedidos e o progresso dos testes não passam.
+O Railway (`tacademyplatform.up.railway.app`) foi só para testes. No servidor novo (Ubuntu; em princípio um VPS da OVH, por confirmar) a plataforma **começa de novo**, com o domínio final (provavelmente `tacademy.pt`): as contas, os pedidos e o progresso dos testes não passam.
 
 Este documento é a lista do que fazer, pela ordem em que se faz. Onde aparece `<domínio>`, usar o domínio final.
 Para perceber como a plataforma funciona, ver a documentação técnica em [`docs/`](docs/README.md).
@@ -20,24 +20,124 @@ Não são precisos (geram-se ou são lixo local): `vendor/`, `node_modules/`, `p
 ## 2. Decidir antes de começar
 
 - [ ] **Domínio final** (por exemplo `tacademy.pt` ou `plataforma.tacademy.pt`). Tudo o resto depende dele.
-- [ ] **Como montar o servidor.** Escolher um de dois caminhos e seguir sempre esse:
-  - **Caminho A: Docker com FrankenPHP, como no Railway.** O `Caddyfile` do projeto já protege os vídeos. É o que dá menos surpresas. Precisa de um proxy à frente para o HTTPS (Caddy ou nginx).
-  - **Caminho B: nginx e PHP-FPM.** A montagem clássica num VPS. Os vídeos e os anexos passam para a pasta privada com um comando, uma vez.
+- [ ] **O tipo de servidor.** Este documento conta com um VPS com Ubuntu, onde se pode instalar tudo. Se for um alojamento partilhado, o passo a passo não serve: falar primeiro com quem o gere.
+- [ ] **Como montar o servidor.** Escolher um caminho e seguir sempre esse:
+  - **Caminho B: nginx e PHP-FPM (recomendado).** A montagem clássica num VPS. A configuração já está feita, na pasta [`servidor/`](servidor/nginx-tacademy.conf), e o passo a passo está já a seguir.
+  - **Caminho A: Docker.** Só se quem mantém o servidor preferir Docker. O `servidor/Dockerfile` monta a plataforma com nginx e PHP-FPM, como no Railway. Precisa de um proxy à frente para o HTTPS, e o volume tem de guardar a pasta `storage/app` inteira.
+- [ ] **Onde ficam os vídeos novos:** no Bunny (o que está decidido) ou no servidor. Ver a secção 8.
+
+## Passo a passo: mudar para um servidor Ubuntu com nginx
+
+Para o caminho B. Escrito para o **Ubuntu 24.04**, que traz o PHP 8.3 e a MariaDB 10.11. O Ubuntu 22.04 traz o PHP 8.1, que é antigo demais. Mudar sempre `<domínio>`, `<utilizador>` e `<ip>`. As secções 3 a 10 explicam cada parte com mais pormenor.
+
+> As regras do nginx foram testadas a 2026-12-28 num computador com Windows (acessos, proteção dos vídeos, 100 vídeos ao mesmo tempo). A instalação no Ubuntu, com o certbot e o PHP-FPM, ainda não. Se um passo falhar, parar aí e ver a mensagem antes de continuar.
+
+**Antes de começar, ter à mão:** o IP do servidor e um utilizador com `sudo`, o acesso ao DNS do domínio, e as contas do Resend, do Tavus e do Bunny. O Railway continua ligado até ao fim: se algo correr mal, nada se perde.
+
+**1. No computador onde está o projeto: compilar e juntar tudo num ficheiro** (Git Bash, na pasta do projeto)
+```
+npm ci && npm run build
+tar -czf ../tacademy.tar.gz --exclude=./.env --exclude=./.git --exclude=./.claude --exclude=./.agents --exclude=./.impeccable --exclude=./vendor --exclude=./node_modules --exclude=./public/storage --exclude=./public/landing-concepts --exclude=./bootstrap/cache/*.php --exclude=./database/*.sqlite --exclude=./.phpunit.result.cache --exclude=./storage/logs/* --exclude=./storage/framework --exclude=./storage/app/* .
+scp ../tacademy.tar.gz <utilizador>@<ip>:~
+```
+Não leva o `.env` nem os vídeos. Se o curso for num ficheiro SQL (secção 6, B), copiar também a pasta `storage/app/public/cursos/`.
+
+**2. No servidor: instalar os programas**
+```
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y nginx mariadb-server composer unzip certbot python3-certbot-nginx php8.3-fpm php8.3-cli php8.3-mysql php8.3-mbstring php8.3-xml php8.3-intl php8.3-gd php8.3-zip php8.3-bcmath php8.3-curl php8.3-opcache
+sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable
+```
+
+**3. Pôr o projeto no sítio**
+```
+sudo mkdir -p /var/www/tacademy && sudo chown $USER:www-data /var/www/tacademy
+tar -xzf ~/tacademy.tar.gz -C /var/www/tacademy && cd /var/www/tacademy
+mkdir -p storage/logs storage/app/public storage/app/private storage/framework/{cache/data,sessions,views} bootstrap/cache
+composer install --no-dev --optimize-autoloader
+ln -s ../storage/app/public public/storage
+```
+
+**4. Criar a base de dados:** `sudo mariadb`, e lá dentro os três comandos SQL da secção 3.
+
+**5. Preencher o `.env`**
+```
+cp .env.example .env
+php artisan key:generate
+nano .env
+```
+Os valores estão na secção 5. Guardar logo a `APP_KEY` num gestor de palavras-passe. Pôr também `COURSE_FILES_SENT_BY=nginx`: a configuração do passo 7 já o trata.
+
+**6. Permissões:** o PHP lê tudo, mas só escreve em `storage` e `bootstrap/cache`
+```
+sudo chown -R $USER:www-data /var/www/tacademy
+sudo chmod -R u=rwX,g=rX,o= /var/www/tacademy
+sudo chmod -R g+w storage bootstrap/cache
+sudo find storage bootstrap/cache -type d -exec chmod g+s {} +
+```
+Daqui para a frente, os comandos `php artisan` correm como o PHP: `sudo -u www-data php artisan …`.
+
+**7. Ligar o nginx**
+```
+sudo cp servidor/nginx-tacademy.conf /etc/nginx/sites-available/tacademy
+sudo sed -i 's/DOMINIO.PT/<domínio>/' /etc/nginx/sites-available/tacademy
+sudo ln -s /etc/nginx/sites-available/tacademy /etc/nginx/sites-enabled/
+sudo rm /etc/nginx/sites-enabled/default
+sudo cp servidor/php-tacademy.ini /etc/php/8.3/fpm/conf.d/99-tacademy.ini
+sudo nginx -t && sudo systemctl reload nginx && sudo systemctl restart php8.3-fpm
+```
+O `nginx -t` tem de dizer `syntax is ok`.
+
+**8. Criar as tabelas, o primeiro admin e o curso:** secção 6, sempre com `sudo -u www-data` antes de `php artisan`. Acabar com `sudo -u www-data php artisan optimize`.
+
+**9. Domínio e HTTPS:** no DNS, apontar o domínio para o IP do servidor (secção 8). Quando já responder:
+```
+sudo certbot --nginx -d <domínio> --redirect
+sudo certbot renew --dry-run
+```
+
+**10. Tarefas automáticas:** `sudo crontab -u www-data -e`, com a linha da secção 7 e o caminho `/var/www/tacademy`.
+
+**11. Processos do PHP:** quantos pedidos a plataforma trata ao mesmo tempo. Em `/etc/php/8.3/fpm/pool.d/www.conf`, mudar `pm.max_children` (vem com 5, que é pouco). Para começar: 20 com 4 GB de memória, 40 com 8 GB. Depois `sudo systemctl restart php8.3-fpm`, e acertar com o teste dos 100 alunos.
+
+**12. O que falta:** emails, Tavus e Bunny (secção 8), cópias de segurança (secção 3), todos os testes da secção 9 e, só no fim, apagar o Railway (secção 10).
+
+**Publicar uma versão nova, mais tarde:** repetir o passo 1 e copiar o ficheiro. Se o `servidor/` tiver mudado, acabar com `sudo nginx -t && sudo systemctl reload nginx`. No servidor, em `/var/www/tacademy`:
+```
+sudo -u www-data php artisan down
+tar -xzf ~/tacademy.tar.gz -C /var/www/tacademy
+composer install --no-dev --optimize-autoloader
+```
+Repetir o passo 6 (permissões) e acabar com:
+```
+sudo -u www-data php artisan migrate --force
+sudo -u www-data php artisan db:seed --force
+sudo -u www-data php artisan optimize
+sudo systemctl reload php8.3-fpm
+sudo -u www-data php artisan up
+```
 
 ## 3. Preparar o servidor
 
 - [ ] PHP 8.2 ou mais recente (só no caminho B; no A vem na imagem), com as extensões `pdo_mysql`, `mbstring`, `intl`, `gd`, `zip`, `bcmath`, `fileinfo`, `curl` e `openssl`.
 - [ ] Composer e Node 20+ (só para compilar), ou compilar noutra máquina e copiar `public/build`.
 - [ ] Firewall: só as portas 22 (SSH), 80 e 443 abertas.
-- [ ] HTTPS com Let's Encrypt (certbot, ou o Caddy no caminho A), renovado sozinho.
+- [ ] HTTPS com Let's Encrypt (certbot, ou o proxy no caminho A), renovado sozinho.
 - [ ] Alerta de disco cheio. Os vídeos ocupam muito: cada um pode ter até 1 GB.
 
-**Só no caminho B (nginx):**
-- [ ] A raiz do site é a pasta `public/` do projeto.
-- [ ] `server_name <domínio>` exato, e um bloco por defeito que recusa qualquer outro domínio (`return 444`).
-- [ ] O nginx define os cabeçalhos `X-Forwarded-For`, `X-Forwarded-Proto` e `X-Forwarded-Host`, em vez de os deixar passar de fora.
-- [ ] `autoindex off`, e nada de PHP dentro de `/storage`.
-- [ ] `client_max_body_size 10M`, e `upload_max_filesize`/`post_max_size` do PHP com pelo menos 10 MB. Os vídeos e os anexos sobem aos pedaços de 1,5 MB, mas as capas vão de uma vez (até 5 MB).
+**Só no caminho B (nginx):** está tudo em [`servidor/nginx-tacademy.conf`](servidor/nginx-tacademy.conf), nas regras que ele inclui ([`servidor/nginx-regras.conf`](servidor/nginx-regras.conf)) e em [`servidor/php-tacademy.ini`](servidor/php-tacademy.ini). O que lá está e não se deve tirar:
+- a raiz do site é `public/`, e só o `index.php` corre como PHP;
+- outros domínios e o IP são recusados;
+- os pedidos a `/storage/cursos/videos/` e `/storage/cursos/anexos/` vão sempre à plataforma. Não acrescentar regras gerais para `mp4` ou `pdf`;
+- os cabeçalhos `X-Forwarded-*` que venham de fora são apagados. Se houver outro proxy à frente (Cloudflare, balanceador da OVH), isto tem de ser ajustado, e o `TRUSTED_PROXIES` também.
+
+### Vídeos enviados pelo servidor web
+
+Serve para os anexos e para os vídeos que estiverem neste servidor (os do Bunny não passam por aqui). Por defeito é o PHP que envia cada vídeo, e com muitos alunos a ver ao mesmo tempo os processos do PHP podem ficar todos ocupados e a plataforma parar. Com isto, o PHP só confirma que o aluno pode ver a aula e o servidor web envia o ficheiro. A proteção é a mesma.
+
+- [ ] Já vem na configuração do nginx (`location /_ficheiros/`), nos dois caminhos. Se a pasta do projeto não for `/var/www/tacademy`, mudar lá o caminho.
+- [ ] No `.env`: `COURSE_FILES_SENT_BY=nginx`, e `php artisan optimize` (no Docker já vem ligado). **Sem a configuração do servidor, os vídeos chegam vazios.** Para voltar atrás, deixar a variável vazia.
+- [ ] Confirmar com os testes da secção 9.
 
 ### Base de dados
 
@@ -77,7 +177,7 @@ Começar pelo `.env.example` e preencher o seguinte.
 > **A `APP_KEY` gera-se uma vez, na instalação, e depois não muda.** O NIF das pessoas, dos pedidos e das empresas fica cifrado com ela: se a chave se perder ou mudar, os NIF ficam ilegíveis. Guarda-a logo num gestor de palavras-passe, fora do servidor. Para a trocar um dia, a antiga passa para `APP_PREVIOUS_KEYS`.
 > Não é preciso a chave do Railway, porque nenhum NIF passa de lá.
 
-- [ ] **O `.env` só se lê pelo utilizador do PHP:** `chmod 600 .env` e o dono é esse utilizador. Nunca vai para um repositório (já está no `.gitignore`).
+- [ ] **O `.env` só se lê pelo utilizador do PHP:** `chmod 600 .env` com o PHP como dono, ou, como no passo a passo, `640` com o grupo `www-data`. Nunca vai para um repositório (já está no `.gitignore`).
 - [ ] **A `APP_KEY` fica longe das cópias de segurança.** As cópias da base de dados têm os NIF cifrados: guardadas junto com a chave, quem apanhar uma cópia lê os NIF. A chave fica só no `.env` e no gestor de palavras-passe, nunca no mesmo sítio das cópias.
 
 **Mudar ou confirmar:**
@@ -105,7 +205,15 @@ Começar pelo `.env.example` e preencher o seguinte.
 
 | Variável | Caminho A (Docker) | Caminho B (nginx) |
 |---|---|---|
-| `COURSE_FILES_PRIVATE` | `false` (o `Caddyfile` faz a proteção) | não pôr: fica ligado sozinho |
+| `COURSE_FILES_PRIVATE` | não pôr, se o volume guardar `storage/app` inteira | não pôr: fica ligado sozinho |
+
+**Vídeos:**
+
+| Variável | Valor |
+|---|---|
+| `COURSE_FILES_SENT_BY` | `nginx`, só com a configuração da secção 3 feita. Vazio: envia o PHP |
+| `VIDEO_STORAGE` | `bunny` (o que está decidido), quando a conta estiver pronta. Até lá, `servidor`. Só muda para onde vão os vídeos **novos** |
+| `BUNNY_LIBRARY_ID`, `BUNNY_API_KEY`, `BUNNY_CDN_HOST`, `BUNNY_TOKEN_KEY` | As quatro chaves do Bunny. Onde estão: [`docs/07-integracoes.md`](docs/07-integracoes.md#vídeos) |
 
 **Serviços e contactos:**
 - `RESEND_API_KEY`, da conta do Resend;
@@ -164,6 +272,7 @@ O comando mostra um link, válido 3 dias, onde essa pessoa define a sua palavra-
   - o endereço dos avisos (`https://<domínio>/webhooks/tavus`) é enviado sozinho em cada conversa, a partir do `APP_URL`. Só funciona com HTTPS público;
   - pôr um limite de gasto mensal na conta do Tavus;
   - pedir e assinar o acordo de tratamento de dados (DPA) com o Tavus, por causa do RGPD.
+- [ ] **Bunny Stream (vídeos novos):** é o caminho decidido. A plataforma já está preparada; falta criar a conta e pôr as chaves. Os passos estão em [`docs/07-integracoes.md`](docs/07-integracoes.md#vídeos). Antes de o ligar com alunos reais: assinar o acordo de tratamento de dados (DPA) e acrescentar o Bunny à política de privacidade.
 - [ ] **Plataforma de avatares** (`avatar.tacademy.pt`): os links das aulas de avatar só abrem se forem desse site, do Tavus ou do Daily.
 
 ## 9. Verificar depois de ligar
@@ -176,6 +285,12 @@ Abrir `https://<domínio>` e confirmar:
 - [ ] **Emails:** validar email, "Esqueci-me da palavra-passe" (o link dura 60 minutos e aponta para `https://<domínio>`), convite de empresa, compra autorizada, pedido de contacto. Nenhum vai para o spam.
 - [ ] **Vídeos:** um vídeo de uma aula aberto sem sessão manda para a entrada; com um aluno inscrito, o vídeo arranca e deixa avançar para o meio.
 - [ ] **Anexos:** um PDF de uma aula abre dentro da aula.
+- [ ] **Vídeos enviados pelo servidor web:** com um aluno inscrito, o vídeo responde com o tamanho certo e sem o cabeçalho `X-Accel-Redirect`, e `https://<domínio>/_ficheiros/public/cursos/` não abre.
+- [ ] **100 alunos ao mesmo tempo:** com o cookie de uma conta de teste inscrita (copiado do browser), pôr 100 vídeos a tocar e, noutro terminal, confirmar que a plataforma continua a responder depressa (menos de 1 segundo):
+  ```
+  seq 100 | xargs -P100 -I{} curl -s -o /dev/null --max-time 60 --limit-rate 300k -b '<cookies>' https://<domínio>/storage/cursos/videos/<ficheiro>.mp4
+  curl -s -o /dev/null -w '%{time_total}\n' https://<domínio>/login
+  ```
 - [ ] **Editor:** carregar um vídeo pequeno no editor e confirmar que fica na aula.
 - [ ] **Avatar:** fazer uma conversa curta e confirmar em Administração › Registo que a conversa terminou (o aviso do Tavus chegou).
 - [ ] **Certificados:** com um aluno que já concluiu um curso, a página Certificados mostra o certificado e o número.

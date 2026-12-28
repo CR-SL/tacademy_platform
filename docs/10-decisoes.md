@@ -34,12 +34,14 @@ Coisas que parecem estranhas ou incompletas, mas foram decididas de propósito. 
 | **Sem fila de trabalhos** (queue worker) | O Railway não tinha processo para isso. O que pode demorar usa `dispatch(...)->afterResponse()`. No servidor OVH pode passar a fila, se for preciso |
 | **Limpeza diária também no primeiro registo do dia** | O Railway não tem cron. No servidor OVH o cron trata disso, e a limpeza automática continua a não fazer mal |
 | **`files:clean` só à mão** | A primeira versão corria sozinha e, num teste, apagou ficheiros locais (2026-11-16). Agora só lista sem `--force` e recusa correr nos testes sem discos falsos |
-| **Vídeos no próprio servidor, sem YouTube nem Vimeo** (2026-11-30) | Os documentos legais só preveem cookies necessários. Os vídeos ficam no servidor OVH (1 Gbps). Um serviço de vídeo (Bunny, Mux, Cloudflare Stream) fica para mais tarde |
+| **Vídeos no próprio servidor, sem YouTube nem Vimeo** (2026-11-30), **com o Bunny Stream preparado** (2026-12-23) | Os documentos legais só preveem cookies necessários. Para lançar, o nosso servidor chega. O Bunny ajusta a qualidade à internet do aluno e liga-se no `.env` quando houver mais alunos. O Vimeo não compensa: as empresas têm de usar um plano de cerca de 400 dólares por mês |
+| **O servidor web envia os vídeos, o PHP só confirma o acesso** (`COURSE_FILES_SENT_BY`) | Com 100 alunos a ver ao mesmo tempo, os processos do PHP ficavam ocupados a enviar ficheiros. Desligado por defeito, porque precisa da configuração do servidor |
 | **Leitor de vídeo próprio** (`CinemaPlayer`) | Medir os segundos realmente vistos |
 | **Tavus pela API**, não pelo widget | Controlo por aluno (memória, tempo, contexto) e, mais tarde, notas seguras pelo aviso do servidor, nunca pela página |
 | **Não mexer na conta do Tavus pela plataforma** | Os limites e as notas ficam na plataforma de avatares |
 | **NIF cifrado; a plataforma nunca procura por NIF** | Dado pessoal e fiscal; quem tiver uma cópia da base de dados não o lê |
-| **Ficheiros na pasta pública no Railway** | O volume do Railway só guarda uma pasta; a proteção lá é o `Caddyfile` |
+| **Ficheiros na pasta pública no Railway** | O volume do Railway só guarda uma pasta; a proteção lá é o nginx (`servidor/nginx-regras.conf`) |
+| **nginx e PHP-FPM, no servidor e no Railway** (2026-12-28) | A montagem mais comum para Laravel. O Railway passa a usar as mesmas regras do servidor final e serve de ensaio |
 | **Permissões por perfil, configuráveis** | A equipa ajusta o que cada perfil faz sem mudar código |
 | **Um só Início para todos**, com caixas por permissão | Uma página, regras iguais; cada pessoa vê o seu trabalho |
 | **Textos em português no código, traduzidos por chave** | Quem escreve a interface pensa em português; `lang/en.json` tem as frases inteiras |

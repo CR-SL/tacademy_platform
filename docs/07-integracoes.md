@@ -5,6 +5,7 @@ Os serviços de fora com que a plataforma fala. As chaves ficam só no `.env` do
 | Serviço | Para quê | Variáveis | Código |
 |---|---|---|---|
 | Tavus | Avatar de IA em vídeo | `TAVUS_API_KEY`, `TAVUS_PAL_ID`, `TAVUS_FACE_ID`, `TAVUS_*` | `TavusClient`, `AvatarService`, `AvatarController` |
+| Bunny Stream (opcional, desligado) | Vídeos das aulas em várias qualidades | `VIDEO_STORAGE`, `BUNNY_*` | `BunnyStream`, `CourseBuilderController` |
 | Daily | A sala de vídeo da conversa com o avatar (no browser) | nenhuma | `@daily-co/daily-js`, `Components/Avatar/` |
 | Resend | Enviar emails | `RESEND_API_KEY`, `MAIL_MAILER=resend`, `MAIL_FROM_ADDRESS` | `PlatformMail` |
 | Google Slides e Forms | Anexos das aulas por link | nenhuma | `GoogleLink` |
@@ -49,7 +50,33 @@ Emails que a plataforma envia: validar a conta, repor a palavra-passe, convite d
 
 ## Vídeos
 
-Não há serviço de vídeo de fora. Os vídeos são carregados pelo formador e ficam no servidor (pasta privada), entregues só a quem pode ver a aula (`MediaController`). YouTube e Vimeo foram retirados de propósito (cookies e política de privacidade). Se um dia os vídeos forem para um serviço (Bunny, Mux, Cloudflare Stream), o sítio a mudar é `CourseBuilder` (gravar) e `MediaController` (entregar).
+Há dois sítios para os vídeos, e convivem. O `VIDEO_STORAGE` decide só para onde vão os **novos**; o formador não escolhe nem nota a diferença.
+
+| | `servidor` (por defeito) | `bunny` |
+|---|---|---|
+| Envio | Aos pedaços para o nosso servidor (`uploadVideo`) | Do browser direto para o Bunny, com uma assinatura nossa (`startBunnyVideo`, `tusUpload.js`) |
+| O que a aula guarda (`lessons.content_url`) | `/storage/cursos/videos/…` | `bunny:<guid>` |
+| Quem confirma o acesso | `MediaController`, em cada pedido | `LessonController`, ao abrir a aula: só então cria um link assinado, válido 12 horas |
+| Qualidade | A do ficheiro | Várias, ajustadas à internet do aluno |
+| Leitor e progresso | `CinemaPlayer` | O mesmo |
+
+YouTube e Vimeo foram retirados de propósito (cookies e política de privacidade).
+
+### Ligar o Bunny
+
+1. Criar a conta e uma **biblioteca de vídeo** (Stream), uma só para este servidor: trocar um vídeo no editor apaga-o da biblioteca.
+2. Na biblioteca, em **API**: copiar o *Video Library ID* (`BUNNY_LIBRARY_ID`), a *API Key* (`BUNNY_API_KEY`) e o *CDN Hostname* (`BUNNY_CDN_HOST`, por exemplo `vz-xxxx.b-cdn.net`).
+3. Na **pull zone** dessa biblioteca, em Security › Token Authentication: ligar a autenticação e copiar a chave (`BUNNY_TOKEN_KEY`). **É obrigatório:** sem ela ligada no Bunny, quem tiver o link vê o vídeo. A validação por IP fica desligada.
+4. Em Encoding, escolher as qualidades (por exemplo 360p, 720p e 1080p). Mais qualidades ocupam mais espaço. O *Early-Play* fica desligado.
+5. `VIDEO_STORAGE=bunny` no `.env` e `php artisan optimize`. Se faltar alguma das quatro chaves, os vídeos continuam a ir para o nosso servidor.
+6. Carregar um vídeo pequeno no editor, esperar por "Pronto a ver" e abri-lo como aluno inscrito.
+
+Bom saber:
+- **Ainda não foi experimentado com uma conta real.** Foi escrito pela documentação do Bunny e testado com respostas simuladas (`VideoDeliveryTest`).
+- Os vídeos que já existem ficam no nosso servidor. Para passar um para o Bunny, usar "Trocar vídeo" no editor.
+- Voltar a `VIDEO_STORAGE=servidor` não estraga nada, desde que as chaves fiquem no `.env`: os vídeos do Bunny continuam a tocar.
+- Um envio cancelado, ou um vídeo carregado e nunca gravado num curso, fica na biblioteca do Bunny. O `files:clean` só limpa o nosso servidor; esses apagam-se no painel do Bunny.
+- Se o Bunny não responder ao apagar um vídeo, fica um aviso no registo ("Vídeo por apagar no Bunny").
 
 ## Pagamentos
 

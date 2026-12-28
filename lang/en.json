@@ -2110,5 +2110,9 @@
     "Erro :status · código": "Error :status · code",
     "Se o problema continuar, envia-nos este código.": "If the problem continues, send us this code.",
     "A tua sessão terminou. Entra outra vez para continuar.": "Your session has ended. Sign in again to continue.",
-    "A página esteve aberta muito tempo e a sessão expirou. Tenta outra vez.": "The page was open for a long time and your session expired. Please try again."
+    "A página esteve aberta muito tempo e a sessão expirou. Tenta outra vez.": "The page was open for a long time and your session expired. Please try again.",
+    "Pronto a ver": "Ready to watch",
+    "O vídeo não ficou bem. Carrega-o outra vez.": "Something went wrong with the video. Upload it again.",
+    "A preparar as várias qualidades… Podes continuar a editar.": "Preparing the different qualities… You can keep editing.",
+    "O serviço de vídeo não respondeu. Tenta outra vez daqui a pouco.": "The video service didn't respond. Try again shortly."
 }

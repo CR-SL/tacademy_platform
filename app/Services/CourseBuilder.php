@@ -218,7 +218,7 @@ class CourseBuilder
             $maps = ['modules' => [], 'lessons' => [], 'questions' => [], 'checks' => []];
             $existingModules = $course->modules()->get()->keyBy('id');
             $existingLessons = Lesson::whereIn('module_id', $existingModules->keys())->get()->keyBy('id');
-            $oldVideos = $existingLessons->toBase()->map(fn (Lesson $l) => self::uploadedVideo($l->content_url))->filter();
+            $oldVideos = $existingLessons->toBase()->map(fn (Lesson $l) => self::ownVideo($l->content_url) ? $l->content_url : null)->filter()->unique();
             $keptModules = [];
             $keptLessons = [];
             $minutes = 0;
@@ -297,10 +297,10 @@ class CourseBuilder
             });
             $existingModules->except($keptModules)->each->delete();
 
-            // Vídeos carregados que deixaram de ser usados (aula apagada ou vídeo trocado) saem do disco
+            // Vídeos carregados que deixaram de ser usados (aula apagada ou vídeo trocado) saem do disco ou do Bunny
             // (só depois de a gravação ser confirmada)
-            $unused = $oldVideos->diff(Lesson::whereNotNull('content_url')->pluck('content_url')->map(fn ($u) => self::uploadedVideo($u))->filter());
-            DB::afterCommit(fn () => $unused->each(fn ($path) => CourseFiles::delete($path)));
+            $unused = $oldVideos->diff(Lesson::whereNotNull('content_url')->pluck('content_url'));
+            DB::afterCommit(fn () => $unused->each(fn ($url) => self::deleteVideo($url)));
 
             $this->saveFinal($course, $data, $maps);
 
@@ -375,7 +375,7 @@ class CourseBuilder
         $evaluation = $l->evaluationKind();
         // Cada parte ligada tem de ter o seu conteúdo; o avatar e a avaliação com o avatar não pedem nada (PAL opcional)
         $checks = [
-            'video' => fn () => (self::validUrl($l->content_url) && ! self::youtubeOrVimeo($l->content_url)) || self::uploadedVideo($l->content_url),
+            'video' => fn () => (self::validUrl($l->content_url) && ! self::youtubeOrVimeo($l->content_url)) || self::ownVideo($l->content_url),
             'material' => fn () => $l->attachments->isNotEmpty(),
             'notas' => fn () => trim(strip_tags((string) $l->body)) !== '',
             'avatar' => fn () => true,
@@ -423,6 +423,22 @@ class CourseBuilder
     public static function uploadedVideo(?string $url): ?string
     {
         return preg_match('#^/storage/('.preg_quote(self::VIDEO_DIR, '#').'/[\w-]+\.(mp4|webm))$#', (string) $url, $m) ? $m[1] : null;
+    }
+
+    /** Vídeo carregado no editor: no nosso servidor ou no Bunny. */
+    public static function ownVideo(?string $url): bool
+    {
+        return self::uploadedVideo($url) !== null || BunnyStream::guid($url) !== null;
+    }
+
+    /** Apaga um vídeo carregado. No Bunny, só depois de responder, para a gravação do editor não esperar. */
+    private static function deleteVideo(string $url): void
+    {
+        if ($path = self::uploadedVideo($url)) {
+            CourseFiles::delete($path);
+        } elseif ($guid = BunnyStream::guid($url)) {
+            dispatch(fn () => app(BunnyStream::class)->delete($guid))->afterResponse();
+        }
     }
 
     private function uniqueSlug(string $title, ?int $ignoreId): string
