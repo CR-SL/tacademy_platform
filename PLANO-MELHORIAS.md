@@ -1,0 +1,221 @@
+# Plano de melhorias (auditorias de 21/12/2026)
+
+Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o que se confirmou no código. Feito a 28/12/2026.
+
+**Como usar:** trabalhar um lote de cada vez, testar, e só depois passar ao seguinte. Riscar `[x]` quando estiver feito. As decisões (D) registam-se aqui com a data.
+
+- **(código)** = confirmado no código. **(ver)** = só vem do relatório: confirmar no ecrã antes de mexer.
+- **F01 a F25** = número no relatório combinado.
+- **D1 a D18** = precisa dessa decisão primeiro.
+
+## Resumo
+
+| Parte | O que é | Depende de |
+|---|---|---|
+| Lotes 1 a 5 | Correções pequenas | Nada: pode começar já |
+| Lotes 6 a 10 | Mudanças de ecrã, com exemplo antes de alterar | Decisões D |
+| Lotes 11 a 13 | Trabalho maior | Decisões D |
+| Servidor final (S) | O que só se liga ou testa no servidor novo | Servidor, domínio, fornecedores |
+| Testes (T) | Com pessoas e aparelhos reais | Lotes 1 a 10 |
+
+**Fazer já, à parte:** mudar as palavras-passe das contas de teste do Railway, a começar pela de admin (o relatório diz que são todas iguais e curtas).
+
+---
+
+## A. Correções pequenas (sem decisões)
+
+### Lote 1 · Compras e equipas (F20, F21)
+- [ ] Início do gestor: o número de compras é o total, não só as 6 mostradas, e inclui as de minutos (código)
+- [ ] "pago há…" só nas compras pagas; nas outras, "à espera de pagamento há…" (código)
+- [ ] "Autorizar" no Início abre o pedido, onde se escreve a referência; hoje, nas compras com valor, falha sem mostrar o erro (código)
+- [ ] Mostrar o valor em € e o número do pedido em cada compra (código)
+- [ ] Equipas: quem nunca começou um curso passa a contar em "Precisam de atenção" ao fim de alguns dias (código)
+- [ ] Equipas no Início: em vez de "em dia", dizer quantos estão parados ou por começar (código)
+- [ ] Nome da pessoa e do curso nos botões "Autorizar" e "Desligar", para leitores de ecrã (código)
+
+### Lote 2 · Aluno: progresso, testes e certificados (F10, F11, F03)
+- [ ] "Visto 57% · precisas de 90%" no Início e em Os meus cursos, em vez de só "Paraste aos 6:22 de 6:22" (código)
+- [ ] "Correu bem" passa a texto neutro quando não há respostas certas (código)
+- [ ] Avaliações: número da tentativa em cada linha, última e melhor nota, tentativas que faltam (código)
+- [ ] Botão "Repetir o teste" quando ainda há tentativas (código)
+- [ ] "Nota média" nos dois sítios, e dizer como contam os testes por fazer (código)
+- [ ] Curso concluído sem certificado: explicar porquê na página Certificados (código)
+- [ ] "9 testes" e "10 pendentes": "9 testes e 1 avaliação final" (código)
+- [ ] Documentos no Início: "6 mais recentes" e o total ao lado (código)
+- [ ] Botão para copiar o código do certificado; etiqueta "Válido" mais legível (ver)
+
+### Lote 3 · Catálogo e entrada (F05, F06, F07)
+- [ ] "1 aula" no singular, em PT e EN (código)
+- [ ] "Grátis" em vez de "0,00 €" (código)
+- [ ] Duração desconhecida deixa de aparecer como "0 min" (ver)
+- [ ] Botão "Entrar" no catálogo sem sessão (código)
+- [ ] Etiqueta nos cursos que o aluno já tem, com o progresso (código)
+- [ ] O Voltar do browser fecha o curso e fica no catálogo (código)
+- [ ] Fechar um curso aberto pela pesquisa devolve o teclado à pesquisa (ver)
+- [ ] Sugestões sem cursos repetidos quando são poucas (código)
+- [ ] A língua escolhida antes de entrar mantém-se depois de entrar e de sair (código)
+- [ ] Traduzir «nome@oficina.pt» e a mensagem de fim de sessão (código / ver)
+- [ ] "Não recebi o email" do convite com página e texto próprios (código)
+- [ ] PT · EN em recuperar a palavra-passe; link âmbar mais escuro (ver)
+- [ ] Ícone do Catálogo diferente do da pesquisa (ver)
+- [ ] Filtros do catálogo numa só linha no telemóvel (ver)
+- [ ] Língua do curso indicada no detalhe (ver)
+- [ ] Contactos: explicar as redes "Gestão de Talentos" (ver)
+
+### Lote 4 · Formador e editor (F17, F18, F19)
+- [ ] Avaliações: dizer "melhor nota" e mostrar também a última (código)
+- [ ] "Tudo em dia" não aparece quando há alunos por passar (ver)
+- [ ] "Alunos inscritos" conta todos os cursos, ou diz "nos publicados" (código)
+- [ ] O guia do editor abre só uma vez (ver)
+- [ ] "PAL ID" com uma explicação simples; "Tavus" fora dos textos (código)
+- [ ] "Atividades" em vez de "aulas" quando se contam aulas e testes (código)
+- [ ] Preço "125,00" e um só nome: "Passar a rascunho" (código)
+- [ ] Nome próprio em cada uma das 20 capas e indicação da escolhida (código)
+- [ ] Nomes ligados aos campos e campos obrigatórios marcados também para leitores de ecrã (ver)
+- [ ] "Publicar alterações" sempre visível no telemóvel (ver)
+- [ ] "Apagar" e "Passar a rascunho" separados dos outros botões; o aviso diz quantos alunos estão inscritos (código)
+
+### Lote 5 · Administração (F22, F23, F24)
+- [ ] Um só número de compras em todas as páginas; inscrições gratuitas à parte (ver)
+- [ ] Período e base ao lado de cada percentagem (ver)
+- [ ] Separar recebido e por receber; tirar a nota "As faturas chegam mais tarde no desenvolvimento" (código)
+- [ ] "66,7%" em vez de "66.7%" (ver)
+- [ ] Permissões: estado desligado visível e texto igual ao que cada perfil vê (código)
+- [ ] Pessoas: "Desativar" menos destacado e com o nome da pessoa (ver)
+- [ ] Menu lateral também na página do curso (ver)
+- [ ] Registo: linhas acessíveis por teclado, explicar "A vigiar", tirar pormenores repetidos (ver)
+- [ ] Opiniões e listas vazias: dizer como as coisas lá chegam (ver)
+- [ ] Texto de bloquear e desbloquear o avatar igual ao que os botões fazem (ver)
+- [ ] Documentos do aluno: imagens com o tipo "Imagem", pesquisa sem corte, nome do ficheiro em "Abrir" e "Descarregar", cursos sem documentos escondidos (código / ver)
+
+---
+
+## B. Mudanças de ecrã (exemplo antes de alterar)
+
+### Lote 6 · Telemóvel e tablet (F14, F20, F23)
+- [ ] Menu de baixo com todos os nomes inteiros
+- [ ] Aula: vídeo em cima, material à vista, uma só barra, botões de 44 px
+- [ ] Aula no tablet ao alto sem controlos cortados
+- [ ] Pedidos, Pessoas, Catálogo da Administração e cursos do formador em cartões, não em tabelas cortadas
+
+### Lote 7 · Página da aula (F10, F14, F16)
+- [ ] Botão "Voltar ao curso", nomes nos ícones, ícone próprio para a Avaliação
+- [ ] Regra dos 90% ao lado do progresso
+- [ ] Avatar: mostrar de que curso é e deixar trocar
+- [ ] Testes que se podem fazer antes de acabar a aula: dizê-lo · **D9**
+
+### Lote 8 · Início do aluno (F12, F13) · **D3, D17**
+- [ ] Menos caixas ao abrir; as disposições já guardadas não mudam
+- [ ] Botões de mover e fechar só em "Editar painéis"
+- [ ] Preencher os buracos quando se esconde uma caixa
+- [ ] Disposições prontas e por aparelho
+- [ ] Pendentes com os 3 primeiros e "Ver todos"
+- [ ] Títulos sem cortes; pontos âmbar das margens
+- [ ] Os meus cursos: em curso primeiro; um só nome, formato de data e subtítulo
+
+### Lote 9 · Pedidos, equipas e Início da equipa t.academy (F20, F21, F22)
+- [ ] Vistas "Meus", "Por atribuir" e "Atrasados"; idade do pedido; atribuir a partir da lista
+- [ ] Alerta quando uma compra paga espera mais de 1 dia
+- [ ] Explicar os estados; vermelho só para atrasos
+- [ ] Página da equipa: "12 cursos" em vez de 12 etiquetas; números com o curso a que se referem
+- [ ] Juntar "Pendentes" e "Precisa de atenção"; resumo "Esta semana" para o admin
+- [ ] Permissões e autorizações com confirmação · **D5**
+- [ ] Pessoas: ordenar e mudar vários perfis de uma vez
+
+### Lote 10 · Aspeto e acessibilidade (F25)
+- [ ] Um só cabeçalho e estilo de título em todas as páginas
+- [ ] Logótipo no modo escuro · **D14**
+- [ ] Textos pequenos e foco do teclado com contraste suficiente; texto sobre fotografias
+- [ ] Atalho "Saltar para o conteúdo" (código: não existe)
+- [ ] Língua no menu da conta · **D6**
+
+---
+
+## C. Trabalho maior
+
+### Lote 11 · Alunos do formador (F17) · **D11, D13**
+- [ ] Lista de alunos em todos os cursos (hoje só nos que exigem presença)
+- [ ] Ficha do aluno: progresso, última atividade, % vista e notas, aberta também a partir do resultado
+- [ ] "Precisa de ti" no Início do formador
+- [ ] Lista de cursos com pesquisa, filtros, ordenação e duplicar
+
+### Lote 12 · Certificado em PDF (F03) · **D2**
+- [ ] PDF para descarregar, com o modelo aprovado
+- [ ] Página pública para verificar o código (e QR), só com os dados necessários
+
+### Lote 13 · Qualidade dos cursos (F04, F11, F15, F18)
+- [ ] Lista antes de publicar: objetivos, legendas e explicação das respostas (aviso, não bloqueio)
+- [ ] Explicar cada erro do teste e ligar à parte certa da aula · **D8**
+- [ ] Regras de rascunho, revisão e arquivo · **D16**
+- [ ] AVAC: maiúsculas e acentos no texto, requisitos, tempo de estudo separado da duração do vídeo
+- [ ] PDFs dos cursos preparados para leitores de ecrã (quem faz os documentos)
+
+---
+
+## D. Para decidir
+
+| Nº | Pergunta | A minha recomendação | Decisão |
+|---|---|---|---|
+| D1 | O telefone continua obrigatório no registo? | Opcional; pedir só o necessário | |
+| D2 | O certificado em PDF tem de estar pronto no lançamento? | Sim: num curso de recertificação é o que se mostra à empresa | |
+| D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | |
+| D4 | Trocar "Team leader" por português? | "Responsável de equipa" | |
+| D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | |
+| D6 | Pôr a língua também no menu da conta? | Sim, mantendo-a nas Definições | |
+| D7 | Mostrar os testes com avatar nas Avaliações? | Sim, com "sem nota para já" | |
+| D8 | Explicar os erros entre tentativas? | Só o tema a rever; respostas e explicações no fim, como hoje | |
+| D9 | O teste pode fazer-se antes de acabar a aula? | Manter livre e dizê-lo no ecrã | |
+| D10 | Animação da entrada: uma vez por sessão ou só na primeira visita? | Só na primeira visita | |
+| D11 | O que vê o formador de cada aluno? | Progresso, % vista, notas e última atividade; tempo por aula fica para depois | |
+| D12 | Mostrar o custo do avatar em € por curso? | Só quando houver um preço por minuto confirmado | |
+| D13 | O Início do formador começa por "Precisa de ti"? | Sim | |
+| D14 | Logótipo com fundo branco no modo escuro? | Seguir o livro da marca; confirmar com o colega | |
+| D15 | Texto do IVA, da devolução e do consentimento na compra | Esperar pelo jurista | |
+| D16 | Criar versões e arquivo de cursos? | Não para já; explicar melhor as regras atuais | |
+| D17 | O minijogo fica no Início? | Fica disponível, mas fechado ao abrir | |
+| D18 | Uma compra autorizada pode anular-se? | Confirmar antes; a anulação fica para os reembolsos (S1) | |
+
+---
+
+## S. Servidor final
+
+"Aqui" = pode preparar-se já neste projeto. "Lá" = só no servidor ou com contas de fora. Os passos técnicos estão no `ENTREGA.md`.
+
+| Nº | O quê | Aqui | Lá |
+|---|---|---|---|
+| S1 | Pagamentos, faturas e reembolsos (F01) | Estados e textos dos pedidos | Escolher o fornecedor, ligar o aviso de pagamento, testar |
+| S2 | Só cursos aprovados no catálogo (F02) | | Começar com a base limpa, sem dados de demonstração |
+| S3 | Emails em PT e EN | Textos | Verificar o domínio e testar todos os emails |
+| S4 | Entrar com Google e Microsoft | Botões e regras de contas repetidas | Criar as apps com o domínio final |
+| S5 | Privacidade, termos e cookies (F05), com os IP guardados 12 meses | Páginas e links no registo, depois do jurista | |
+| S6 | Nota da avaliação com avatar (F03, F11) | Receber a nota e fazer a conta 40/60 | API da plataforma dos avatares |
+| S7 | Contas de teste de team leader em 2 empresas (F21) | Corrigir os dados de demonstração | Contas separadas e temporárias |
+| S8 | Vídeos no Bunny, cópias de segurança, alertas | Feito no código (Bunny) | Contas e configuração |
+
+---
+
+## T. Testes antes de abrir ao público
+- [ ] Compra com sucesso, com falha, repetida e com reembolso, pessoal e de empresa
+- [ ] Aula vista até 90%, teste falhado e repetido, certificado emitido
+- [ ] Curso criado do zero, publicado e alterado com alunos inscritos
+- [ ] Team leader só vê a sua empresa, incluindo no Excel
+- [ ] Um aluno não abre dados de outro; ficheiros não abrem sem sessão
+- [ ] iPhone, iPad, telemóvel e tablet Android; Chrome, Edge e Firefox
+- [ ] Teclado, leitor de ecrã e texto aumentado
+- [ ] Tudo uma vez em inglês
+- [ ] Conversa real com o avatar, com vídeo e só com voz
+- [ ] 3 a 5 pessoas reais, uma num tablet de oficina, com questionário
+
+---
+
+## N. Não fazer (e porquê)
+- **Tirar "+ Brevemente":** é uma função, não está por acabar.
+- **Impedir rascunhos com alunos:** ao passar um curso a rascunho, quem está inscrito mantém o acesso.
+- **Bloquear aulas ou testes por ordem:** decisão de 2026-11-04.
+- **Tema automático:** já existe nas Definições.
+- **Campo de palavra-passe no editor:** não existe nenhum no código.
+- **Impedir apagar cursos com alunos:** o servidor já não deixa.
+- **Capas pesadas (F08):** feito a 28/12; as capas antigas têm de ser enviadas outra vez.
+
+## Ideias para depois do lançamento
+Casos práticos de diagnóstico com revisão uma semana depois · registo de competências por oficina · avatar que cita a matéria do curso, com alternativa por escrito · validade e renovação dos certificados · indicadores de resultados (tempo até autorizar uma compra, certificados entregues).
