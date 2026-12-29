@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\PlatformMail;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Company;
 use App\Models\ContactRequest;
@@ -97,7 +98,7 @@ class AdminTest extends TestCase
     public function test_someone_with_the_people_permission_cannot_become_admin(): void
     {
         Mail::fake();
-        $this->actingAs($this->user('admin'))->put('/administracao/permissoes', ['role' => 'gestor_cursos', 'permissions' => ['pessoas']])->assertSessionHasNoErrors();
+        $this->actingAs($this->user('admin'))->put('/administracao/permissoes', ['changes' => ['gestor_cursos' => ['pessoas']]])->assertSessionHasNoErrors();
         $gestor = $this->user('gestor_cursos');
         $admin = $this->user('admin');
 
@@ -109,7 +110,7 @@ class AdminTest extends TestCase
         $this->actingAs($gestor)->put("/administracao/pessoas/{$rui->ulid}", ['name' => 'Rui', 'email' => 'rui@oficina.pt', 'role' => 'admin'])->assertSessionHasErrors('role');
         $this->actingAs($gestor)->put("/administracao/pessoas/{$admin->ulid}", ['name' => 'X', 'email' => $admin->email, 'role' => 'aluno'])->assertSessionHasErrors('role');
         $this->actingAs($gestor)->delete("/administracao/pessoas/{$admin->ulid}")->assertForbidden();
-        $this->actingAs($gestor)->put('/administracao/permissoes', ['role' => 'gestor_cursos', 'permissions' => ['pessoas', 'estatisticas']])->assertForbidden();
+        $this->actingAs($gestor)->put('/administracao/permissoes', ['changes' => ['gestor_cursos' => ['pessoas', 'estatisticas']]])->assertForbidden();
         $this->actingAs($gestor)->get('/administracao/permissoes')->assertRedirect();
 
         $this->assertFalse($rui->fresh()->isAdmin());
@@ -152,16 +153,105 @@ class AdminTest extends TestCase
         $this->actingAs($formador)->get('/formador/cursos')->assertOk();
 
         // O formador deixa de poder criar cursos; o gestor passa a ver as estatísticas
-        $this->actingAs($admin)->put('/administracao/permissoes', ['role' => 'formador', 'permissions' => ['cursos.publicar']])->assertSessionHasNoErrors();
-        $this->actingAs($admin)->put('/administracao/permissoes', ['role' => 'gestor_cursos', 'permissions' => ['pedidos', 'equipas', 'estatisticas']])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['formador' => ['cursos.publicar']]])->assertSessionHasNoErrors();
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['gestor_cursos' => ['pedidos', 'equipas', 'estatisticas']]])->assertSessionHasNoErrors();
         $this->actingAs($formador->fresh())->get('/formador/cursos')->assertForbidden();
         $this->actingAs($gestor->fresh())->get('/administracao')->assertOk();
         $this->actingAs($gestor->fresh())->get('/administracao/pessoas')->assertRedirect('/administracao/geral');
 
         // O admin tem sempre tudo e não se mexe
-        $this->actingAs($admin)->put('/administracao/permissoes', ['role' => 'admin', 'permissions' => []])->assertSessionHasErrors('role');
-        $this->actingAs($admin)->put('/administracao/permissoes', ['role' => 'aluno', 'permissions' => ['inventada']])->assertSessionHasErrors('permissions.0');
-        $this->actingAs($this->user('gestor_cursos'))->put('/administracao/permissoes', ['role' => 'aluno', 'permissions' => []])->assertForbidden();
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['admin' => []]])->assertSessionHasErrors('changes');
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['aluno' => ['inventada']]])->assertSessionHasErrors('changes.aluno.0');
+        $this->actingAs($this->user('gestor_cursos'))->put('/administracao/permissoes', ['changes' => ['aluno' => []]])->assertForbidden();
+    }
+
+    public function test_permission_changes_are_saved_together_and_logged(): void
+    {
+        $admin = $this->user('admin');
+        $this->user('formador');
+        $this->user('formador');
+        $this->actingAs($admin)->get('/administracao/permissoes')->assertInertia(fn ($p) => $p->where('data.counts.formador', 2));
+
+        // Uma permissão inválida num dos perfis: não se guarda nenhum
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['formador' => ['cursos.criar'], 'aluno' => ['inventada']]])->assertSessionHasErrors();
+        $this->assertContains('cursos.publicar', Role::where('name', 'formador')->first()->permissionKeys());
+
+        $this->actingAs($admin)->put('/administracao/permissoes', ['changes' => ['formador' => ['cursos.criar'], 'gestor_cursos' => []]])->assertSessionHasNoErrors();
+        $this->assertSame(['cursos.criar'], Role::where('name', 'formador')->first()->permissionKeys());
+        $this->assertSame([], Role::where('name', 'gestor_cursos')->first()->permissionKeys());
+        $this->assertSame(2, ActivityLog::where('action', 'permissoes.mudadas')->count());
+    }
+
+    public function test_several_people_change_role_at_once(): void
+    {
+        $admin = $this->user('admin');
+        [$a, $b] = [$this->user('aluno'), $this->user('aluno')];
+        $send = fn (User $who, array $people, string $role) => $this->actingAs($who)
+            ->post('/administracao/pessoas/perfil', ['people' => array_map(fn ($u) => $u->ulid, $people), 'role' => $role]);
+
+        $send($admin, [$a, $b], 'formador')->assertSessionHasNoErrors();
+        $this->assertTrue($a->fresh()->hasRole('formador') && $b->fresh()->hasRole('formador'));
+        $this->assertSame(2, ActivityLog::where('action', 'pessoa.perfil_mudado')->count());
+
+        // Tudo ou nada: com a própria conta no meio, ninguém muda; team leader trata-se em Equipas
+        $send($admin, [$a, $admin], 'aluno')->assertSessionHasErrors('role');
+        $this->assertTrue($a->fresh()->hasRole('formador'));
+        $send($admin, [$a], 'team_leader')->assertSessionHasErrors('role');
+
+        // Quem gere pessoas mas não é admin não cria admins nem mexe neles
+        Role::where('name', 'gestor_cursos')->first()->forceFill(['permissions' => ['pessoas']])->save();
+        $gestor = $this->user('gestor_cursos');
+        $send($gestor, [$a], 'admin')->assertSessionHasErrors('role');
+        $send($gestor, [$a, $admin], 'aluno')->assertSessionHasErrors('role');
+        $this->assertTrue($admin->fresh()->isAdmin() && $a->fresh()->hasRole('formador'));
+        $send($this->user('aluno'), [$a], 'aluno')->assertForbidden();
+    }
+
+    public function test_people_are_sorted_by_name_role_or_activity(): void
+    {
+        $admin = $this->user('admin', ['name' => 'Bruno', 'last_active_at' => now()]);
+        $this->user('aluno', ['name' => 'Ana', 'last_active_at' => null]);
+        $this->user('formador', ['name' => 'Carla', 'last_active_at' => now()->subDays(3)]);
+        $names = function (string $query) use ($admin) {
+            $list = [];
+            $this->actingAs($admin)->get("/administracao/pessoas{$query}")->assertInertia(function ($p) use (&$list) {
+                $list = array_column($p->toArray()['props']['data']['users']['data'], 'name');
+            });
+
+            return $list;
+        };
+
+        $this->assertSame(['Ana', 'Bruno', 'Carla'], $names(''));
+        $this->assertSame(['Carla', 'Bruno', 'Ana'], $names('?sentido=desc'));
+        $this->assertSame(['Bruno', 'Ana', 'Carla'], $names('?ordem=perfil'));
+        // Quem nunca entrou fica no fim nos dois sentidos
+        $this->assertSame(['Bruno', 'Carla', 'Ana'], $names('?ordem=atividade&sentido=desc'));
+        $this->assertSame(['Carla', 'Bruno', 'Ana'], $names('?ordem=atividade'));
+    }
+
+    public function test_the_week_box_counts_students_and_shows_security_only_to_the_admin(): void
+    {
+        $admin = $this->user('admin');
+        $course = $this->course();
+        $module = \App\Models\Module::create(['course_id' => $course->id, 'title' => 'M', 'position' => 1]);
+        $lesson = \App\Models\Lesson::create(['module_id' => $module->id, 'title' => 'A', 'position' => 1, 'type' => 'video']);
+        $enrol = function (User $u, string $status, ?int $daysAgo) use ($course, $lesson) {
+            \App\Models\Enrollment::create(['user_id' => $u->id, 'course_id' => $course->id, 'status' => $status, 'enrolled_at' => now()->subDays(40), 'completed_at' => $status === 'completed' ? now()->subDays($daysAgo) : null]);
+            if ($daysAgo === null) return;
+            $p = \App\Models\LessonProgress::create(['user_id' => $u->id, 'lesson_id' => $lesson->id, 'status' => 'completed']);
+            \Illuminate\Support\Facades\DB::table('lesson_progress')->where('id', $p->id)->update(['updated_at' => now()->subDays($daysAgo)]);
+        };
+        $enrol($this->user('aluno', ['last_active_at' => now()->subDay()]), 'active', 2);   // a andar
+        $enrol($this->user('aluno', ['last_active_at' => now()->subDays(20)]), 'active', 20); // parado
+        $enrol($this->user('aluno', ['last_active_at' => null]), 'active', null);              // por começar: não está parado
+        $enrol($this->user('aluno', ['last_active_at' => now()->subDays(3)]), 'completed', 3);
+        $enrol($this->user('aluno', ['last_active_at' => now()->subDays(30)]), 'completed', 30); // acabou há muito
+
+        $this->actingAs($admin)->get('/dashboard')->assertInertia(fn ($p) => $p
+            ->where('week.active', 2)->where('week.stalled', 1)->where('week.done', 1)->where('week.permissions', 0)->has('week.disabled'));
+
+        Role::where('name', 'gestor_cursos')->first()->forceFill(['permissions' => ['estatisticas']])->save();
+        $this->actingAs($this->user('gestor_cursos'))->get('/dashboard')->assertInertia(fn ($p) => $p->has('week.active')->missing('week.permissions'));
     }
 
     public function test_admin_manages_course_areas(): void
@@ -191,7 +281,7 @@ class AdminTest extends TestCase
     {
         $formador = $this->user('formador');
         $course = $this->course(['status' => 'draft', 'instructor_id' => $formador->id]);
-        $this->actingAs($this->user('admin'))->put('/administracao/permissoes', ['role' => 'formador', 'permissions' => ['cursos.criar']]);
+        $this->actingAs($this->user('admin'))->put('/administracao/permissoes', ['changes' => ['formador' => ['cursos.criar']]]);
         $this->actingAs($formador->fresh())->post("/formador/cursos/{$course->ulid}/publicar")->assertForbidden();
     }
 }

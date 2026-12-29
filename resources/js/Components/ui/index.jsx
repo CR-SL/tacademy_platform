@@ -41,7 +41,7 @@ export const IconClose = (props) => (
 );
 
 /**
- * Campo com etiqueta, ajuda e erro. Liga sozinho a ajuda/erro ao campo (aria-describedby, aria-invalid)
+ * Campo com etiqueta, ajuda e erro. Liga sozinho a ajuda/erro ao campo (aria-describedby, aria-invalid, aria-required)
  * quando o filho é um único elemento com o mesmo id.
  */
 // O único campo de formulário da plataforma (antes havia 3 versões: esta, a do editor de cursos e a da equipa).
@@ -54,9 +54,11 @@ export function Field({ id, label, hint, error, required, children, className = 
         ? cloneElement(child, {
             'aria-describedby': child.props['aria-describedby'] ?? describedBy,
             'aria-invalid': child.props['aria-invalid'] ?? (error ? true : undefined),
+            'aria-required': child.props['aria-required'] ?? (required ? true : undefined),
         })
         : children;
-    const text = <>{label}{required && <span className="text-accent-ink" aria-hidden="true"> *</span>}</>;
+    // O asterisco é só visual: o leitor de ecrã ouve "obrigatório" no campo ou, num grupo de controlos, na etiqueta
+    const text = <>{label}{required && <span className="text-accent-ink" aria-hidden="true"> *</span>}{required && !id && <span className="sr-only">{' '}{t('(obrigatório)')}</span>}</>;
     return (
         <div className={`flex flex-col gap-1.5 ${className}`} {...rest}>
             {label && (id ? <label htmlFor={id} className="ui-label">{text}</label> : <span className="ui-label">{text}</span>)}
@@ -266,7 +268,13 @@ export function useConfirm() {
             {opts && (
                 <div className="p-6">
                     <h2 className="font-display text-xl font-extrabold leading-tight">{opts.title}</h2>
-                    {opts.body && <p className="mt-2 text-text">{opts.body}</p>}
+                    {/* list: o que muda, linha a linha ({ key, title, note }) */}
+                    {opts.list && (
+                        <ul className="mt-3 max-h-[42vh] overflow-y-auto">
+                            {opts.list.map((l) => <li key={l.key} className="border-b border-line py-2.5 text-[15px] leading-snug">{l.title}<small className="mt-0.5 block text-[13px] text-muted">{l.note}</small></li>)}
+                        </ul>
+                    )}
+                    {opts.body && <p className={opts.list ? 'mt-3 text-sm text-muted' : 'mt-2 text-text'}>{opts.body}</p>}
                     <div className="mt-6 flex flex-wrap gap-2.5">
                         <Button variant={opts.danger ? 'danger' : 'primary'} onClick={() => answer(true)}>{opts.action}</Button>
                         <Button variant="soft" onClick={() => answer(false)}>{t('Cancelar')}</Button>

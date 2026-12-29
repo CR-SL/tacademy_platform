@@ -260,7 +260,7 @@ export function AvatarStart({ avatar, block = true, hint = true }) {
     return (
         <>
             <AvatarModes label={t('Falar com :name', { name: avatar.name || 'Alex' })}
-                onPick={(mode) => startAvatar({ place: avatar.place, lesson: avatar.lesson, name: avatar.name, photo: avatar.photo, mode })} />
+                onPick={(mode) => startAvatar({ place: avatar.place, lesson: avatar.lesson, course: avatar.courseSlug, name: avatar.name, photo: avatar.photo, mode })} />
             {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: avatar.total ?? 30 })}</p>}
         </>
     );

@@ -57,6 +57,8 @@ class RequestController extends Controller
                 'mine' => $r->assigned_to === $request->user()->id,
                 'date' => $r->created_at?->format('d/m/Y H:i'),
                 'ago' => $r->created_at?->diffForHumans(),
+                'open' => in_array($r->status, ContactRequest::OPEN, true),
+                'late' => $r->isLate(),
                 'messages' => $r->messages->map(fn ($m) => [
                     'author' => $m->author, 'body' => $m->body, 'staff' => $m->from_staff, 'when' => $m->created_at?->format('d/m H:i'),
                 ])->values(),
@@ -97,11 +99,22 @@ class RequestController extends Controller
             'status' => ['sometimes', Rule::in(array_keys(ContactRequest::STATUSES))],
             'assign' => ['sometimes', 'boolean'],
         ]);
-        if (isset($data['status'])) $contactRequest->status = $data['status'];
-        if (! empty($data['assign'])) $contactRequest->assigned_to = $request->user()->id;
-        $contactRequest->save();
+        if (! empty($data['assign'])) $contactRequest->takeBy($request->user());
+        if (isset($data['status'])) $contactRequest->update(['status' => $data['status']]);
 
         return back();
+    }
+
+    /** "Ficar com este" / "Ficar com estes", na lista. Só os que ainda não têm responsável: ninguém tira pedidos a um colega. */
+    public function take(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:300'], 'ids.*' => ['integer']]);
+        $free = ContactRequest::whereIn('id', $data['ids'])->whereNull('assigned_to')->whereIn('status', ContactRequest::OPEN)->get();
+        $free->each(fn (ContactRequest $r) => $r->takeBy($request->user()));
+
+        return back()->with('status', $free->isEmpty()
+            ? __('Estes pedidos já têm responsável.')
+            : trans_choice('{1} Ficaste com 1 pedido.|[2,*] Ficaste com :count pedidos.', $free->count()));
     }
 
     /** Pedido de compra (empresa) pago → cria a equipa e envia os convites. */

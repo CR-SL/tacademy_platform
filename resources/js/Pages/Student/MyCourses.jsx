@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import CourseDrawer from '@/Components/Learn/CourseDrawer';
 import StudentLayout from '@/Layouts/StudentLayout';
+import { byProgress } from '@/Components/Home/learningBoxes';
 import { levelLabels } from '@/Components/CourseBuilder/format';
 import PanelBoard, { avatarDef, EmptyPanel, PanelsMenu } from '@/Components/Panels/PanelBoard';
 import usePanelBoard from '@/Components/Panels/usePanelBoard';
@@ -29,10 +30,19 @@ function Tabs({ courses, filter, onChange }) {
     );
 }
 
+// A segunda linha do cartão: o que mais importa saber sobre o prazo ou o estado
+const statusLine = (c) => {
+    if (c.completed) return t('Concluído a :completed', { completed: c.completed });
+    if (c.state === 'feito') return t('Concluído');
+    if (c.expired) return t('Acesso terminou a :expires', { expires: c.expires });
+    if (c.deadline) return c.deadline.late ? t('Prazo terminou a :date', { date: c.deadline.date }) : t('Concluir até :date', { date: c.deadline.date });
+    if (c.expires) return t('Acesso até :expires', { expires: c.expires });
+    return c.state === 'novo' ? t('Por começar') : t('Em curso');
+};
+
 function CoursesList({ courses, filter, onOpen }) {
     const test = FILTERS.find(([key]) => key === filter)[2];
-    // Os atribuídos pela empresa aparecem primeiro
-    const list = [...courses.filter((c) => c.company), ...courses.filter((c) => !c.company)].filter(test);
+    const list = byProgress(courses.filter(test));
 
     if (!list.length) {
         return filter === 'feitos'
@@ -55,11 +65,8 @@ function CoursesList({ courses, filter, onOpen }) {
                             <h3 className="pn-disp">{c.title}</h3>
                             <span className="pn-card-f">
                                 <span>
-                                    {c.expired ? t('Acesso terminou a :expires', { expires: c.expires })
-                                        : c.completed ? t('Concluído a :completed', { completed: c.completed })
-                                        : c.deadline ? (c.deadline.late ? t('Prazo terminou a :date', { date: c.deadline.date }) : t('Concluir até :date', { date: c.deadline.date }))
-                                        : c.expires ? t('Acesso até :expires', { expires: c.expires })
-                                        : t(':done de :total aulas', { done: c.done, total: c.total })}
+                                    {c.total === 1 ? t(':done de 1 aula', { done: c.done }) : t(':done de :total aulas', { done: c.done, total: c.total })}
+                                    <small>{statusLine(c)}</small>
                                 </span>
                                 <span className="pn-price">{c.pct}%</span>
                             </span>

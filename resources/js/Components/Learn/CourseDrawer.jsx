@@ -17,9 +17,10 @@ export const deadlineText = (d) => (d.late
     : d.days <= 14 ? (d.days === 1 ? t('Falta 1 dia · até :date', { date: d.date }) : t('Faltam :days dias · até :date', { days: d.days, date: d.date }))
     : t('Concluir até :date', { date: d.date }));
 
-// Estado de cada aula: feita, a meio (com o tempo onde parou), a seguir ou por fazer
+// Estado de cada aula: feita, a meio (quanto já viu e quanto precisa; sem isso, onde parou), a seguir ou por fazer
 function lessonState(l, isNext) {
     if (l.status === 'done') return t('Feita');
+    if (l.position?.watched != null) return t('Visto :n% · precisas de :min%', { n: l.position.watched, min: l.position.needed });
     if (l.position) return l.position.of ? t('Em curso · :at de :of', { at: l.position.at, of: l.position.of }) : t('Em curso · :at', { at: l.position.at });
     if (l.status === 'locked') return t('Fechada');
     return isNext ? t('A seguir') : t('Por fazer');
@@ -75,7 +76,7 @@ export default function CourseDrawer({ detail, onClose }) {
                             <span><small>{t('Aulas feitas')}</small><b>{progress.done} / {progress.total}</b></span>
                             <span>
                                 <small>{access.mode === 'expired' ? t('Acesso') : access.deadline ? t('Prazo') : t('Duração')}</small>
-                                <b>{access.mode === 'expired' ? t('Terminou') : access.deadline ? access.deadline.date : formatMinutes(course.minutes)}</b>
+                                <b>{access.mode === 'expired' ? t('Terminou') : access.deadline ? access.deadline.date : course.minutes ? formatMinutes(course.minutes) : '—'}</b>
                             </span>
                             <span><small>{t('Formador')}</small><b>{course.instructor || t('A definir')}</b></span>
                         </div>
@@ -130,7 +131,9 @@ export default function CourseDrawer({ detail, onClose }) {
                                         <ul>
                                             <li>{certificate.progress_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Concluir :min% das aulas (tens :now%)', { min: certificate.min_progress, now: certificate.progress })}</span></li>
                                             {certificate.score !== null && (
-                                                <li>{certificate.score_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Nota média de :min% nos testes (tens :now%)', { min: certificate.min_score, now: certificate.score })}</span></li>
+                                                <li>{certificate.score_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{certificate.score_ok || certificate.score_stuck
+                                                    ? t('Nota média de :min% nos testes (tens :now%)', { min: certificate.min_score, now: certificate.score })
+                                                    : t('Nota média de :min% nos testes (tens :now%; os testes por fazer contam como 0)', { min: certificate.min_score, now: certificate.score })}{certificate.score_stuck && <><br />{t('Já não tens tentativas para subir a nota. Fala com o formador.')}</>}</span></li>
                                             )}
                                             {certificate.attendance !== null && (
                                                 <li>{certificate.attendance_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Presença confirmada pelo formador')}{certificate.attendance_ok ? '' : t(' (por confirmar)')}</span></li>

@@ -59,6 +59,9 @@ class AppServiceProvider extends ServiceProvider
         // O admin passa por cima de todas as Policies (super-utilizador).
         Gate::before(fn (User $user) => $user->isAdmin() ? true : null);
 
+        // A língua escolhida antes de entrar passa para a conta
+        $this->app['events']->listen(\Illuminate\Auth\Events\Login::class, fn ($e) => \App\Http\Middleware\SetLocale::adopt($e->user));
+
         // Registo de atividade: o que se faz na plataforma, com o IP (só o admin consulta)
         ActivityRecorder::register();
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\App;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Língua da plataforma: a da conta; sem sessão, a escolhida neste browser (cookie);
+ * Língua da plataforma: a da conta (se a pessoa mudou a língua mesmo antes de entrar, a conta fica com essa); sem sessão, a escolhida neste browser (cookie);
  * senão, a do browser quando é inglês; senão, português.
  * O conteúdo dos cursos não muda: fica na língua em que o formador o escreveu.
  */
@@ -18,6 +19,9 @@ class SetLocale
     public const LOCALES = ['pt', 'en'];
 
     public const COOKIE = 'lang';
+
+    /** Na sessão: a língua escolhida no botão antes de entrar. O cookie não serve: pode ser antigo ou de outra pessoa. */
+    public const CHOSEN = 'locale_chosen';
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -34,6 +38,15 @@ class SetLocale
         // Os textos estão escritos em português: sem tradução, fica o original (nunca o inglês por engano)
         app('translator')->setFallback('pt');
         Carbon::setLocale($locale === 'pt' ? 'pt_PT' : 'en');
+    }
+
+    /** Ao entrar: a conta fica com a língua que a pessoa acabou de escolher. */
+    public static function adopt(User $user): void
+    {
+        $chosen = session()->pull(self::CHOSEN);
+        if (in_array($chosen, self::LOCALES, true) && $user->locale !== $chosen) {
+            $user->forceFill(['locale' => $chosen])->save();
+        }
     }
 
     public static function pick(Request $request): string

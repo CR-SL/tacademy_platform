@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Drawer, Field, btnClass, inputCls } from '@/Components/ui';
 
 import { shrinkCover } from './coverImage';
+import CoverLibrary from './CoverLibrary';
 import { t } from '@/i18n';
 
 // «+ Brevemente» (2026-12-17): ao lado de «+ Criar curso» em Os meus cursos.
@@ -87,15 +88,7 @@ export default function SoonDrawer({ categories, library, onClose }) {
                                 <br /><small>{t('JPG, PNG ou WebP · até 5 MB')}</small>
                             </label>
                             <p className="mt-2 text-[12.5px] text-muted">{t('…ou escolhe uma da biblioteca da t.academy:')}</p>
-                            <div className="mt-1.5 grid grid-cols-5 gap-1.5">
-                                {library.map((src) => (
-                                    <button key={src} type="button" aria-label={t('Usar esta imagem')} aria-pressed={d.thumbnail_url === src}
-                                        onClick={() => set('thumbnail_url', src)}
-                                        className={`aspect-square overflow-hidden border-2 ${d.thumbnail_url === src ? 'border-accent' : 'border-transparent'}`}>
-                                        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                                    </button>
-                                ))}
-                            </div>
+                            <CoverLibrary className="mt-1.5 grid-cols-5" library={library} value={d.thumbnail_url} onPick={(src) => set('thumbnail_url', src)} />
                         </div>
                     </div>
                 </Field>

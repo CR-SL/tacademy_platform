@@ -29,7 +29,9 @@ class WorkArea
 
         if ($can('estatisticas')) {
             $out['overview'] = $this->stats->overview();
-            $out['attention'] = $this->stats->attention();
+            // As compras à espera já estão nos Pendentes: aqui ficam só os riscos
+            $out['attention'] = $this->stats->attention(purchases: false);
+            $out['week'] = $this->stats->week($user->isAdmin());
             $views = $this->stats->viewsByCourse()->sortDesc()->take(5);
             $titles = Course::whereIn('id', $views->keys())->pluck('title', 'id');
             $out['views'] = $views->map(fn ($n, $id) => ['title' => $titles[$id] ?? '', 'n' => $n])->values();
@@ -46,12 +48,13 @@ class WorkArea
                     'course' => $r->course?->title,
                     'ago' => $r->created_at?->diffForHumans(),
                 ]);
-            $out['purchases'] = ContactRequest::with('course:id,title')->where('kind', 'compra')->where('type', 'particular')
+            $out['purchases'] = ContactRequest::with('course:id,title')->whereIn('kind', ['compra', 'minutos'])->where('type', 'particular')
                 ->whereIn('status', ContactRequest::AUTHORIZABLE)->oldest()->limit(6)->get()
                 ->map(fn ($r) => [
                     'id' => $r->id,
                     'who' => $r->name,
                     'course' => $r->course?->title,
+                    'minutes' => $r->minutes,
                     'ago' => $r->created_at?->diffForHumans(),
                 ]);
         }
@@ -61,8 +64,8 @@ class WorkArea
                 'name' => $c->name,
                 'members' => $c->users_count,
                 'seats' => $c->seats(),
-                'late' => collect($this->teams->report($c)['members'])
-                    ->filter(fn ($m) => collect($m['courses'])->contains(fn ($s) => $s['late']))->count(),
+                'attention' => collect($this->teams->report($c)['members'])
+                    ->filter(fn ($m) => TeamService::attentionReason($m) !== null)->count(),
             ]);
         }
         if ($can('cursos.todos')) {
@@ -110,15 +113,16 @@ class WorkArea
                     'url' => '/gestao/pedidos',
                 ];
             }
-            $new = ContactRequest::where('status', 'novo')->where('created_at', '<=', now()->subDay())->count();
+            // A mesma regra de "Atrasados" em Pedidos
+            $new = ContactRequest::where('status', 'novo')->get()->filter->isLate()->count();
             if ($new) {
                 $list[] = [
                     'kind' => 'Pedido',
-                    'title' => trans_choice('{1} 1 pedido sem resposta há mais de um dia|[2,*] :count pedidos sem resposta há mais de um dia', $new),
+                    'title' => trans_choice('{1} 1 pedido novo atrasado|[2,*] :count pedidos novos atrasados', $new),
                     'course' => __('Pedidos'),
-                    'text' => __('Quem pediu contacto ainda está à espera.'),
+                    'text' => __('Passou mais de um dia útil e quem pediu contacto ainda está à espera.'),
                     'cta' => __('Ver os pedidos'),
-                    'url' => '/gestao/pedidos',
+                    'url' => '/gestao/pedidos?vista=atrasados&estado=novo',
                 ];
             }
         }
@@ -142,7 +146,7 @@ class WorkArea
     /** Equipa do team leader: quantas pessoas são e quem precisa de atenção (a regra da página da equipa). */
     private function team(Company $company): array
     {
-        // A mesma regra dos Pendentes: sem entrar, fora do prazo ou parado
+        // A mesma regra dos Pendentes: sem entrar, fora do prazo, parado ou por começar
         $members = collect($this->teams->report($company)['members']);
         $attention = $members->map(fn ($m) => ['name' => $m['name'], 'why' => TeamService::attentionReason($m)])
             ->filter(fn ($m) => $m['why'])->values();

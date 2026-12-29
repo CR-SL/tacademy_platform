@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AddLink, Field, IconButton, inputCls, Panel, Seg } from './ui';
 import { levelLabels } from './format';
 import { shrinkCover } from './coverImage';
+import CoverLibrary from './CoverLibrary';
 
 import { t } from '@/i18n';
 
@@ -82,20 +83,7 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
                             </label>
                             {err && <p className="mt-2 text-[13px] text-live-ink">{err}</p>}
                             <p className="mt-3 text-[12.5px] text-muted">{t('…ou escolhe uma da biblioteca da t.academy:')}</p>
-                            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-6">
-                                {library.map((src) => (
-                                    <button
-                                        key={src}
-                                        type="button"
-                                        aria-label={t('Usar esta imagem')}
-                                        aria-pressed={c.thumbnail_url === src}
-                                        onClick={() => update((d) => { d.thumbnail_url = src; })}
-                                        className={`aspect-square overflow-hidden border-2 ${c.thumbnail_url === src ? 'border-accent' : 'border-transparent'}`}
-                                    >
-                                        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                                    </button>
-                                ))}
-                            </div>
+                            <CoverLibrary className="mt-2 grid-cols-4 sm:grid-cols-6" library={library} value={c.thumbnail_url} onPick={(src) => update((d) => { d.thumbnail_url = src; })} />
                         </div>
                     </div>
                 </Field>

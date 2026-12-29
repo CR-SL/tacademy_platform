@@ -74,6 +74,8 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 | Confirmar duas vezes | Impossível: só o primeiro muda o estado | `Purchases::confirm` (linha bloqueada) |
 | Preço guardado | O do momento da compra (`amount`), com o título (`course_title`) | `PurchaseController`, `ContactRequest::booted` |
 | Comprar o que já tem | Recusado, a não ser que o acesso tenha expirado; uma compra aberta de cada vez | `PurchaseController::store` |
+| Pedido atrasado | `novo`: 1 dia útil; `em_esclarecimento` e `pago`: 3 dias úteis sem novidades | `ContactRequest::ANSWER_DAYS`, `FOLLOW_UP_DAYS` |
+| Autorizar | Só na página do pedido (o Início tem "Rever", que o abre) | `workBoxes.jsx` |
 | NIF | Obrigatório para comprar com valor; guardado no perfil, cifrado | `User::ensureNif`, `App\Rules\Nif` |
 
 ## Equipas
@@ -85,7 +87,7 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 | Uma pessoa | Só numa empresa | `TeamService::syncMembers` |
 | Team leader | Um dos membros; só vê, não muda membros (pede ao gestor) | `Team/TeamController` |
 | Quem sai | Nunca perde a conta. Fica com o que comprou e com o que já concluiu (e o certificado). Perde os cursos da equipa por concluir, mas o progresso fica | `Enrollment::releaseFromCompany` |
-| Precisa de atenção | Ainda não entrou, fora do prazo, ou parado há mais de 10 dias | `TeamService::attentionReason` |
+| Precisa de atenção | Ainda não entrou, fora do prazo, parado há mais de 10 dias, ou por começar 10 dias depois de receber o curso | `TeamService::attentionReason` |
 | Prazo | O da empresa (`due_at`) ou o do curso (`deadline_days`: 30, 60, 90 ou 180) | `Enrollment::deadline` |
 | Prazo nos Pendentes | Aparece 14 dias antes de acabar | `StudentArea::DEADLINE_SOON_DAYS` |
 | Lembretes | No máximo um a cada 20 horas por pessoa e curso; não vai a quem concluiu nem a quem os desligou | `TeamService::REMIND_EVERY_HOURS`, `users.email_reminders` |
@@ -99,6 +101,7 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 | Conta dos minutos | Tempo real das conversas, em minutos completos; as que falharam não contam | `AvatarService::minutesLeft` |
 | Testes e avaliação final | Não gastam os minutos do curso; têm o seu tempo (15 min por omissão) | `AvatarService::minutesFor` |
 | Conversas ao mesmo tempo | Uma: a aberta termina antes de começar outra | `AvatarService::start` |
+| Curso do avatar fora das aulas | O da última aula mexida; o aluno com vários pode escolher outro na caixa, até voltar a mexer numa aula | `AvatarService::helpCourse`, `chooseCourse` |
 | Transcrições | Apagadas ao fim de 90 dias (`AVATAR_TRANSCRIPT_DAYS`) | `Activity::pruneTranscripts` |
 | Tratamento | O avatar trata o aluno por você | contexto em `AvatarService` |
 

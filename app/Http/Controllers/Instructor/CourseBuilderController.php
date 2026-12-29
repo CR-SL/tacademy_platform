@@ -520,6 +520,7 @@ class CourseBuilderController extends Controller
         return Inertia::render('Instructor/CourseEditor', [
             'course' => $course ? $this->builder->toEditor($course) : null,
             'problems' => $course ? $this->builder->publishProblems($course) : null,
+            'students' => $course ? $course->enrollments()->count() : 0, // para o aviso ao passar a rascunho
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'library' => self::library(),
             'shortMax' => CourseBuilder::SHORT_MAX,

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SetLocale;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +49,8 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        // Depois de sair, volta à entrada com uma confirmação (sem repetir a intro)
-        return redirect()->route('login')->with('status', __('Sessão terminada. Até breve.'));
+        // Depois de sair, volta à entrada com uma confirmação (sem repetir a intro), na língua em que estava
+        return redirect()->route('login')->with('status', __('Sessão terminada. Até breve.'))
+            ->withCookie(cookie()->forever(SetLocale::COOKIE, app()->getLocale()));
     }
 }

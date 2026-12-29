@@ -4,60 +4,127 @@ import StudentLayout from '@/Layouts/StudentLayout';
 import MembersEditor from '@/Components/Teams/MembersEditor';
 import { Box, btn, Chip, Drawer, FlashToast, inputCls, PageHead, Tabs, Td, Th } from '@/Components/Teams/ui';
 import { Field, useConfirm } from '@/Components/ui';
+import HintChip from '@/Components/ui/HintChip';
+import { IconPlus, PickBox, PickHead, usePick } from '@/Components/ui/pick';
 
 import { t } from '@/i18n';
 
-const tone = { novo: 'bad', em_esclarecimento: 'info', aguardar_pagamento: 'warn', pago: 'ok', equipa_criada: 'dark', concluido: 'mut', cancelado: 'mut' };
+// O vermelho fica só para o que está atrasado (lote 9)
+const tone = { novo: 'mut', em_esclarecimento: 'info', aguardar_pagamento: 'warn', pago: 'ok', equipa_criada: 'dark', concluido: 'mut', cancelado: 'mut' };
 const FLOW = ['novo', 'em_esclarecimento', 'aguardar_pagamento', 'pago', 'equipa_criada', 'concluido'];
-const OPEN = ['novo', 'em_esclarecimento', 'aguardar_pagamento', 'pago', 'equipa_criada'];
+
+// O que quer dizer cada estado: aparece no balão da etiqueta
+const meaning = () => ({
+    novo: t('Acabou de chegar. Falta alguém responder.'),
+    em_esclarecimento: t('Já respondemos e a conversa continua.'),
+    aguardar_pagamento: t('Falta o cliente pagar. Não conta como atrasado.'),
+    pago: t('Falta dar o acesso ou criar a equipa.'),
+    equipa_criada: t('A empresa já tem a equipa e os convites.'),
+    concluido: t('Não falta fazer nada.'),
+    cancelado: t('O pedido foi anulado.'),
+});
+
+const VIEWS = {
+    abertos: (r) => r.open,
+    meus: (r) => r.open && r.mine,
+    atribuir: (r) => r.open && !r.assignee,
+    atrasados: (r) => r.late,
+    todos: () => true,
+};
+const CLOSED = ['concluido', 'cancelado'];
 
 // "Pedidos" do Gestor de Cursos e do admin.
 export default function Requests({ requests, open, statuses, kinds, changeTypes, courses }) {
-    const [filter, setFilter] = useState('abertos');
+    // Os Pendentes do Início abrem a lista já filtrada (?vista=atrasados&estado=novo)
+    const query = new URLSearchParams(window.location.search);
+    const [view, setView] = useState(VIEWS[query.get('vista')] ? query.get('vista') : 'abertos');
+    const [state, setState] = useState(statuses[query.get('estado')] ? query.get('estado') : '');
     const [selected, setSelected] = useState(open);
     const [creating, setCreating] = useState(false);
 
-    const matches = (r, f) => f === 'todos' || (f === 'abertos' ? OPEN.includes(r.status) : r.status === f);
-    const rows = useMemo(() => requests.filter((r) => matches(r, filter)), [requests, filter]);
+    const rows = useMemo(() => {
+        const list = requests.filter((r) => VIEWS[view](r) && (!state || r.status === state));
+        return view === 'atrasados' ? list.reverse() : list; // nos atrasados, o mais antigo primeiro
+    }, [requests, view, state]);
     const current = requests.find((r) => r.id === selected);
-    const filters = [['abertos', t('Abertos')], ...Object.entries(statuses).filter(([k]) => k !== 'cancelado'), ['todos', t('Todos')]]
-        .map(([k, label]) => [k, label, requests.filter((r) => matches(r, k)).length]);
+    const views = [['abertos', t('Abertos')], ['meus', t('Meus')], ['atribuir', t('Por atribuir')], ['atrasados', t('Atrasados')], ['todos', t('Todos')]]
+        .map(([k, label]) => [k, label, requests.filter(VIEWS[k]).length]);
+    const states = meaning();
+
+    // Só se escolhem os que ainda não têm responsável
+    const free = useMemo(() => rows.filter((r) => r.open && !r.assignee).map((r) => r.id), [rows]);
+    const pick = usePick(free);
+    const [taking, setTaking] = useState(false);
+    const take = (ids) => router.post('/gestao/pedidos/atribuir', { ids }, {
+        preserveScroll: true, preserveState: true,
+        onStart: () => setTaking(true), onFinish: () => setTaking(false), onSuccess: pick.clear,
+    });
+
+    // Um estado fechado só existe em "Todos"
+    const pickState = (s) => {
+        setState(s);
+        if (CLOSED.includes(s)) setView('todos');
+    };
+    // A vista escolhida fica à vista quando a linha desliza
+    const pickView = (v) => {
+        setView(v);
+        if (v !== 'todos' && CLOSED.includes(state)) setState('');
+        requestAnimationFrame(() => document.querySelector('.rq-tabs [aria-pressed="true"]')?.scrollIntoView({ inline: 'center', block: 'nearest' }));
+    };
 
     return (
         <StudentLayout>
             <Head title={t('Pedidos')} />
             <PageHead title={t('Pedidos')} sub={t('Esclarecimentos, compras de cursos e alterações pedidas pelos team leaders.')} />
-            <Tabs label={t('Filtrar por estado')} items={filters} value={filter} onChange={setFilter} />
+            {/* No telemóvel e no tablet ao alto: uma linha que se arrasta para o lado (2026-12-28) */}
+            <div className="rq-bar">
+                <Tabs className="rq-tabs" label={t('Ver pedidos')} items={views} value={view} onChange={pickView} />
+                <select className="rq-state" aria-label={t('Filtrar por estado')} value={state} onChange={(e) => pickState(e.target.value)}>
+                    <option value="">{t('Todos os estados')}</option>
+                    {Object.entries(statuses).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                </select>
+            </div>
 
-            <div className="bg-surface px-3.5 py-2">
+            <div className="bg-surface px-3.5 py-2 max-[900px]:bg-transparent max-[900px]:p-0">
                 {rows.length ? (
                     <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-[15px]">
-                            <thead><tr><Th>#</Th><Th>{t('Pedido')}</Th><Th>{t('Tipo')}</Th><Th className="hidden lg:table-cell">{t('Curso')}</Th><Th>{t('Estado')}</Th><Th className="hidden md:table-cell">{t('Responsável')}</Th><Th className="hidden md:table-cell">{t('Recebido')}</Th></tr></thead>
+                        <table className="bo-cards w-full border-collapse text-[15px]">
+                            <thead><tr className={pick.list.length ? 'pk-head' : undefined}><Th>
+                                {pick.list.length ? (
+                                    <PickHead count={pick.list.length === 1 ? t('1 escolhido') : t(':n escolhidos', { n: pick.list.length })} onClear={pick.clear}>
+                                        <button type="button" className="pk-act" disabled={taking} onClick={() => take(pick.list)}><IconPlus />{pick.list.length === 1 ? t('Ficar com este') : t('Ficar com estes')}</button>
+                                    </PickHead>
+                                ) : '#'}
+                            </Th><Th>{t('Pedido')}</Th><Th>{t('Tipo')}</Th><Th className="hidden lg:table-cell">{t('Curso')}</Th><Th>{t('Estado')}</Th><Th className="hidden md:table-cell">{t('Responsável')}</Th><Th className="hidden md:table-cell">{t('Recebido')}</Th></tr></thead>
                             <tbody>
                                 {rows.map((r) => (
-                                    <tr key={r.id} onClick={() => setSelected(r.id)} className="cursor-pointer hover:bg-page">
-                                        <Td className="font-mono text-xs text-muted">{r.id}</Td>
-                                        <Td>
+                                    <tr key={r.id} onClick={() => setSelected(r.id)} className={`cursor-pointer hover:bg-page ${pick.has(r.id) ? 'pk-on' : ''}`}>
+                                        <Td className="c-off font-mono text-xs text-muted">
+                                            {free.includes(r.id) ? <PickBox pick={pick} id={r.id} label={t('Escolher o pedido #:id de :name', { id: r.id, name: r.company || r.name })}>{r.id}</PickBox> : r.id}
+                                        </Td>
+                                        <Td className="c-main">
                                             <button type="button" className="text-left" onClick={() => setSelected(r.id)}>
                                                 <b className="block font-semibold">{r.company || r.name}</b>
-                                                <small className="text-[12.5px] text-muted">{r.company ? r.name : r.type === 'particular' ? t('Particular') : r.email}</small>
+                                                <small className="text-[12.5px] text-muted">{r.company ? r.name : r.type === 'particular' ? t('Particular') : r.email}<span className="min-[901px]:hidden"> · #{r.id}</span></small>
                                             </button>
                                         </Td>
-                                        <Td>{r.kind === 'alteracao' ? <Chip tone="dark">{kinds[r.kind]}</Chip> : kinds[r.kind]}</Td>
-                                        <Td className="hidden lg:table-cell">
+                                        <Td l={t('Tipo')}>{r.kind === 'alteracao' ? <Chip tone="dark">{kinds[r.kind]}</Chip> : kinds[r.kind]}</Td>
+                                        <Td className="c-wide hidden lg:table-cell">
                                             {r.minutes ? t(':n min de avatar · :course', { n: r.minutes, course: r.course?.title }) : r.course?.title ?? (r.change_type ? changeTypes[r.change_type] : '—')}
                                             {r.packs ? <span className="text-muted"> · {r.packs === 1 ? t('1 pack') : t(':n packs', { n: r.packs })}</span> : null}
                                         </Td>
-                                        <Td><Chip tone={tone[r.status]}>{statuses[r.status]}</Chip></Td>
-                                        <Td className="hidden md:table-cell">{r.assignee ?? <span className="text-muted">{t('Por atribuir')}</span>}</Td>
-                                        <Td className="hidden whitespace-nowrap text-muted md:table-cell">{r.ago}</Td>
+                                        <Td className="c-chip"><HintChip tone={tone[r.status]} text={states[r.status]}>{statuses[r.status]}</HintChip></Td>
+                                        <Td l={t('Responsável')} className="hidden md:table-cell">{r.assignee ?? (r.open ? (
+                                            <button type="button" className="pk-act pk-tap" disabled={taking} aria-label={t('Ficar com o pedido #:id de :name', { id: r.id, name: r.company || r.name })}
+                                                onClick={(e) => { e.stopPropagation(); take([r.id]); }}><IconPlus />{t('Ficar com este')}</button>
+                                        ) : <span className="text-muted">—</span>)}</Td>
+                                        <Td l={t('Recebido')} className="hidden whitespace-nowrap text-muted md:table-cell"><span title={r.date} className={r.late ? 'font-semibold text-live-ink' : undefined}>{r.ago}{r.late && ` · ${t('atrasado')}`}</span></Td>
                                     </tr>
                                 ))}
                             </tbody>
                         </table>
                     </div>
-                ) : <p className="px-4 py-10 text-center text-muted">{t('Sem pedidos neste estado.')}</p>}
+                ) : <p className="px-4 py-10 text-center text-muted">{t('Sem pedidos nesta vista.')}</p>}
             </div>
 
             {current && !creating && (

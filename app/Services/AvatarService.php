@@ -92,7 +92,7 @@ class AvatarService
         }
 
         // O curso cujos minutos as conversas gastam (o da aula; fora das aulas, o do avatar de dúvidas)
-        $metered = $this->meteredCourse($user, $place === 'aula' ? $request->route('course') : null);
+        $metered = $this->meteredCourse($user, $place === 'aula' ? $request->route('course') : $helpCourse);
 
         return [
             'place' => $place,
@@ -105,6 +105,9 @@ class AvatarService
             'name' => $this->helpName($place === 'aula' ? $request->route('course') : $helpCourse),
             'photo' => $this->helpPhoto($place === 'aula' ? $request->route('course') : $helpCourse),
             'course' => $place === 'aula' ? null : $helpCourse?->title,
+            'courseSlug' => $place === 'aula' ? null : $helpCourse?->slug,
+            // Para trocar de curso na caixa do avatar (só aparece com mais do que um)
+            'courses' => $place === 'aula' ? [] : $this->avatarCourses($user)->map(fn (Course $c) => ['slug' => $c->slug, 'title' => $c->title])->all(),
             // Avaliação final do curso com o avatar (botão Avaliação)
             'evaluation' => $place === 'aula' && $request->route('course')->finalMode() === 'avatar' ? [
                 'minutes' => $this->minutesFor('avaliacao', $request->route('course'), $lesson),
@@ -256,11 +259,16 @@ class AvatarService
 
     /**
      * O curso cujo avatar de dúvidas fala fora das aulas (Início, Os meus cursos, Documentos): de entre os cursos do
-     * aluno com o avatar ligado, aquele onde mexeu por último numa aula; sem atividade, a inscrição mais recente.
+     * aluno com o avatar ligado, aquele onde mexeu por último numa aula; sem atividade, a inscrição mais recente. O curso escolhido na caixa do
+     * avatar vale nesta sessão, até o aluno voltar a mexer numa aula de um curso com avatar.
+     * $slug: um curso certo (o que a página mostrava), ou null se o aluno não o puder usar.
      */
-    public function helpCourse(User $user): ?Course
+    public function helpCourse(User $user, ?string $slug = null): ?Course
     {
         $courses = $this->avatarCourses($user);
+        if ($slug !== null) {
+            return $courses->firstWhere('slug', $slug);
+        }
         if ($courses->count() < 2) {
             return $courses->first();
         }
@@ -273,8 +281,26 @@ class AvatarService
             ->selectRaw('modules.course_id as cid, MAX(lesson_progress.updated_at) as last_at')
             ->pluck('last_at', 'cid');
 
+        $chosen = session(self::CHOICE);
+        if ($chosen && ($course = $courses->firstWhere('id', $chosen['id'])) && (string) $last->max() <= $chosen['at']) {
+            return $course;
+        }
+
         // sortByDesc é estável: sem atividade, fica a ordem das inscrições (a mais recente primeiro)
         return $courses->sortByDesc(fn (Course $c) => (string) ($last[$c->id] ?? ''))->first();
+    }
+
+    private const CHOICE = 'avatar_course';
+
+    /** Guarda o curso escolhido na caixa do avatar; false se não for um curso do aluno com avatar. */
+    public function chooseCourse(User $user, string $slug): bool
+    {
+        $course = $this->helpCourse($user, $slug);
+        if ($course) {
+            session([self::CHOICE => ['id' => $course->id, 'at' => now()->toDateTimeString()]]);
+        }
+
+        return (bool) $course;
     }
 
     /** O curso de onde saem os minutos: o da aula; fora das aulas, o do avatar de dúvidas (helpCourse). */
@@ -296,7 +322,7 @@ class AvatarService
      * @throws RuntimeException quando o Tavus falha
      */
     /** $voice: só voz (o Tavus não manda a cara; a conversa gasta os minutos na mesma). */
-    public function start(User $user, string $place, ?string $lessonUlid, bool $voice = false): array
+    public function start(User $user, string $place, ?string $lessonUlid, bool $voice = false, ?string $courseSlug = null): array
     {
         $lesson = null;
         $course = null;
@@ -317,8 +343,8 @@ class AvatarService
                 throw new AvatarEvaluationDone;
             }
         } else {
-            // No Início fala o avatar de dúvidas do curso mais recente do aluno; sem um, não há com quem falar
-            $course = $place === 'inicio' ? $this->helpCourse($user) : null;
+            // Fora das aulas fala o avatar do curso que a caixa mostra; sem um, não há com quem falar
+            $course = $place === 'inicio' ? $this->helpCourse($user, $courseSlug) : null;
             if (! $course) {
                 throw new AuthorizationException;
             }

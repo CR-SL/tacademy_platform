@@ -15,7 +15,7 @@ export default function MembersEditor({ people, setPeople, leader, setLeader, se
                     <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-1.5 sm:grid-cols-[1fr_1.3fr_auto_auto]">
                         <input className={inputCls} value={p.name} placeholder={t('Nome')} aria-label={t('Nome :v1', { v1: i + 1 })} maxLength={150}
                             onChange={(e) => set(i, 'name', e.target.value)} />
-                        <input className={`${inputCls} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`} value={p.email} placeholder="email@empresa.pt" aria-label={t('Email :v1', { v1: i + 1 })} maxLength={150}
+                        <input className={`${inputCls} col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto`} value={p.email} placeholder={t('email@empresa.pt')} aria-label={t('Email :v1', { v1: i + 1 })} maxLength={150}
                             onChange={(e) => {
                                 if (leader && leader === p.email) setLeader(e.target.value);
                                 set(i, 'email', e.target.value);

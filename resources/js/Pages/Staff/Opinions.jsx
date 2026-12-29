@@ -112,7 +112,7 @@ export default function Opinions({ opinions, replies, published }) {
                             </section>
                         )}
                     </div>
-                ) : <p className="bg-surface px-4 py-10 text-center text-muted">{t('Não há nada por rever. As opiniões novas e as respostas dos formadores aparecem aqui.')}</p>
+                ) : <p className="bg-surface px-4 py-10 text-center text-muted">{t('Não há nada por rever. Os alunos dão a opinião quando terminam um curso e os formadores podem responder: chega tudo aqui antes de ir para o catálogo.')}</p>
             ) : published.length ? (
                 <div className="flex flex-col gap-2">
                     {published.map((r) => (
@@ -122,7 +122,7 @@ export default function Opinions({ opinions, replies, published }) {
                     ))}
                     {published.length >= 50 && <p className="text-[12.5px] text-muted">{t('Mostra as 50 mais recentes.')}</p>}
                 </div>
-            ) : <p className="bg-surface px-4 py-10 text-center text-muted">{t('Ainda não há opiniões publicadas.')}</p>}
+            ) : <p className="bg-surface px-4 py-10 text-center text-muted">{t('Ainda não há opiniões publicadas. Aparecem aqui, e no catálogo, depois de as publicares em «Por rever».')}</p>}
 
             {confirmDialog}
             <FlashToast />

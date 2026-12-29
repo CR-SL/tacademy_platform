@@ -1,5 +1,4 @@
-import { Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link } from '@inertiajs/react';
 import { formatEuro, plural } from '@/Components/CourseBuilder/format';
 import { Bar, EmptyPanel } from '@/Components/Panels/PanelBoard';
 import { IconArrow } from '@/Components/Panels/icons';
@@ -10,8 +9,9 @@ import { t } from '@/i18n';
 // Caixas de trabalho do Início (2026-11-10): cada uma só chega do servidor (WorkArea) a quem tem a
 // permissão dela. Pendentes e Mensagens são comuns e ficam na página.
 
-// O admin tem todas as permissões: começa só com estas caixas; as outras abrem-se em Painéis visíveis
-export const ADMIN_START = ['pendentes', 'resumo', 'atencao', 'pedidos', 'pessoas', 'catalogo'];
+// O admin tem todas as permissões: começa só com estas caixas; as outras abrem-se em Painéis visíveis.
+// "Pessoas" saiu no lote 9: repetia "Esta semana" e os riscos.
+export const ADMIN_START = ['pendentes', 'semana', 'atencao', 'pedidos', 'resumo', 'catalogo'];
 
 // Lugar inicial: as caixas visíveis em filas de 24 colunas, pela ordem dada; a última de cada fila
 // estica até ao fim. As escondidas ficam por baixo (voltam a encaixar quando se abrem).
@@ -78,9 +78,40 @@ function AssessmentsPanel({ rows }) {
             <span className="pn-lab">{r.course} · {r.when}</span>
             <b>{r.student}</b>
             <small>{r.quiz}{r.out ? ` · ${t('sem tentativas')}` : ` · ${t('tentativa :n de :max', { n: r.attempts, max: r.max })}`}</small>
-            <em className={r.passed ? '' : 'pn-fail'}>{r.best}%</em>
+            <em className={r.passed ? '' : 'pn-fail'}>{r.attempts > 1 ? t('melhor :n%', { n: r.best }) : `${r.best}%`}</em>
         </Link>
     ));
+}
+
+function Kpis({ items }) {
+    return (
+        <div className="grid grid-cols-2">
+            {items.map(([label, value, note, href], i) => (
+                <div key={label} className={`border-b border-line px-[18px] py-4 ${i === items.length - 1 && items.length % 2 ? 'col-span-2' : i % 2 === 0 ? 'border-r' : ''}`}>
+                    <span className="pn-lab">{label}</span>
+                    <b className="pn-disp mt-1 block text-[26px] leading-[1.05]">{value}</b>
+                    <small className="mt-1 block text-[12.5px] text-muted">{href && value > 0 ? <Link href={href} className="ui-link">{note}</Link> : note}</small>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+// Esta semana (lote 9): os alunos e, só para o admin, as mudanças sensíveis. O dinheiro entra com a easypay (lote 14).
+function WeekPanel({ w }) {
+    const log = '/administracao/registo';
+    return (
+        <Kpis items={[
+            [t('Alunos ativos'), w.active, t('nos últimos 7 dias')],
+            [t('Parados'), w.stalled, t('há mais de 10 dias')],
+            [t('Concluíram'), w.done, t('nos últimos 7 dias')],
+            [t('Contas novas'), w.newUsers, t('nos últimos 7 dias')],
+            ...(w.permissions === undefined ? [] : [
+                [t('Permissões mudadas'), w.permissions, w.permissions ? t('Ver no Registo') : t('nos últimos 7 dias'), log],
+                [t('Contas desativadas'), w.disabled, w.disabled ? t('Ver no Registo') : t('nos últimos 7 dias'), log],
+            ]),
+        ]} />
+    );
 }
 
 // Resumo dos últimos 30 dias (os mesmos números da Administração)
@@ -91,44 +122,31 @@ function OverviewPanel({ o }) {
         [t('Compras de empresa'), o.companySales, t('pagas ou concluídas')],
         [t('Cliques no catálogo'), o.views, t('cursos abertos no catálogo')],
         [t('Contas novas'), o.newUsers, t('criadas nos últimos 30 dias')],
-        [t('Conclusão'), `${pct}%`, t(':done de :enrolled inscrições', { done: o.done, enrolled: o.enrolled })],
+        [t('Conclusão'), `${pct}%`, t(':done de :enrolled inscrições · desde sempre', { done: o.done, enrolled: o.enrolled })],
     ];
     return (
         <>
-            <div className="grid grid-cols-2">
-                {kpis.map(([label, value, note], i) => (
-                    <div key={label} className={`border-b border-line px-[18px] py-4 ${i === kpis.length - 1 && kpis.length % 2 ? 'col-span-2' : i % 2 === 0 ? 'border-r' : ''}`}>
-                        <span className="pn-lab">{label}</span>
-                        <b className="pn-disp mt-1 block text-[26px] leading-[1.05]">{value}</b>
-                        <small className="mt-1 block text-[12.5px] text-muted">{note}</small>
-                    </div>
-                ))}
-            </div>
+            <Kpis items={kpis} />
             <div className="pn-foot"><Link href="/administracao" className="ui-link">{t('Abrir a Administração')}</Link></div>
         </>
     );
 }
 
+// "Rever" abre o pedido: autorizar pede a referência do pagamento e confirmação, e isso só há lá (lote 9)
 function PurchasesPanel({ items }) {
-    const [busy, setBusy] = useState(null);
-    const authorize = (id) => router.post(`/gestao/pedidos/${id}/autorizar`, {}, {
-        preserveScroll: true,
-        onStart: () => setBusy(id),
-        onFinish: () => setBusy(null),
-    });
     return (
         <Rows items={items} empty={t('Não há compras à espera de autorização.')} render={(r) => (
             <div key={r.id} className="pn-a-row">
                 <b>{r.who}</b>
-                <small>{[r.course, t('pago :ago', { ago: r.ago })].filter(Boolean).join(' · ')}</small>
-                <em><button type="button" className="ui-btn ui-btn-accent ui-btn-sm" disabled={busy === r.id} onClick={() => authorize(r.id)}>{t('Autorizar')}</button></em>
+                <small>{[r.course, r.minutes && t(':n min de avatar', { n: r.minutes }), t('pedido :ago', { ago: r.ago })].filter(Boolean).join(' · ')}</small>
+                <em><Link href={`/gestao/pedidos?pedido=${r.id}`} className="ui-btn ui-btn-soft ui-btn-sm" aria-label={t('Rever o pedido de :name', { name: r.who })}>{t('Rever')}</Link></em>
             </div>
         )} />
     );
 }
 
 /** Definições das caixas de trabalho que chegaram do servidor. */
-export function workBoxes({ overview, attention, views, people, requests, purchases, teams, catalog, teaching, assessments, failing = 0, team }) {
+export function workBoxes({ overview, week, attention, views, people, requests, purchases, teams, catalog, teaching, assessments, failing = 0, team }) {
     const has = (v) => v !== undefined && v !== null;
     const defs = {};
 
@@ -138,9 +156,16 @@ export function workBoxes({ overview, attention, views, people, requests, purcha
             summary: formatEuro(overview.revenue),
             body: <OverviewPanel o={overview} />,
         };
+        defs.semana = {
+            title: t('Esta semana'), w: 8, h: 11,
+            fresh: true, // caixa nova: não se mete na disposição de quem já arrumou o seu Início
+            summary: week.active === 1 ? t('1 aluno ativo') : t(':n alunos ativos', { n: week.active }),
+            body: <WeekPanel w={week} />,
+        };
+        // Só riscos: o que há para fazer está nos Pendentes
         defs.atencao = {
-            title: t('Precisa de atenção'), w: 8, h: 11,
-            label: attention.length ? t('Precisa de atenção · :n', { n: attention.length }) : t('Precisa de atenção'),
+            title: t('Riscos'), w: 8, h: 11,
+            label: attention.length ? t('Riscos · :n', { n: attention.length }) : t('Riscos'),
             summary: attention[0]?.title ?? t('Nada fora do normal'),
             body: <Rows items={attention} empty={t('Nada fora do normal nos últimos 30 dias.')} render={(a, i) => (
                 <Link key={i} href={a.url} className="pn-a-row"><b>{a.title}</b><small>{a.text}</small></Link>
@@ -171,7 +196,7 @@ export function workBoxes({ overview, attention, views, people, requests, purcha
                         <small>{t('convidadas há mais de uma semana')}</small>
                     </Link>
                     <div className="pn-a-row"><b>{t('Perfis')}</b><small>{people.roles.map((r) => `${r.n} ${r.name}`).join(' · ')}</small></div>
-                    <div className="pn-foot"><Link href="/administracao/pessoas" className="ui-link">{t('Gerir pessoas e permissões')}</Link></div>
+                    <div className="pn-foot"><Link href="/administracao/pessoas" className="ui-link">{t('Gerir pessoas')}</Link></div>
                 </>
             ),
         };
@@ -194,7 +219,7 @@ export function workBoxes({ overview, attention, views, people, requests, purcha
         defs.compras = {
             title: t('Compras por autorizar'), w: 8, h: 11,
             label: purchases.length ? t('Compras por autorizar · :n', { n: purchases.length }) : t('Compras por autorizar'),
-            summary: purchases.length ? plural(purchases.length, t('1 compra paga'), t(':n compras pagas')) : t('Nenhuma à espera'),
+            summary: purchases.length ? plural(purchases.length, t('1 à espera'), t(':n à espera')) : t('Nenhuma à espera'),
             body: <PurchasesPanel items={purchases} />,
         };
     }
@@ -208,7 +233,7 @@ export function workBoxes({ overview, attention, views, people, requests, purcha
                 <Link key={c.ulid} href={`/gestao/equipas/${c.ulid}`} className="pn-a-row">
                     <b>{c.name}</b>
                     <small>{t(':members de :seats lugares', { members: c.members, seats: c.seats })}</small>
-                    <em className={c.late ? 'pn-fail' : 'text-[13px] font-semibold text-muted'}>{c.late ? plural(c.late, t('1 fora do prazo'), t(':n fora do prazo')) : t('em dia')}</em>
+                    <em className={c.attention ? 'pn-fail' : 'text-[13px] font-semibold text-muted'}>{c.attention ? plural(c.attention, t('1 precisa de atenção'), t(':n precisam de atenção')) : t('em dia')}</em>
                 </Link>
             )} />,
         };

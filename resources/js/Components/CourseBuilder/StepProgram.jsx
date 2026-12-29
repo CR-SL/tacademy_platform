@@ -42,14 +42,14 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
         <Panel title={t('Programa')} sub={t('Cada módulo é uma lista de atividades (aulas, testes, exercícios e roleplays), pela ordem que o aluno as faz.')}>
             <div className="mb-4 flex flex-wrap items-center gap-5 font-mono text-xs uppercase tracking-[0.06em] text-muted">
                 <span><b className="mr-1 font-display text-base text-ink">{c.modules.length}</b>{t('Módulos')}</span>
-                <span><b className="mr-1 font-display text-base text-ink">{lessons}</b>{t('Aulas')}</span>
+                <span><b className="mr-1 font-display text-base text-ink">{lessons}</b>{t('Atividades')}</span>
                 <span><b className="mr-1 font-display text-base text-ink">{formatMinutes(totalMinutes(c))}</b>{t('Duração total')}</span>
             </div>
 
             {all.length > 0 && (
                 <div data-guide="ready" className="mb-4 bg-page px-4 py-3">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                        <b className="font-display text-sm">{t(':ready de :total aulas prontas', { ready, total: all.length })}</b>
+                        <b className="font-display text-sm">{t(':ready de :total atividades prontas', { ready, total: all.length })}</b>
                         <div className="h-1.5 min-w-[120px] flex-1 bg-track" aria-hidden="true"><div className="h-full bg-accent transition-[width]" style={{ width: `${(ready / all.length) * 100}%` }} /></div>
                     </div>
                     {todo.length > 0 && (
@@ -57,7 +57,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                             {todo.slice(0, 4).map((x) => (
                                 <li key={x.l.key}>
                                     <button type="button" className="text-muted hover:text-ink hover:underline" onClick={() => setOpenKey(x.l.key)}>
-                                        {t('Aula :n: falta :what', { n: x.n, what: x.miss[0] })}
+                                        {t('Atividade :n: falta :what', { n: x.n, what: x.miss[0] })}
                                     </button>
                                 </li>
                             ))}
@@ -88,7 +88,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                                 onClick={async () => {
                                     if (m.lessons.length && !(await confirm({
                                         title: t('Apagar o módulo “:v1”?', { v1: m.title || t('sem título') }),
-                                        body: m.lessons.length === 1 ? t('A aula deste módulo também é apagada.') : t('As :length aulas deste módulo também são apagadas.', { length: m.lessons.length }),
+                                        body: m.lessons.length === 1 ? t('A atividade deste módulo também é apagada.') : t('As :length atividades deste módulo também são apagadas.', { length: m.lessons.length }),
                                         action: t('Apagar o módulo'),
                                         danger: true,
                                     }))) return;
@@ -127,7 +127,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                                 })}
                                 onMove={(dir) => update((d) => move(d.modules[mi].lessons, li, dir))}
                                 onDelete={async () => {
-                                    if (!(await confirm({ title: t('Apagar a aula “:v1”?', { v1: l.title || t('sem título') }), action: t('Apagar a aula'), danger: true }))) return;
+                                    if (!(await confirm({ title: t('Apagar a atividade “:v1”?', { v1: l.title || t('sem título') }), action: t('Apagar a atividade'), danger: true }))) return;
                                     update((d) => {
                                         d.modules[mi].lessons.splice(li, 1);
                                     });
@@ -190,7 +190,7 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
     return (
         <div className="border border-line bg-surface">
             <div data-guide={guide ? 'lesson-row' : undefined} className="grid grid-cols-[34px_1fr_auto] items-center gap-2.5 px-3 py-2.5 sm:grid-cols-[34px_1fr_auto_auto]">
-                <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t('Fechar a aula :n', { n: index + 1 }) : t('Abrir a aula :n', { n: index + 1 })}
+                <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t('Fechar a atividade :n', { n: index + 1 }) : t('Abrir a atividade :n', { n: index + 1 })}
                     className={`rounded-full flex h-[34px] w-[34px] items-center justify-center font-mono text-[11px] font-bold ${icon.cls}`}>
                     {icon.short}
                 </button>
@@ -203,9 +203,9 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
                     {miss.length ? t('Falta: :what', { what: miss[0] }) : <><span aria-hidden="true">✓ </span>{t('Completa')}</>}
                 </span>
                 <span className="flex gap-1">
-                    <IconButton label={t('Subir aula')} className="hidden sm:inline-flex" disabled={index === 0} onClick={() => onMove(-1)}>↑</IconButton>
-                    <IconButton label={t('Descer aula')} className="hidden sm:inline-flex" disabled={index === count - 1} onClick={() => onMove(1)}>↓</IconButton>
-                    <IconButton label={t('Apagar aula')} danger onClick={onDelete}>✕</IconButton>
+                    <IconButton label={t('Subir atividade')} className="hidden sm:inline-flex" disabled={index === 0} onClick={() => onMove(-1)}>↑</IconButton>
+                    <IconButton label={t('Descer atividade')} className="hidden sm:inline-flex" disabled={index === count - 1} onClick={() => onMove(1)}>↓</IconButton>
+                    <IconButton label={t('Apagar atividade')} danger onClick={onDelete}>✕</IconButton>
                 </span>
             </div>
             {open && <LessonEditor l={l} set={set} upload={upload} confirm={confirm} c={c} canAvatar={canAvatar} />}
@@ -418,28 +418,27 @@ function BunnyStatus({ guid }) {
     return null;
 }
 
-// Onde fica o vídeo (2026-12-28): o formador escolhe em cada um. Só aparece com o Bunny ligado, que vem já escolhido.
-const PLACES = [
-    ['bunny', 'Bunny', 'A qualidade ajusta-se à internet do aluno. Demora alguns minutos a ficar pronto.'],
-    ['servidor', 'Plataforma', 'Fica pronto logo que o envio acaba. Tem uma só qualidade.'],
-];
+// Onde fica o vídeo (2026-12-28): o formador escolhe em cada um, pelo que muda para ele e não pela marca do serviço.
+// Automática = Bunny (várias qualidades, já selecionada); Original = o nosso servidor. Só aparece com o Bunny ligado.
+const PLACES = {
+    bunny: ['Automática', 'Ajusta-se à internet do aluno. Demora alguns minutos a ficar pronto.'],
+    servidor: ['Original', 'Fica pronto logo que o envio acaba, só com a qualidade do ficheiro.'],
+};
 
 function PlacePicker({ name, value, onChange }) {
     return (
-        <fieldset>
-            <legend className="mb-1.5 text-[13px] font-semibold">{t('Onde fica o vídeo?')}</legend>
-            <div className="grid gap-2 sm:grid-cols-2">
-                {PLACES.map(([id, title, hint]) => (
-                    <label key={id} className={`flex cursor-pointer items-start gap-2.5 border bg-surface p-3 ${value === id ? 'border-ink' : 'border-line hover:border-muted'}`}>
-                        <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="mt-0.5 text-accent focus:ring-ink" />
-                        <span>
-                            <b className="text-sm font-semibold">{t(title)}</b>
-                            {id === 'bunny' && <span className="text-[12.5px] text-muted"> {t('(recomendado)')}</span>}
-                            <small className="mt-0.5 block text-[12.5px] leading-snug text-muted">{t(hint)}</small>
-                        </span>
+        <fieldset className="mt-2.5 border-t border-line pt-2.5">
+            <legend className="sr-only">{t('Qualidade do vídeo')}</legend>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                <span aria-hidden="true" className="font-semibold">{t('Qualidade do vídeo')}</span>
+                {Object.entries(PLACES).map(([id, [title]]) => (
+                    <label key={id} className="flex cursor-pointer items-center gap-2">
+                        <input type="radio" name={name} value={id} checked={value === id} onChange={() => onChange(id)} className="text-accent focus:ring-ink" />
+                        <span>{t(title)}{id === 'bunny' && <span className="text-[12.5px] text-muted"> {t('(recomendado)')}</span>}</span>
                     </label>
                 ))}
             </div>
+            <p className="mt-1.5 text-[12.5px] text-muted" aria-live="polite">{t(PLACES[value][1])}</p>
         </fieldset>
     );
 }
@@ -526,7 +525,7 @@ function VideoUpload({ l, set }) {
                 <div className="flex flex-wrap items-center gap-3 bg-surface p-2.5">
                     {!guid && <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />}
                     <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
-                    {(canChoose || guid) && <span className="border border-line px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-muted">{guid ? 'Bunny' : t('Plataforma')}</span>}
+                    {(canChoose || guid) && <span className="border border-line px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-muted">{guid ? t('Qualidade automática') : t('Qualidade original')}</span>}
                     {guid ? <BunnyStatus guid={guid} /> : (
                         <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
                     )}
@@ -545,13 +544,15 @@ function VideoUpload({ l, set }) {
                     </span>
                 </div>
             )}
-            {canChoose && (!uploaded || swapping) && <PlacePicker name={`onde-${l.key}`} value={place} onChange={setPlace} />}
             {(!uploaded || (canChoose && swapping)) && (
-                <label className="flex cursor-pointer flex-wrap items-center gap-3 border border-dashed border-line bg-surface px-3 py-2.5 text-sm hover:border-muted">
-                    <span className="rounded-full bg-ink px-3 py-1.5 font-display text-xs font-bold uppercase tracking-[0.04em] text-on-ink">{t('Carregar vídeo')}</span>
-                    <span className="text-muted">{t('MP4 ou WebM, até')}{' '}{videoMaxMb >= 1024 ? `${(videoMaxMb / 1024).toString().replace('.', ',')} GB` : `${videoMaxMb} MB`}</span>
-                    <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
-                </label>
+                <div className="border border-dashed border-line bg-surface px-3 py-2.5 focus-within:border-muted hover:border-muted">
+                    <label className="flex cursor-pointer flex-wrap items-center gap-3 text-sm">
+                        <span className="rounded-full bg-ink px-3 py-1.5 font-display text-xs font-bold uppercase tracking-[0.04em] text-on-ink">{t('Carregar vídeo')}</span>
+                        <span className="text-muted">{t('MP4 ou WebM, até')}{' '}{videoMaxMb >= 1024 ? `${(videoMaxMb / 1024).toString().replace('.', ',')} GB` : `${videoMaxMb} MB`}</span>
+                        <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
+                    </label>
+                    {canChoose && <PlacePicker name={`qualidade-${l.key}`} value={place} onChange={setPlace} />}
+                </div>
             )}
             {err && <span className="text-xs font-semibold text-live-ink" role="alert">{err}</span>}
         </div>

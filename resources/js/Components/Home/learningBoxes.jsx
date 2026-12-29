@@ -19,6 +19,7 @@ const KIND_SUMMARY = {
     Presença: ['1 curso com presenças por confirmar', ':n cursos com presenças por confirmar'],
     Prazo: ['1 prazo a acabar', ':n prazos a acabar'],
     Teste: ['1 teste por fazer', ':n testes por fazer'],
+    'Avaliação final': ['1 avaliação final por fazer', ':n avaliações finais por fazer'],
 };
 export function pendingSummary(pending) {
     const parts = [];
@@ -31,21 +32,31 @@ export function pendingSummary(pending) {
     return parts.join(' · ') || null;
 }
 
-// Só os cursos, com a percentagem (2026-11-14): os módulos e as aulas estão na caixa lateral de "Os meus cursos"
+// Primeiro os cursos em curso, depois os por começar, os que já não têm acesso e no fim os concluídos;
+// em cada grupo, os atribuídos pela empresa primeiro
+export function byProgress(courses) {
+    const rank = (c) => (c.state === 'feito' ? 6 : c.expired ? 4 : c.state === 'curso' ? 0 : 2) + (c.company ? 0 : 1);
+    return [...courses].sort((a, b) => rank(a) - rank(b));
+}
+
+// Só os cursos por concluir, os que estão em curso primeiro (lote 8), com a percentagem: os módulos e as aulas estão na caixa lateral de "Os meus cursos"
 function CoursesPanel({ courses }) {
     if (!courses.length) {
         return <EmptyPanel title={t('Ainda não tens cursos')} text={t('Quando te inscreveres num curso, aparece aqui.')} href="/plataforma/cursos" cta={t('Ver o catálogo')} />;
     }
 
+    const open = byProgress(courses.filter((c) => c.state !== 'feito'));
+    if (!open.length) return <EmptyPanel title={t('Concluíste todos os teus cursos')} href="/plataforma/meus-cursos" cta={t('Os meus cursos')} />;
+
     return (
         <>
-            {courses.map((c) => (
+            {open.map((c) => (
                 <Link key={c.id} href={c.url} className="pn-c-row">
                     <img src={c.image} alt="" loading="lazy" />
                     <span>
                         <b>{c.title}</b>
                         <Bar value={c.pct} />
-                        <small className={c.deadline?.late ? 'pn-late-t' : undefined}>{c.state === 'feito' ? t('✓ Concluído') : `${c.pct}%`}{c.company ? t(' · Empresa') : t(' · Curso próprio')}{c.expired ? t(' · Acesso terminado') : c.deadline ? ` · ${c.deadline.late ? t('Fora do prazo') : t('Até :v1', { v1: c.deadline.date.slice(0, 5) })}` : ''}</small>
+                        <small className={c.deadline?.late ? 'pn-late-t' : undefined}>{c.pct}%{c.company ? t(' · Empresa') : t(' · Curso próprio')}{c.expired ? t(' · Acesso terminado') : c.deadline ? ` · ${c.deadline.late ? t('Fora do prazo') : t('Até :v1', { v1: c.deadline.date.slice(0, 5) })}` : ''}</small>
                     </span>
                 </Link>
             ))}
@@ -54,7 +65,7 @@ function CoursesPanel({ courses }) {
 }
 
 // Os documentos mais recentes dos cursos do aluno (abrem num separador novo); a lista toda está em Documentos
-function DocumentsPanel({ documents }) {
+function DocumentsPanel({ documents, total }) {
     if (!documents.length) return <p className="pn-empty">{t('Os documentos dos teus cursos (fichas, PDF, apresentações) aparecem aqui.')}</p>;
 
     return (
@@ -65,7 +76,7 @@ function DocumentsPanel({ documents }) {
                     <b>{t(d.type)}</b>
                 </a>
             ))}
-            <div className="pn-foot"><Link href="/plataforma/documentos" className="ui-link">{t('Ver todos os documentos')}</Link></div>
+            <div className="pn-foot"><Link href="/plataforma/documentos" className="ui-link">{total > documents.length ? t('Ver todos os documentos (:n)', { n: total }) : t('Ver todos os documentos')}</Link></div>
         </>
     );
 }
@@ -85,6 +96,7 @@ function ContinueBody({ resume, hasCourses }) {
 
     return (
         <>
+            <span className="pn-hero-c">{resume.course}</span>
             <h3 className="pn-disp">{resume.lesson}</h3>
             <p>{resume.left === 1 ? t('Falta esta aula para fechares :module.', { module: resume.module }) : t('Faltam :left aulas para fechares :module.', { left: resume.left, module: resume.module })}</p>
             <div className="pn-prog"><Bar value={resume.pct} /></div>
@@ -144,9 +156,22 @@ function NotesPanel({ notes }) {
 function SuggestionsPanel({ suggestions, paused }) {
     const ref = useRef(null);
     const [stopped, setStopped] = useState(false);
+    // Só anda à volta (com os cursos repetidos) quando não cabem todos; poucos cursos aparecem uma vez e parados
+    const [loop, setLoop] = useState(false);
     useEffect(() => {
         const car = ref.current;
-        if (!car || paused || stopped || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+        if (!car) return undefined;
+        const measure = () => {
+            const last = car.children[suggestions.length - 1];
+            if (last) setLoop(last.offsetLeft + last.offsetWidth - car.children[0].offsetLeft + 36 > car.clientWidth); // 36 = margens
+        };
+        const watch = new ResizeObserver(measure);
+        watch.observe(car);
+        return () => watch.disconnect();
+    }, [suggestions.length]);
+    useEffect(() => {
+        const car = ref.current;
+        if (!car || !loop || paused || stopped || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
         let raf = 0;
         let last = performance.now();
         let acc = car.scrollLeft;
@@ -165,18 +190,20 @@ function SuggestionsPanel({ suggestions, paused }) {
         };
         raf = requestAnimationFrame(step);
         return () => cancelAnimationFrame(raf);
-    }, [paused, stopped]);
+    }, [paused, stopped, loop]);
 
     if (!suggestions.length) return <p className="pn-empty">{t('Já estás inscrito em todos os cursos do catálogo.')}</p>;
 
-    const items = [...suggestions, ...suggestions];
+    const items = loop ? [...suggestions, ...suggestions] : suggestions;
     return (
         <div className="flex h-full flex-col">
-        <div className="flex justify-end px-[18px] pt-2">
-            <button type="button" className="ui-btn ui-btn-sm ui-btn-soft" aria-pressed={stopped} onClick={() => setStopped((v) => !v)}>
-                {stopped ? t('Continuar') : t('Pausar')}
-            </button>
-        </div>
+        {loop && (
+            <div className="flex justify-end px-[18px] pt-2">
+                <button type="button" className="ui-btn ui-btn-sm ui-btn-soft" aria-pressed={stopped} onClick={() => setStopped((v) => !v)}>
+                    {stopped ? t('Continuar') : t('Pausar')}
+                </button>
+            </div>
+        )}
         <div className="pn-car min-h-0 flex-1 !h-auto !pt-2" ref={ref} tabIndex={0} aria-label={t('Cursos sugeridos')}>
             {items.map((c, i) => {
                 const copy = i >= suggestions.length;
@@ -202,12 +229,6 @@ function SuggestionsPanel({ suggestions, paused }) {
     );
 }
 
-function lessonNumber(resume) {
-    const i = resume.modules.findIndex((m) => m.current);
-    const j = resume.modules[i]?.lessons.findIndex((l) => l.current);
-    return i >= 0 && j >= 0 ? `${i + 1}.${j + 1}` : null;
-}
-
 // Lugares das caixas comuns no Início do aluno (Pendentes e Mensagens)
 export const LEARN_SPOTS = {
     pendentes: { x: 0, y: 12, w: 9, h: 12 },
@@ -215,7 +236,7 @@ export const LEARN_SPOTS = {
 };
 
 /** Definições das caixas de aprender (Pendentes e Mensagens são comuns e ficam na página). */
-export function learningBoxes({ courses, resume, results, notes, suggestions, documents = [] }, { best, setBest }) {
+export function learningBoxes({ courses, resume, results, notes, suggestions, documents = [], documentsTotal = documents.length }, { best, setBest }) {
     const counts = { curso: 0, novo: 0, feito: 0 };
     courses.forEach((c) => { counts[c.state] += 1; });
 
@@ -227,7 +248,6 @@ export function learningBoxes({ courses, resume, results, notes, suggestions, do
         },
         continuar: {
             title: t('Continuar'), x: 0, y: 0, w: 13, h: 12,
-            label: resume ? [t('Continuar'), resume.course, lessonNumber(resume) && t('Aula :v1', { v1: lessonNumber(resume) })].filter(Boolean).join(' · ') : t('Continuar'),
             summary: resume?.lesson,
             hero: { image: resume?.image ?? '/images/cursos/cta-oficina.jpg', stamp: resume?.stamp },
             mini: resume && <Link href={resume.url} className="ui-btn pn-rt-c" aria-label={t('Continuar a aula')} title={t('Continuar a aula')}><IconPlay /></Link>,
@@ -241,8 +261,10 @@ export function learningBoxes({ courses, resume, results, notes, suggestions, do
         avatar: avatarDef(19),
         documentos: {
             title: t('Os meus documentos'), x: 18, y: 12, w: 6, h: 22,
-            summary: plural(documents.length, t('1 documento'), t(':n documentos')),
-            body: <DocumentsPanel documents={documents} />,
+            summary: documentsTotal > documents.length
+                ? t(':n mais recentes de :total', { n: documents.length, total: documentsTotal })
+                : plural(documentsTotal, t('1 documento'), t(':n documentos')),
+            body: <DocumentsPanel documents={documents} total={documentsTotal} />,
         },
         notas: {
             title: t('As minhas notas'), x: 6, y: 24, w: 12, h: 10,
@@ -257,8 +279,8 @@ export function learningBoxes({ courses, resume, results, notes, suggestions, do
             body: <SuggestionsPanel suggestions={suggestions} />,
         },
         pausa: {
-            title: t('Pausa'), x: 0, y: 47, w: 8, h: 14, compact: true,
-            label: t('Pausa · Arrumar a oficina'),
+            title: t('Jogos'), x: 0, y: 47, w: 8, h: 14, compact: true,
+            label: t('Jogos · Arrumar a oficina'),
             summary: best ? t('Recorde: :best pontos', { best }) : t('Um minijogo para descontrair'),
             body: <WorkshopGame onBest={setBest} />,
         },

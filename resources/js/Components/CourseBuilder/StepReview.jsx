@@ -1,7 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import { Panel } from './ui';
-import { formatEuro, formatMinutes, levelLabels } from './format';
-import { checklist, lessonCount, totalMinutes } from './model';
+import { countText, formatEuro, formatMinutes, levelLabels } from './format';
+import { checklist, lessonCount, onlyLessons, totalMinutes } from './model';
 
 import { t } from '@/i18n';
 
@@ -44,7 +44,7 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                             {area ?? t('Área')} · {levelLabels[c.level] ?? t('Nível')}
                         </span>
                         <h3 className="mb-1 mt-1.5 font-display text-[21px] font-semibold leading-[1.15]">{c.title || t('Título do curso')}</h3>
-                        <p className="text-[13px] text-white/80">{formatMinutes(totalMinutes(c))} · {t(':n aulas', { n: lessonCount(c) })}</p>
+                        <p className="text-[13px] text-white/80">{formatMinutes(totalMinutes(c))} · {countText(lessonCount(c), onlyLessons(c))}</p>
                     </div>
                 </div>
 
@@ -96,16 +96,11 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                             </a>
                         )}
                         {published ? (
-                            <>
-                                {hasChanges && (
-                                    <button type="button" onClick={onPublishChanges} disabled={publishing} className="ui-btn ui-btn-accent">
-                                        {t('Publicar alterações')}
-                                    </button>
-                                )}
-                                <button type="button" onClick={onUnpublish} className="ui-btn ui-btn-soft">
-                                    {t('Passar a rascunho')}
+                            hasChanges && (
+                                <button type="button" onClick={onPublishChanges} disabled={publishing} className="ui-btn ui-btn-accent">
+                                    {t('Publicar alterações')}
                                 </button>
-                            </>
+                            )
                         ) : !canPublish ? (
                             <p className="text-[13.5px] text-muted">{t('O teu perfil não publica cursos. Quando estiver pronto, pede a um admin para o publicar.')}</p>
                         ) : (
@@ -120,6 +115,14 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                             </button>
                         )}
                     </div>
+                    {published && (
+                        <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                            <p className="text-[13px] text-muted">{t('Para tirar o curso do catálogo. Quem já está inscrito continua a ter acesso.')}</p>
+                            <button type="button" onClick={onUnpublish} className="ui-btn ui-btn-sm ui-btn-soft">
+                                {t('Passar a rascunho')}
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
             {soon && <SoonBox c={c} update={update} onUnpublish={onUnpublish} />}

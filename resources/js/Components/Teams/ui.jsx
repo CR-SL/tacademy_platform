@@ -26,4 +26,5 @@ export function PageHead({ back, title, sub, children }) {
 export const Th = ({ children, className = '' }) => (
     <th className={`whitespace-nowrap border-b border-line px-3 py-2.5 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted ${className}`}>{children}</th>
 );
-export const Td = ({ children, className = '' }) => <td className={`border-b border-line px-3 py-3 align-middle ${className}`}>{children}</td>;
+// l: o nome da coluna, que aparece por cima do valor quando a tabela passa a cartões (.bo-cards, abaixo de 900px)
+export const Td = ({ children, className = '', l }) => <td data-l={l} className={`border-b border-line px-3 py-3 align-middle ${className}`}>{children}</td>;

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ActivityLog;
 use App\Models\ContactRequest;
 use App\Models\Course;
 use App\Models\CourseView;
@@ -157,10 +158,46 @@ class AdminStats
     }
 
     /**
+     * "Esta semana" (últimos 7 dias): alunos e, só para o admin, as mudanças sensíveis do Registo de atividade.
+     * O dinheiro entra com o pagamento pela plataforma (lote 14).
+     */
+    public function week(bool $security = false): array
+    {
+        $since = now()->subDays(7);
+        $students = fn ($q) => $q->whereIn('name', ['aluno', 'team_leader']);
+
+        // Aulas feitas no curso da inscrição (as apagadas não contam, como em Course::lessons)
+        $progress = fn ($q) => $q->from('lesson_progress')
+            ->join('lessons', 'lessons.id', '=', 'lesson_progress.lesson_id')
+            ->join('modules', 'modules.id', '=', 'lessons.module_id')
+            ->whereColumn('lesson_progress.user_id', 'enrollments.user_id')
+            ->whereColumn('modules.course_id', 'enrollments.course_id')
+            ->whereNull('lessons.deleted_at')->whereNull('modules.deleted_at');
+
+        $out = [
+            'active' => User::whereHas('role', $students)->where('last_active_at', '>=', $since)->count(),
+            // Começaram um curso, não o acabaram e não lhe mexem há mais de STALLED_DAYS (a regra das equipas)
+            'stalled' => User::whereHas('role', $students)->whereHas('enrollments', fn ($q) => $q
+                ->where('enrollments.status', '!=', 'completed')
+                ->whereExists($progress)
+                ->whereNotExists(fn ($p) => $progress($p)->where('lesson_progress.updated_at', '>=', now()->subDays(TeamService::STALLED_DAYS))))->count(),
+            'done' => Enrollment::where('status', 'completed')->where('completed_at', '>=', $since)->count(),
+            'newUsers' => User::where('created_at', '>=', $since)->count(),
+        ];
+        if ($security) {
+            $log = fn (string $action) => ActivityLog::where('action', $action)->where('created_at', '>=', $since)->count();
+            $out['permissions'] = $log('permissoes.mudadas');
+            $out['disabled'] = $log('pessoa.desativada');
+        }
+
+        return $out;
+    }
+
+    /**
      * O que pede atenção: cursos vistos sem compras, cursos com muita gente parada,
      * compras à espera de autorização e convites por aceitar.
      */
-    public function attention(): array
+    public function attention(bool $purchases = true): array
     {
         $items = [];
         $views = $this->viewsByCourse();
@@ -181,7 +218,7 @@ class AdminStats
         foreach (Course::where('status', 'soon')->where('soon_at', '<=', now()->subMonths(6))->withCount('waitlist')->get() as $c) {
             $items[] = ['kind' => 'curso', 'title' => $c->title, 'text' => trans_choice('Está como Brevemente há :months meses, com 1 pessoa à espera. Publicar ou retirar do catálogo?|Está como Brevemente há :months meses, com :count pessoas à espera. Publicar ou retirar do catálogo?', $c->waitlist_count, ['months' => (int) $c->soon_at->diffInMonths(now())]), 'url' => '/formador/cursos/'.$c->ulid.'/editar'];
         }
-        $waiting = ContactRequest::whereIn('kind', ['compra', 'minutos'])->where('type', 'particular')->whereIn('status', ContactRequest::AUTHORIZABLE)->where('created_at', '<=', now()->subDays(2))->count();
+        $waiting = ! $purchases ? 0 : ContactRequest::whereIn('kind', ['compra', 'minutos'])->where('type', 'particular')->whereIn('status', ContactRequest::AUTHORIZABLE)->where('created_at', '<=', now()->subDays(2))->count();
         if ($waiting) {
             $items[] = ['kind' => 'pedidos', 'title' => trans_choice('{1} 1 compra à espera de autorização|[2,*] :count compras à espera de autorização', $waiting), 'text' => __('Há mais de 2 dias. Os alunos ainda não têm acesso.'), 'url' => '/gestao/pedidos'];
         }

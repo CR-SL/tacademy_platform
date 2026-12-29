@@ -350,10 +350,10 @@ class CourseBuilder
         if (! trim((string) $course->short_description) || mb_strlen($course->short_description) > self::SHORT_MAX) {
             $problems[] = [__('Descrição curta'), 0];
         }
-        if ($lessons->isEmpty()) $problems[] = [__('Pelo menos 1 módulo com 1 aula'), 1];
+        if ($lessons->isEmpty()) $problems[] = [__('Pelo menos 1 módulo com 1 atividade'), 1];
         if ($course->modules->contains(fn ($m) => ! trim($m->title))) $problems[] = [__('Todos os módulos têm título'), 1];
         if ($lessons->contains(fn ($l) => ! $this->lessonComplete($l))) {
-            $problems[] = [__('Todas as aulas completas (título + link/conteúdo)'), 1];
+            $problems[] = [__('Todas as atividades completas (título + link/conteúdo)'), 1];
         }
         // Sem os minutos, o vídeo não conclui a aula (o aluno ficava preso; ver LearningService::videoReady)
         if ($lessons->contains(fn ($l) => $l->hasPart('video') && (int) $l->duration_seconds <= 0)) {
@@ -365,10 +365,10 @@ class CourseBuilder
         }
         // Avatar de ajuda ligado: o nome e a persona que tira as dúvidas (passo 3)
         if ($course->avatar_enabled && (! trim((string) $course->avatar_pal_id) || ! trim((string) $course->avatar_name))) {
-            $problems[] = [__('Nome e PAL ID do avatar de ajuda'), 2];
+            $problems[] = [__('Nome e código do avatar de ajuda'), 2];
         }
         if ($course->finalMode() === 'avatar' && ! trim((string) $course->final_pal_id)) {
-            $problems[] = [__('PAL ID da avaliação final'), 3];
+            $problems[] = [__('Código do avatar da avaliação final'), 3];
         }
         if (! $course->is_free && (float) $course->price <= 0) $problems[] = [__('Preço definido'), 4];
 

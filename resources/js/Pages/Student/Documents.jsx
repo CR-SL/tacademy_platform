@@ -9,7 +9,7 @@ import { t } from '@/i18n';
 
 function Files({ course, query }) {
     const [type, setType] = useState('Todos');
-    const types = ['PDF', 'Slides', 'Outros'].filter((tx) => course.sections.some((s) => s.files.some((f) => f.type === tx)));
+    const types = ['PDF', 'Slides', 'Imagem', 'Outros'].filter((tx) => course.sections.some((s) => s.files.some((f) => f.type === tx)));
     const q = query.trim().toLowerCase();
     const sections = course.sections
         .map((s) => ({ ...s, files: s.files.filter((f) => (type === 'Todos' || f.type === type) && (!q || `${f.name} ${f.lesson}`.toLowerCase().includes(q))) }))
@@ -32,7 +32,7 @@ function Files({ course, query }) {
                 </div>
             )}
             {sections.length === 0 && (
-                <p className="pn-empty">{course.count === 0 ? t('Este curso ainda não tem documentos.') : t('Nenhum documento com estes filtros.')}</p>
+                <p className="pn-empty">{t('Nenhum documento com estes filtros.')}</p>
             )}
             {sections.map((s) => (
                 <div key={s.title}>
@@ -42,8 +42,8 @@ function Files({ course, query }) {
                             <span className="pn-file">{t(f.type)}</span>
                             <span className="pn-tx">{f.name}<small>{f.lesson}{f.size ? ` · ${formatBytes(f.size)}` : ''}</small></span>
                             <span className="pn-acts">
-                                <a href={f.url} target="_blank" rel="noopener noreferrer" className="ui-btn ui-btn-soft ui-btn-sm">{t('Abrir')}</a>
-                                {!f.link && <a href={f.url} download className="ui-btn ui-btn-line ui-btn-sm">{t('Descarregar')}</a>}
+                                <a href={f.url} target="_blank" rel="noopener noreferrer" aria-label={t('Abrir :name', { name: f.name })} title={f.name} className="ui-btn ui-btn-soft ui-btn-sm">{t('Abrir')}</a>
+                                {!f.link && <a href={f.url} download aria-label={t('Descarregar :name', { name: f.name })} title={f.name} className="ui-btn ui-btn-line ui-btn-sm">{t('Descarregar')}</a>}
                             </span>
                         </div>
                     ))}
@@ -53,8 +53,9 @@ function Files({ course, query }) {
     );
 }
 
-export default function Documents({ courses, savedLayout }) {
-    const [selected, setSelected] = useState(() => (courses.find((c) => c.count > 0) ?? courses[0])?.id ?? null);
+export default function Documents({ courses: all, savedLayout }) {
+    const courses = all.filter((c) => c.count > 0); // um curso sem documentos não tem nada para mostrar aqui
+    const [selected, setSelected] = useState(() => courses[0]?.id ?? null);
     const [query, setQuery] = useState('');
     const current = courses.find((c) => c.id === selected);
     const total = courses.reduce((n, c) => n + c.count, 0);
@@ -65,10 +66,10 @@ export default function Documents({ courses, savedLayout }) {
             summary: `${total} ${total === 1 ? t('documento') : t('documentos')}`,
             body: (
                 <>
-                    <label className="pn-search">
+                    {courses.length > 0 && <label className="pn-search">
                         <span className="pn-sr">{t('Procurar nos documentos')}</span>
-                        <input type="search" placeholder={t('Procurar nos documentos')} value={query} onChange={(e) => setQuery(e.target.value)} />
-                    </label>
+                        <input type="search" placeholder={t('Procurar')} value={query} onChange={(e) => setQuery(e.target.value)} />
+                    </label>}
                     {courses.map((c) => (
                         <button key={c.id} type="button" className={`pn-c-row ${c.id === selected ? 'pn-on' : ''}`} onClick={() => setSelected(c.id)}>
                             <img src={c.image} alt="" loading="lazy" />

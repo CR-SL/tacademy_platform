@@ -14,11 +14,13 @@ function Detail({ r }) {
             <div className="pn-score pn-disp">{r.score}%</div>
             <p>
                 {r.passed ? t('Passaste') : t('Ainda não passaste')}{t(': a nota mínima é :min%. Tentativa :n de :max.', { min: r.minimum, n: r.attempt, max: r.attempts })}
+                {r.tries > 1 && <>{' '}{t('A tua melhor nota: :n%.', { n: r.best })}</>}
+                {!r.done && <>{' '}{r.left === 0 ? t('Já usaste todas as tentativas.') : r.left === 1 ? t('Tens mais 1 tentativa.') : t('Tens mais :n tentativas.', { n: r.left })}</>}
             </p>
             {r.hasAnswers ? (
                 <>
                     <div className="pn-note-b">
-                        <span className="pn-lab">{t('Correu bem')}</span>
+                        <span className="pn-lab">{t('Respostas certas')}</span>
                         {t('Acertaste em :right de :total perguntas.', { right: r.right, total: r.total })}
                     </div>
                     <div className="pn-note-b">
@@ -32,7 +34,8 @@ function Detail({ r }) {
                 <div className="pn-note-b">{t('Esta tentativa não tem o detalhe das respostas.')}</div>
             )}
             <div className="pn-acts">
-                <Link href={r.url} className="ui-btn">{t('Rever a aula')}</Link>
+                {r.retryUrl && <Link href={r.retryUrl} className="ui-btn">{r.final ? t('Repetir a avaliação') : t('Repetir o teste')}</Link>}
+                <Link href={r.url} className={r.retryUrl ? 'ui-btn ui-btn-soft' : 'ui-btn'}>{t('Rever a aula')}</Link>
                 {r.courseId && <Link href={`/dashboard?conversa=${r.courseId}`} className="ui-btn ui-btn-soft">{t('Perguntar ao formador')}</Link>}
             </div>
         </div>
@@ -54,7 +57,7 @@ export default function Assessments({ results, savedLayout }) {
                 <button key={r.id} type="button" className={`pn-a-row ${r.id === selected ? 'pn-on' : ''}`} onClick={() => setSelected(r.id)}>
                     <span className="pn-lab">{r.final ? t('Avaliação final ·') : t('Teste ·')}{' '}{r.date}</span>
                     <b>{r.title}</b>
-                    <small>{r.course}</small>
+                    <small>{r.course} · {t('Tentativa :n de :max', { n: r.attempt, max: r.attempts })}</small>
                     <em className={r.passed ? '' : 'pn-fail'}>{r.score}%</em>
                 </button>
             )) : <p className="pn-empty">{t('Ainda não fizeste nenhum teste.')}</p>,

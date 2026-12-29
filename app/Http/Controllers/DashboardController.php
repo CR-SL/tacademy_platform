@@ -29,6 +29,7 @@ class DashboardController extends Controller
         $pending = $learns ? [...$area->deadlines($user), ...$area->pending($user)] : [];
         $pending = [...$tasks->forUser($user, $courses, $messages, $pending), ...$pending, ...$work->tasks($user)];
 
+        $documents = $learns ? $area->recentDocuments($user) : null;
         $learning = $learns ? [
             'courses' => $courses,
             'resume' => $area->resume($user),
@@ -38,7 +39,8 @@ class DashboardController extends Controller
             'notes' => $area->notes($user),
             'suggestions' => $area->suggestions($user),
             // Caixa "Os meus documentos": os ficheiros mais recentes dos seus cursos
-            'documents' => $area->recentDocuments($user),
+            'documents' => $documents['items'],
+            'documentsTotal' => $documents['total'],
         ] : [];
 
         return Inertia::render('Dashboard', [

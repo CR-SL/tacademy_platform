@@ -39,12 +39,18 @@ class AdminController extends Controller
         return self::NEEDS[$section] === null ? $user->isAdmin() : $user->canDo(self::NEEDS[$section]);
     }
 
+    /** As secções do menu lateral desta pessoa. */
+    private static function allowed(User $user): array
+    {
+        return array_values(array_filter(self::SECTIONS, fn ($s) => self::opens($user, $s)));
+    }
+
     public function __construct(private AdminStats $stats) {}
 
     public function index(Request $request, ?string $section = null): Response|RedirectResponse
     {
         $user = $request->user();
-        $allowed = array_values(array_filter(self::SECTIONS, fn ($s) => self::opens($user, $s)));
+        $allowed = self::allowed($user);
         abort_if($allowed === [], 403);
         $section ??= $allowed[0];
         if (! in_array($section, $allowed, true)) {
@@ -101,6 +107,7 @@ class AdminController extends Controller
                 'canEdit' => $request->user()->can('update', $course),
             ],
             'stats' => $this->stats->course($course),
+            'sections' => self::allowed($request->user()),
             'days' => AdminStats::DAYS,
         ]);
     }
@@ -149,12 +156,18 @@ class AdminController extends Controller
         $q = trim((string) $request->query('q', ''));
         $role = $request->query('perfil');
         $filter = $request->query('filtro');
+        $sort = in_array($request->query('ordem'), ['perfil', 'atividade'], true) ? $request->query('ordem') : 'nome';
+        $dir = $request->query('sentido') === 'desc' ? 'desc' : 'asc';
         $users = User::withTrashed()->with(['role', 'company'])->withCount('enrollments')
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))
             ->when($role, fn ($w) => $w->whereHas('role', fn ($r) => $r->where('name', $role)))
             ->when($filter === 'desativadas', fn ($w) => $w->onlyTrashed())
             ->when($filter === 'nunca', fn ($w) => $w->whereNull('last_active_at'))
-            ->orderByRaw('deleted_at is not null')->orderBy('name')
+            ->orderByRaw('deleted_at is not null')
+            ->when($sort === 'perfil', fn ($w) => $w->orderBy(Role::select('name')->whereColumn('roles.id', 'users.role_id'), $dir))
+            // Quem nunca entrou fica sempre no fim
+            ->when($sort === 'atividade', fn ($w) => $w->orderByRaw('last_active_at is null')->orderBy('last_active_at', $dir))
+            ->orderBy('name', $sort === 'nome' ? $dir : 'asc')->orderBy('id')
             ->paginate(25)->withQueryString();
 
         return [
@@ -173,7 +186,7 @@ class AdminController extends Controller
             ]),
             'counts' => Role::withCount('users')->pluck('users_count', 'name'),
             'roles' => $this->roles(),
-            'filters' => ['q' => $q, 'perfil' => $role, 'filtro' => $filter],
+            'filters' => ['q' => $q, 'perfil' => $role, 'filtro' => $filter, 'ordem' => $sort === 'nome' ? null : $sort, 'sentido' => $dir === 'desc' ? 'desc' : null],
         ];
     }
 
@@ -182,6 +195,8 @@ class AdminController extends Controller
         return [
             'roles' => $this->roles(),
             'permissions' => collect(Permissions::ALL)->map(fn ($label, $key) => ['key' => $key, 'label' => __($label)])->values(),
+            // Quantas pessoas tem cada perfil: aparece antes de guardar
+            'counts' => Role::withCount('users')->pluck('users_count', 'name'),
             'granted' => Role::all()->mapWithKeys(fn (Role $r) => [$r->name => $r->permissionKeys()]),
         ];
     }

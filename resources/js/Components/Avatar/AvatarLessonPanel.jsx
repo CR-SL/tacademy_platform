@@ -150,6 +150,8 @@ export function AvatarTestPicker({ tests, current = null, final = null, onPick }
                     <p>{tests.length > 1
                         ? t(':n de :total feitos · podes fazer os testes pela ordem que quiseres', { n: doneCount, total })
                         : t(':n de :total feitos', { n: doneCount, total })}</p>
+                    {/* Testes livres (D9, 2026-12-28): podem fazer-se antes de acabar as aulas */}
+                    {tests.length > 0 && <p><b>{t('Podes fazer um teste antes de acabares a aula.')}</b> {t('As aulas com vídeo só ficam concluídas quando vires 90% do vídeo.')}</p>}
                 </header>
                 <ol className="ax-path">
                     {tests.map((x, i) => {

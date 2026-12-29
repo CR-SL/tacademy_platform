@@ -27,9 +27,9 @@ export default function MessagesPanel({ messages, startWith, empty }) {
 
     // Aberta a partir de uma tarefa do Início (?conversa=…): marca como lida e mostra a caixa
     useEffect(() => {
-        if (!startWith || !thread) return;
-        if (thread.unread) router.post('/plataforma/mensagens/lidas', { course_id: thread.course_id, student_id: thread.student_id }, options);
-        threadRef.current?.closest('.pn-box')?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        if (!startWith) return;
+        if (thread?.unread) router.post('/plataforma/mensagens/lidas', { course_id: thread.course_id, student_id: thread.student_id }, options);
+        document.querySelector('[data-mod="mensagens"]')?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

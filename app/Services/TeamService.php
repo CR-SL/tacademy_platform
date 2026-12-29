@@ -195,9 +195,13 @@ class TeamService
         }
     }
 
+    /** Dias sem atividade, ou sem começar depois de receber o curso, a partir dos quais a pessoa precisa de atenção. */
+    public const STALLED_DAYS = 10;
+
     /**
      * Porque é que uma pessoa da equipa (uma linha de report()['members']) precisa de atenção, ou null.
-     * A mesma regra nos Pendentes do team leader e na caixa Equipa do Início.
+     * A mesma regra nos Pendentes do team leader, nas caixas Equipa e Equipas do Início e nas páginas da equipa
+     * (aí por curso: needsAttention em TeamReport.jsx).
      */
     public static function attentionReason(array $member): ?string
     {
@@ -206,7 +210,8 @@ class TeamService
         return match (true) {
             $member['invited'] => __('Ainda não entrou'),
             $courses->contains(fn ($s) => $s['late']) => __('Fora do prazo'),
-            $courses->contains(fn ($s) => $s['stalled']) => __('Parado há mais de 10 dias'),
+            $courses->contains(fn ($s) => $s['stalled']) => __('Parado há mais de :days dias', ['days' => self::STALLED_DAYS]),
+            $courses->contains(fn ($s) => $s['notStarted']) => __('Ainda não começou'),
             default => null,
         };
     }
@@ -288,6 +293,9 @@ class TeamService
                         $done = $mine->where('status', 'completed')->count();
                         $last = $mine->max('updated_at');
                         $e = $enrolled->get($c->id);
+                        // Recebeu o curso há mais de STALLED_DAYS e ainda não viu nenhuma aula nem fez nenhum teste
+                        $since = $e?->assigned_at ?? $e?->enrolled_at;
+                        $tried = $scores->contains(fn ($q) => $ids->contains($q->lesson_id) || ($q->lesson_id === null && $q->final_of === $c->id));
                         $deadline = $e?->deadlineInfo($ids->isNotEmpty() && $done >= $ids->count());
 
                         return [$c->id => [
@@ -301,7 +309,8 @@ class TeamService
                             'progress' => $ids->count() ? (int) round($done / $ids->count() * 100) : 0,
                             'score' => $this->teamScore($c, $scores->whereIn('lesson_id', $ids)->pluck('best'), $scores->whereNull('lesson_id')->where('final_of', $c->id)->max('best')),
                             'last' => $last ? \Illuminate\Support\Carbon::parse($last)->diffForHumans() : null,
-                            'stalled' => $last && \Illuminate\Support\Carbon::parse($last)->lt(now()->subDays(10)) && $done < $ids->count(),
+                            'stalled' => $last && \Illuminate\Support\Carbon::parse($last)->lt(now()->subDays(self::STALLED_DAYS)) && $done < $ids->count(),
+                            'notStarted' => ! $last && ! $tried && $ids->isNotEmpty() && (bool) $since?->lt(now()->subDays(self::STALLED_DAYS)),
                             'certificate' => $certified->has($u->id.'-'.$c->id),
                         ]];
                     })->all(),

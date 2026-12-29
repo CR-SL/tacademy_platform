@@ -7,6 +7,9 @@ import { t } from '@/i18n';
 // Atalhos: "/" ou Ctrl/⌘+K abrem; setas escolhem; Enter abre; Esc fecha.
 
 
+// O curso aberto a partir da pesquisa: ao fechá-lo, o catálogo devolve o foco à lupa
+export const lastSearch = { course: null };
+
 export function SearchIcon({ size = 20 }) {
     return (
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -106,6 +109,7 @@ export default function TopSearch() {
     const go = (item) => {
         if (item.file) { window.open(item.url, '_blank', 'noopener'); return; }
         setOpen(false);
+        lastSearch.course = new URL(item.url, window.location.origin).searchParams.get('curso');
         router.visit(item.url);
     };
 
@@ -163,6 +167,7 @@ export default function TopSearch() {
         <>
             <button
                 ref={button}
+                id="ts-button"
                 type="button"
                 className="pn-icon"
                 aria-label={t('Pesquisar')}

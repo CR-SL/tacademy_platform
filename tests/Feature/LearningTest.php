@@ -308,10 +308,10 @@ class LearningTest extends TestCase
     public function test_the_course_page_shows_where_the_student_stopped_in_a_video(): void
     {
         $u = $this->student();
-        LessonProgress::create(['user_id' => $u->id, 'lesson_id' => $this->l[0]->id, 'status' => 'in_progress', 'last_position_seconds' => 462, 'video_duration_seconds' => 720]);
+        LessonProgress::create(['user_id' => $u->id, 'lesson_id' => $this->l[0]->id, 'status' => 'in_progress', 'last_position_seconds' => 462, 'watched_seconds' => 410, 'video_duration_seconds' => 720]);
 
         $this->actingAs($u)->get('/plataforma/meus-cursos?curso=curso-de-teste')->assertInertia(fn ($p) => $p
-            ->where('detail.program.0.lessons.0.position', ['at' => '7:42', 'of' => '12:00'])
+            ->where('detail.program.0.lessons.0.position', ['at' => '7:42', 'of' => '12:00', 'watched' => 56, 'needed' => 90])
             ->where('detail.program.0.lessons.1.position', null));
     }
 

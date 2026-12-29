@@ -103,7 +103,7 @@ class StudentArea
                 'state' => $lessons->isNotEmpty() && $finished === $lessons->count() ? 'feito' : ($finished === 0 ? 'novo' : 'curso'),
                 'expired' => $expiry?->isPast() ?? false,
                 'expires' => $expiry?->format('d/m/Y'),
-                'completed' => $e->completed_at?->translatedFormat('j M Y'),
+                'completed' => $e->completed_at?->format('d/m/Y'),
                 'assigned' => $e->assigned_at?->format('d/m/Y'),
                 'deadline' => $expiry?->isPast() ? null : $e->deadlineInfo($lessons->isNotEmpty() && $finished === $lessons->count()),
             ];
@@ -195,6 +195,11 @@ class StudentArea
         if (! $p || ! $this->learning->isVideo($lesson) || $p->last_position_seconds <= 0) {
             return null;
         }
+        // Onde parou não explica porque é que a aula não conclui (quem salta para o fim para aos 6:22 de 6:22): conta o que viu
+        $watched = $this->learning->watchedPercent($lesson, $p);
+        if ($watched !== null) {
+            return __('Visto :n% · precisas de :min%', ['n' => $watched, 'min' => (int) round(LearningService::VIDEO_THRESHOLD * 100)]);
+        }
         $duration = $this->learning->videoDuration($lesson, $p);
 
         return $duration
@@ -279,14 +284,20 @@ class StudentArea
             // Os testes e a avaliação final (sem os exercícios, que não têm nota)
             ->filter(fn ($a) => $a->quiz?->graded !== false && ($a->quiz?->lesson?->module?->course || $a->quiz?->course));
 
+        // Só se repete um teste de um curso a que ainda se tem acesso
+        $open = $this->enrollments($user)->reject(fn ($e) => $this->isExpired($e))->pluck('course_id');
+        $byQuiz = $attempts->groupBy('quiz_id');
         $counter = [];
-        $rows = $attempts->map(function (QuizAttempt $a) use (&$counter) {
+        $rows = $attempts->map(function (QuizAttempt $a) use (&$counter, $byQuiz, $open) {
             $counter[$a->quiz_id] = ($counter[$a->quiz_id] ?? 0) + 1;
             $quiz = $a->quiz;
             $lesson = $quiz->lesson; // null na avaliação final
             $course = $lesson?->module?->course ?? $quiz->course;
             $lesson ??= $this->courseLessons($course->loadMissing('modules.lessons'))->first();
             $answers = $a->answers ?? [];
+            $all = $byQuiz->get($a->quiz_id);
+            $passed = $all->contains('passed', true);
+            $left = $passed ? 0 : max(0, $this->learning->maxAttempts($quiz) - $all->count());
             $right = $quiz->questions->filter(fn ($q) => $q->options->firstWhere('id', (int) ($answers[$q->id] ?? 0))?->is_correct);
 
             return [
@@ -301,6 +312,12 @@ class StudentArea
                 'passed' => $a->passed,
                 'attempt' => $counter[$a->quiz_id],
                 'attempts' => $this->learning->maxAttempts($quiz),
+                'tries' => $all->count(),
+                'best' => $all->max('score'),
+                'done' => $passed, // passou nalguma tentativa: já não se repete
+                'left' => $left,
+                // Abre a aula já no teste (ou na avaliação final)
+                'retryUrl' => $left && $lesson && $open->contains($course->id) ? $this->lessonUrl($course, $lesson).'?abrir='.($quiz->lesson_id ? 'teste' : 'final') : null,
                 'minimum' => $quiz->passing_score ?: 70,
                 'hasAnswers' => $answers !== [],
                 'right' => $right->count(),
@@ -356,7 +373,11 @@ class StudentArea
                     'name' => $f->name,
                     'lesson' => $l->title,
                     'size' => $f->size,
-                    'type' => $f->kind() === 'slides' ? 'Slides' : $this->fileType($f->name.' '.$f->path),
+                    'type' => match ($f->kind()) {
+                        'slides' => 'Slides',
+                        'image' => 'Imagem',
+                        default => $this->fileType($f->name.' '.$f->path),
+                    },
                     'link' => $f->isLink(),
                     'url' => $f->url(),
                 ]))->values(),
@@ -378,12 +399,10 @@ class StudentArea
     /** Ficheiros mais recentes dos cursos do aluno, para a caixa "Os meus documentos" do Início. */
     public function recentDocuments(User $user, int $limit = 6): array
     {
-        return collect($this->documents($user))
-            ->flatMap(fn ($c) => collect($c['sections'])->flatMap(fn ($s) => collect($s['files'])->map(fn ($f) => [...$f, 'course' => $c['title']])))
-            ->sortByDesc('id')
-            ->take($limit)
-            ->values()
-            ->all();
+        $files = collect($this->documents($user))
+            ->flatMap(fn ($c) => collect($c['sections'])->flatMap(fn ($s) => collect($s['files'])->map(fn ($f) => [...$f, 'course' => $c['title']])));
+
+        return ['items' => $files->sortByDesc('id')->take($limit)->values()->all(), 'total' => $files->count()];
     }
 
     private function fileType(string $name): string
@@ -514,7 +533,9 @@ class StudentArea
                     $missing[] = __('Concluir :min% das aulas (tens :now%)', ['min' => $s['min_progress'], 'now' => $s['progress']]);
                 }
                 if (! $s['score_ok']) {
-                    $missing[] = __('Nota mínima de :min% nos testes (tens :now%)', ['min' => $s['min_score'], 'now' => $s['score']]);
+                    $missing[] = $s['score_stuck']
+                        ? __('Nota média de :min% nos testes (tens :now%)', ['min' => $s['min_score'], 'now' => $s['score']])
+                        : __('Nota média de :min% nos testes (tens :now%; os testes por fazer contam como 0)', ['min' => $s['min_score'], 'now' => $s['score']]);
                 }
                 if (! $s['attendance_ok']) {
                     $missing[] = __('Presença confirmada pelo formador');
@@ -526,8 +547,16 @@ class StudentArea
                     'url' => '/plataforma/meus-cursos?curso='.$e->course->slug,
                     'progress' => $s['progress'],
                     'missing' => $missing,
+                    'stuck' => $s['score_stuck'],
+                    'courseId' => $e->course->instructor_id ? $e->course->id : null,
                 ];
             })->values();
+
+        // Concluídos em cursos sem certificado: dizer porque é que não há nenhum
+        $without = collect($this->courses($user))->where('state', 'feito')
+            ->whereIn('id', $this->enrollments($user)->filter(fn (Enrollment $e) => ! $e->course->certificate_enabled)->pluck('course_id'))
+            ->whereNotIn('id', $issued->pluck('course_id'))
+            ->map(fn ($c) => ['title' => $c['title'], 'image' => $c['image'], 'url' => $c['url']])->values();
 
         return [
             'issued' => $issued->map(fn (Certificate $c) => [
@@ -538,6 +567,7 @@ class StudentArea
                 'url' => '/plataforma/meus-cursos?curso='.$c->course->slug,
             ])->values()->all(),
             'coming' => $coming->all(),
+            'without' => $without->all(),
         ];
     }
 

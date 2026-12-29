@@ -39,6 +39,9 @@ class PanelLayoutController extends Controller
             'collapsed.*' => ['string', 'max:30'],
             'hidden' => ['present', 'array', 'max:'.self::MAX_PANELS],
             'hidden.*' => ['string', 'max:30'],
+            // Telemóvel: as caixas fechadas são à parte das do computador (a ordem só se usa no telemóvel)
+            'phoneHidden' => ['sometimes', 'array', 'max:'.self::MAX_PANELS],
+            'phoneHidden.*' => ['string', 'max:30'],
             'order' => ['present', 'array', 'max:'.self::MAX_PANELS],
             'order.*' => ['string', 'max:30'],
         ]);

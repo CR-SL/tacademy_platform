@@ -29,11 +29,11 @@ export default function StepAvatar({ c, update, canAvatar, canManageAvatar }) {
                                     <input id="f-avatar-name" className={inputCls} value={c.avatar_name ?? ''} maxLength={40} placeholder="Alex" autoComplete="off"
                                         onChange={(e) => update((d) => { d.avatar_name = e.target.value; })} />
                                 </Field>
-                                <Field label={t('PAL ID do avatar de ajuda')} id="f-avatar-pal" required hint={t('A persona no Tavus que tira as dúvidas sobre a matéria do curso.')}>
+                                <Field label={t('Código do avatar (PAL ID)')} id="f-avatar-pal" required hint={t('Cada avatar tem um código na plataforma dos avatares: copia-o de lá e cola-o aqui.')}>
                                     <input id="f-avatar-pal" className={`${inputCls} font-mono`} value={c.avatar_pal_id} maxLength={64} placeholder="p18d6e1b675e" autoComplete="off" spellCheck={false}
                                         onChange={(e) => update((d) => { d.avatar_pal_id = e.target.value.trim(); })} />
                                 </Field>
-                                <Field label={t('FACE ID')} id="f-avatar-face" hint={t('O rosto do avatar. Vazio = o rosto do PAL.')}>
+                                <Field label={t('Código do rosto (FACE ID)')} id="f-avatar-face" hint={t('Só para mudar o rosto. Vazio = o rosto que o avatar já tem.')}>
                                     <input id="f-avatar-face" className={`${inputCls} font-mono`} value={c.avatar_face_id} maxLength={64} placeholder="rdea4449f835" autoComplete="off" spellCheck={false}
                                         onChange={(e) => update((d) => { d.avatar_face_id = e.target.value.trim(); })} />
                                 </Field>

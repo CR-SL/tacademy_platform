@@ -13,7 +13,11 @@ class LocaleController extends Controller
     public function __invoke(Request $request): RedirectResponse
     {
         $data = $request->validate(['locale' => ['required', Rule::in(SetLocale::LOCALES)]]);
-        $request->user()?->forceFill(['locale' => $data['locale']])->save();
+        if ($user = $request->user()) {
+            $user->forceFill(['locale' => $data['locale']])->save();
+        } else {
+            $request->session()->put(SetLocale::CHOSEN, $data['locale']); // fica na conta ao entrar (SetLocale::adopt)
+        }
 
         return back()->withCookie(cookie()->forever(SetLocale::COOKIE, $data['locale']));
     }

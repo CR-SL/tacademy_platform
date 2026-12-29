@@ -1,7 +1,6 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Dropdown from '@/Components/Dropdown';
-import Logo from '@/Components/Logo';
 import ThemeToggle from '@/Components/ThemeToggle';
 import VideoPlayer from '@/Components/Learn/VideoPlayer';
 import QuizRunner from '@/Components/Learn/QuizRunner';
@@ -10,7 +9,7 @@ import AttachmentViewer, { canView, GOOGLE, IconOut } from '@/Components/Learn/A
 import LessonNotes from '@/Components/Learn/LessonNotes';
 import MicCheck from '@/Components/Learn/MicCheck';
 import { ModulesRail, ModuleSheet, ModulesStrip } from '@/Components/Learn/LessonModules';
-import { IconCheck, IconDoc, IconDown, IconDownload, IconHelp, IconLeft, IconPen, IconRight, IconSide, IconSwap, IconUser, IconVideo, IconX } from '@/Components/Learn/LessonIcons';
+import { IconBack, IconCheck, IconClipboard, IconDoc, IconDown, IconDownload, IconHelp, IconLeft, IconList, IconPen, IconRight, IconSide, IconSwap, IconUser, IconVideo, IconX } from '@/Components/Learn/LessonIcons';
 import { FlashToast, Toast, useFocusTrap } from '@/Components/ui';
 import AvatarLessonPanel, { AvatarActivityPanel, AvatarEvaluationPanel, AvatarTestPicker, endEvaluationCall, startEvaluationCall } from '@/Components/Avatar/AvatarLessonPanel';
 import { PlatformNav } from '@/Layouts/StudentLayout';
@@ -52,7 +51,7 @@ const fileSize = (b) => (!b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b
 // place: em que lugar está cada painel (L1/L2 à esquerda, R1/R2 à direita; 1 em cima, 2 em baixo)
 const PLACES = { ask: 'L1', video: 'L2', material: 'R1', notes: 'R2' };
 // video/ask: o vídeo e o avatar ficam abertos ou fechados como o aluno os deixou, também ao mudar de módulo (2026-11-16)
-const memory = { video: true, ask: false, material: true, notes: true, rail: false, splitX: null, splitR: 55, splitL: 55, splitRow: 60, splitM: 38, place: PLACES };
+const memory = { video: true, ask: false, material: true, notes: true, rail: false, splitX: null, splitR: 55, splitL: 55, splitRow: 60, splitM: null, place: PLACES };
 
 function useMobile() {
     const query = '(max-width: 767px)';
@@ -144,9 +143,9 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const [showMaterial, setShowMaterial] = useState(() => {
         if (!materialWorth) return false;
         if (!hasPlayer) return true;
-        return !mobile && memory.material;
+        return mobile || memory.material; // no telemóvel abre no Material (2026-12-28)
     });
-    const [showNotes, setShowNotes] = useState(() => nothing || (!avatarOnly && (mobile ? hasPlayer : memory.notes)));
+    const [showNotes, setShowNotes] = useState(() => nothing || (!avatarOnly && (mobile ? hasPlayer && !materialWorth : memory.notes)));
     const [showChecks, setShowChecks] = useState(false);
     const [ask, setAsk] = useState(() => avatarOnly || (!!askAvatar && !mobile && memory.ask));
     const [evaluation, setEvaluation] = useState(null); // null | 'intro' | 'run'
@@ -351,6 +350,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const hasLeft = on[at.L1] || on[at.L2];
     const rightItems = (on[at.R1] ? 1 : 0) + (on[at.R2] ? 1 : 0);
     const hasRight = rightItems > 0;
+    // Telemóvel e tablet ao alto (painéis por baixo do vídeo): altura do vídeo em 16:9, até o aluno arrastar a divisória
+    const splitTop = splitM ? `${splitM}%` : videoOn && !avatarOn ? 'min(calc(100vw * 9 / 16), 60%)' : videoOn ? '64%' : '50%';
     const asRow = !hasLeft && rightItems === 2 && !mobile;
     const leftPct = splitX ?? ((rightItems === 2 || showNotes) ? 62 : 50);
     const leftGrow = !hasLeft ? 0 : !hasRight ? 1 : leftPct;
@@ -370,7 +371,10 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const hint = !canSave || done || evalKind === 'quiz' || !hasPlayer
         ? null
         : progress.noDuration ? t('Esta aula fica concluída quando o formador indicar a duração do vídeo.')
-        : !videoReady ? t('Faltam :v1 de vídeo', { v1: fmt(needed - watched) }) : null;
+        : !videoReady ? <><b>{t('Vê 90% do vídeo para concluir a aula')}</b> <span>{t('Faltam :time', { time: fmt(needed - watched) })}</span></> : null;
+    // Até 1100px a barra de baixo não tem espaço para a regra: fica numa linha junto do vídeo (lote 7)
+    const rule = hint && videoOn && <p className="al-rule">{hint}</p>;
+    const courseUrl = mode === 'enrolled' ? `/plataforma/meus-cursos?curso=${course.slug}` : mode === 'sample' ? `/plataforma/cursos?curso=${course.slug}` : `/plataforma/cursos/${course.slug}`;
     const nextOpen = next?.open && !running;
     const prevOpen = prev && !running;
 
@@ -466,21 +470,28 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         setTimeout(() => document.getElementById('al-quiz')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 80);
     };
 
+    // "Repetir o teste" em Avaliações abre a aula já no teste (?abrir=teste) ou na avaliação final (?abrir=final)
+    useEffect(() => {
+        const wanted = new URLSearchParams(window.location.search).get('abrir');
+        if (wanted === 'final' && finalMode === 'questions' && finalQuiz) openFinal();
+        if (wanted === 'teste' && hasQuiz) openQuiz();
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
     const tools = (
         <div className="al-tools" role="group" aria-label={t('O que mostrar')}>
             {/* Só os botões do que esta aula tem (2026-11-26); as notas do aluno estão sempre */}
-            {hasPlayer && <button type="button" className="al-sw" data-tip={t('Vídeo')} aria-label={t('Vídeo')} aria-pressed={videoOn} disabled={finalOpen} onClick={toggleVideo}><IconVideo /></button>}
-            {(materialWorth || finalOpen) && <button type="button" className="al-sw" data-tip={t('Material')} aria-label={t('Material')} aria-pressed={showMaterial} onClick={finalOpen ? closeFinal : toggleMaterial}><IconDoc /></button>}
-            <button type="button" className="al-sw" data-tip={t('Notas')} aria-label={t('Notas')} aria-pressed={showNotes} disabled={finalOpen} onClick={toggleNotes}><IconPen /></button>
-            {avatarHere && <button type="button" className="al-sw" data-tip={askAvatar?.name || 'Alex'} aria-label={t('Falar com :name', { name: askAvatar?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running || finalOpen} onClick={toggleAsk}><IconUser /></button>}
+            {hasPlayer && <button type="button" className="al-sw" aria-pressed={videoOn} disabled={finalOpen} onClick={toggleVideo}><i><IconVideo /></i><span>{t('Vídeo')}</span></button>}
+            {(materialWorth || finalOpen) && <button type="button" className="al-sw" aria-pressed={showMaterial} onClick={finalOpen ? closeFinal : toggleMaterial}><i><IconDoc /></i><span>{t('Material')}</span></button>}
+            <button type="button" className="al-sw" aria-pressed={showNotes} disabled={finalOpen} onClick={toggleNotes}><i><IconPen /></i><span>{t('Notas')}</span></button>
+            {avatarHere && <button type="button" className="al-sw" aria-label={t('Falar com :name', { name: askAvatar?.name || 'Alex' })} aria-pressed={avatarOn} disabled={running || finalOpen} onClick={toggleAsk}><i><IconUser /></i><span>{askAvatar?.name || 'Alex'}</span></button>}
             <span className="div" />
             {finalOpen && <span className="al-lock">{t('Avaliação final: as outras caixas ficam fechadas')}</span>}
             {/* Teste da aula (questionário): abre no Material */}
-            {hasQuiz && <button type="button" className="al-ev" onClick={() => { if (finalOpen) closeFinal(); openQuiz(); }}><IconDoc />{lesson.kind === 'exercicio' ? t('Exercício') : t('Teste')}</button>}
+            {hasQuiz && <button type="button" className="al-sw" onClick={() => { if (finalOpen) closeFinal(); openQuiz(); }}><i><IconList /></i><span>{lesson.kind === 'exercicio' ? t('Exercício') : t('Teste')}</span></button>}
             {/* Avaliação (2026-12-03): a lista dos testes com avatar e da avaliação final; escolhido, abre a página amarela
                 (a avaliação final com perguntas abre no Material) */}
             {hasPicker && (
-                <button type="button" className={`al-ev ${picker || evaluation ? 'on' : ''}`} aria-pressed={picker} disabled={running} onClick={() => (evaluation === 'intro' ? setEvaluation(null) : togglePicker())}><IconUser />{t('Avaliação')}</button>
+                <button type="button" className={`al-sw ${evaluation ? 'on' : ''}`} aria-pressed={picker} disabled={running} onClick={() => (evaluation === 'intro' ? setEvaluation(null) : togglePicker())}><i><IconClipboard /></i><span>{t('Avaliação')}</span></button>
             )}
         </div>
     );
@@ -621,17 +632,14 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     };
 
     return (
-        <div className="al" style={{ '--al-split': `${splitM}%` }}>
+        <div className="al" style={{ '--al-split': splitTop }}>
             <Head title={`${lesson.title} · ${course.title}`} />
 
             {/* A barra da plataforma (janelas largas): o aluno passa para os outros separadores sem sair pelo menu */}
             <PlatformNav className="al-nav" activeKey={mode === 'enrolled' ? 'mine' : 'catalog'} />
 
             <header className="al-head">
-                <Link className="al-logo" href={mode === 'enrolled' ? `/plataforma/meus-cursos?curso=${course.slug}` : mode === 'sample' ? `/plataforma/cursos?curso=${course.slug}` : `/plataforma/cursos/${course.slug}`} aria-label={t('Voltar ao curso :title', { title: course.title })}>
-                    <Logo className="al-logo-full" label={false} />
-                    <Logo variant="mark" className="al-logo-mark" label={false} />
-                </Link>
+                <Link href={courseUrl} className="al-back" aria-label={t('Voltar ao curso')}><IconBack /><span>{t('Voltar ao curso')}</span></Link>
                 <div className="al-head-t">
                     <span className="n">{numOf(lesson.ulid)}</span>
                     <b>{moduleOfLesson?.title}</b>
@@ -668,6 +676,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                         {sections[at.L1](splitL)}
                         <Split key="split-l" dir="h" shown={on[at.L1] && on[at.L2]} value={splitL} onChange={(v) => setSplitL(clampSplit(v))} />
                         {sections[at.L2](100 - splitL)}
+                        {!hasRight && rule}
                     </div>
 
                     {hasLeft && hasRight && (
@@ -683,6 +692,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                     <Split dir="v" shown={hasLeft && hasRight} value={leftPct} onChange={(v) => setSplitX(clampSplit(v))} boxOf={() => stage.current} />
 
                     <div className={`al-col right ${hasRight ? '' : 'none'} ${asRow ? 'row' : ''}`} style={{ flexGrow: rightGrow }}>
+                        {hasRight && rule}
                         {sections[at.R1](topGrow)}
                         <Split key="split-r" dir={asRow ? 'v' : 'h'} shown={rightItems === 2} value={topGrow} onChange={(v) => (asRow ? setSplitRow : setSplitR)(clampSplit(v))} />
                         {sections[at.R2](100 - topGrow)}
@@ -738,6 +748,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
             ) : (
                 <footer className="al-foot">
                     <div className="al-f-l">
+                        <Link href={courseUrl} className="al-back"><IconBack />{t('Voltar ao curso')}</Link>
                         <button type="button" className={`al-f-b ${rail ? 'on' : ''}`} disabled={running} aria-expanded={rail} onClick={() => setRail(!rail)}><IconSide />{t('Módulos')}</button>
                         {/* Janelas largas: o módulo e a aula ficam aqui (o cabeçalho da aula dá lugar à barra da plataforma) */}
                         <div className="al-f-t" title={`${moduleOfLesson?.title ?? ''} · ${lesson.title}`}>

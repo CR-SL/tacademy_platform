@@ -15,6 +15,7 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 | Lotes 1 a 5 | Correções pequenas | Nada: pode começar já |
 | Lotes 6 a 10 | Mudanças de ecrã, com exemplo antes de alterar | Decisões D |
 | Lotes 11 a 13 | Trabalho maior | Decisões D |
+| Lote 14 | Compras na aplicação, no fim | Informações da easypay |
 | Servidor final (S) | O que só se liga ou testa no servidor novo | Servidor, domínio, fornecedores |
 | Testes (T) | Com pessoas e aparelhos reais | Lotes 1 a 10 |
 
@@ -24,108 +25,105 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 
 ## A. Correções pequenas (sem decisões)
 
-### Lote 1 · Compras e equipas (F20, F21)
-- [ ] Início do gestor: o número de compras é o total, não só as 6 mostradas, e inclui as de minutos (código)
-- [ ] "pago há…" só nas compras pagas; nas outras, "à espera de pagamento há…" (código)
-- [ ] "Autorizar" no Início abre o pedido, onde se escreve a referência; hoje, nas compras com valor, falha sem mostrar o erro (código)
-- [ ] Mostrar o valor em € e o número do pedido em cada compra (código)
-- [ ] Equipas: quem nunca começou um curso passa a contar em "Precisam de atenção" ao fim de alguns dias (código)
-- [ ] Equipas no Início: em vez de "em dia", dizer quantos estão parados ou por começar (código)
-- [ ] Nome da pessoa e do curso nos botões "Autorizar" e "Desligar", para leitores de ecrã (código)
+### Lote 1 · Equipas (F20, F21) · feito a 2026-12-28
+- [x] Equipas: quem nunca começou um curso passa a contar em "Precisam de atenção" 10 dias depois de o receber (código)
+- [x] Equipas no Início: em vez de "em dia", dizer quantas pessoas precisam de atenção (código)
+- [x] Página da equipa vista pelo gestor: "Precisam de atenção" passa a contar também quem está fora do prazo, como na página do team leader (código, visto a 28/12)
+- [x] Nome do curso nos botões "Desligar" e "Desbloquear" do avatar, para leitores de ecrã (código)
 
-### Lote 2 · Aluno: progresso, testes e certificados (F10, F11, F03)
-- [ ] "Visto 57% · precisas de 90%" no Início e em Os meus cursos, em vez de só "Paraste aos 6:22 de 6:22" (código)
-- [ ] "Correu bem" passa a texto neutro quando não há respostas certas (código)
-- [ ] Avaliações: número da tentativa em cada linha, última e melhor nota, tentativas que faltam (código)
-- [ ] Botão "Repetir o teste" quando ainda há tentativas (código)
-- [ ] "Nota média" nos dois sítios, e dizer como contam os testes por fazer (código)
-- [ ] Curso concluído sem certificado: explicar porquê na página Certificados (código)
-- [ ] "9 testes" e "10 pendentes": "9 testes e 1 avaliação final" (código)
-- [ ] Documentos no Início: "6 mais recentes" e o total ao lado (código)
-- [ ] Botão para copiar o código do certificado; etiqueta "Válido" mais legível (ver)
+### Lote 2 · Aluno: progresso, testes e certificados (F10, F11, F03) · feito a 2026-12-28
+- [x] "Visto 57% · precisas de 90%" no Início e em Os meus cursos, em vez de só "Paraste aos 6:22 de 6:22" (código)
+- [x] "Correu bem" passa a texto neutro quando não há respostas certas (código)
+- [x] Avaliações: número da tentativa em cada linha, última e melhor nota, tentativas que faltam (código)
+- [x] Botão "Repetir o teste" quando ainda há tentativas (código)
+- [x] "Nota média" nos dois sítios, e dizer como contam os testes por fazer (código)
+- [x] Curso concluído sem certificado: explicar porquê na página Certificados (código)
+- [x] "9 testes" e "10 pendentes": "9 testes e 1 avaliação final" (código)
+- [x] Documentos no Início: "6 mais recentes" e o total ao lado (código)
+- [x] Botão para copiar o código do certificado (a etiqueta "Válido" passou para o lote 10)
 
-### Lote 3 · Catálogo e entrada (F05, F06, F07)
-- [ ] "1 aula" no singular, em PT e EN (código)
-- [ ] "Grátis" em vez de "0,00 €" (código)
-- [ ] Duração desconhecida deixa de aparecer como "0 min" (ver)
-- [ ] Botão "Entrar" no catálogo sem sessão (código)
-- [ ] Etiqueta nos cursos que o aluno já tem, com o progresso (código)
-- [ ] O Voltar do browser fecha o curso e fica no catálogo (código)
-- [ ] Fechar um curso aberto pela pesquisa devolve o teclado à pesquisa (ver)
-- [ ] Sugestões sem cursos repetidos quando são poucas (código)
-- [ ] A língua escolhida antes de entrar mantém-se depois de entrar e de sair (código)
-- [ ] Traduzir «nome@oficina.pt» e a mensagem de fim de sessão (código / ver)
-- [ ] "Não recebi o email" do convite com página e texto próprios (código)
-- [ ] PT · EN em recuperar a palavra-passe; link âmbar mais escuro (ver)
-- [ ] Ícone do Catálogo diferente do da pesquisa (ver)
-- [ ] Filtros do catálogo numa só linha no telemóvel (ver)
-- [ ] Língua do curso indicada no detalhe (ver)
-- [ ] Contactos: explicar as redes "Gestão de Talentos" (ver)
+### Lote 3 · Catálogo e entrada (F05, F06, F07) · feito a 2026-12-28
+- [x] "1 aula" no singular, em PT e EN (código)
+- [x] "Grátis" em vez de "0,00 €" (código)
+- [x] Duração desconhecida deixa de aparecer como "0 min" (ver)
+- [x] Botão "Entrar" no catálogo sem sessão (código)
+- [x] Etiqueta nos cursos que o aluno já tem, com o progresso (código)
+- [x] O Voltar do browser fecha o curso e fica no catálogo (código)
+- [x] Fechar um curso aberto pela pesquisa devolve o teclado à pesquisa (ver)
+- [x] Sugestões sem cursos repetidos quando são poucas (código)
+- [x] A língua escolhida antes de entrar mantém-se depois de entrar e de sair (código)
+- [x] Traduzir «nome@oficina.pt» e a mensagem de fim de sessão (código / ver)
+- [x] "Não recebi o email" do convite com página e texto próprios (código)
+- [x] PT · EN em recuperar a palavra-passe; link âmbar mais escuro (visto: o contraste já chega, 4,7:1)
+- [x] Ícone do Catálogo diferente do da pesquisa (ver)
+- [x] Filtros do catálogo numa só linha no telemóvel (visto: já cabem com as áreas atuais)
+- [ ] Língua do curso indicada no detalhe: fica para quando houver cursos em mais do que uma língua
+- [x] Contactos: explicar as redes "Gestão de Talentos": não se faz; é um slogan das redes sociais e não entra na plataforma (2026-12-28)
 
-### Lote 4 · Formador e editor (F17, F18, F19)
-- [ ] Avaliações: dizer "melhor nota" e mostrar também a última (código)
-- [ ] "Tudo em dia" não aparece quando há alunos por passar (ver)
-- [ ] "Alunos inscritos" conta todos os cursos, ou diz "nos publicados" (código)
-- [ ] O guia do editor abre só uma vez (ver)
-- [ ] "PAL ID" com uma explicação simples; "Tavus" fora dos textos (código)
-- [ ] "Atividades" em vez de "aulas" quando se contam aulas e testes (código)
-- [ ] Preço "125,00" e um só nome: "Passar a rascunho" (código)
-- [ ] Nome próprio em cada uma das 20 capas e indicação da escolhida (código)
-- [ ] Nomes ligados aos campos e campos obrigatórios marcados também para leitores de ecrã (ver)
-- [ ] "Publicar alterações" sempre visível no telemóvel (ver)
-- [ ] "Apagar" e "Passar a rascunho" separados dos outros botões; o aviso diz quantos alunos estão inscritos (código)
+### Lote 4 · Formador e editor (F17, F18, F19) · feito a 2026-12-28
+- [x] Avaliações: dizer "melhor nota" e mostrar também a última (código)
+- [x] "Tudo em dia" não aparece quando há alunos por passar (ver)
+- [x] "Alunos inscritos" conta todos os cursos, ou diz "nos publicados" (código)
+- [x] O guia do editor abre só uma vez (ver)
+- [x] "PAL ID" com uma explicação simples; "Tavus" fora dos textos (código)
+- [x] "Atividades" em vez de "aulas" quando se contam aulas e testes (código)
+- [x] Preço "125,00" e um só nome: "Passar a rascunho" (código)
+- [x] Nome próprio em cada uma das 20 capas e indicação da escolhida (código)
+- [x] Nomes ligados aos campos e campos obrigatórios marcados também para leitores de ecrã (ver)
+- [x] "Publicar alterações" sempre visível no telemóvel (ver)
+- [x] "Apagar" e "Passar a rascunho" separados dos outros botões; o aviso diz quantos alunos estão inscritos (código)
 
-### Lote 5 · Administração (F22, F23, F24)
-- [ ] Um só número de compras em todas as páginas; inscrições gratuitas à parte (ver)
-- [ ] Período e base ao lado de cada percentagem (ver)
-- [ ] Separar recebido e por receber; tirar a nota "As faturas chegam mais tarde no desenvolvimento" (código)
-- [ ] "66,7%" em vez de "66.7%" (ver)
-- [ ] Permissões: estado desligado visível e texto igual ao que cada perfil vê (código)
-- [ ] Pessoas: "Desativar" menos destacado e com o nome da pessoa (ver)
-- [ ] Menu lateral também na página do curso (ver)
-- [ ] Registo: linhas acessíveis por teclado, explicar "A vigiar", tirar pormenores repetidos (ver)
-- [ ] Opiniões e listas vazias: dizer como as coisas lá chegam (ver)
-- [ ] Texto de bloquear e desbloquear o avatar igual ao que os botões fazem (ver)
-- [ ] Documentos do aluno: imagens com o tipo "Imagem", pesquisa sem corte, nome do ficheiro em "Abrir" e "Descarregar", cursos sem documentos escondidos (código / ver)
+### Lote 5 · Administração (F22, F23, F24) · feito a 2026-12-28
+- [x] Período e base ao lado de cada percentagem (ver)
+- [x] "66,7%" em vez de "66.7%" (ver)
+- [x] Permissões: estado desligado visível e texto igual ao que cada perfil vê (código)
+- [x] Pessoas: "Desativar" menos destacado e com o nome da pessoa (ver)
+- [x] Menu lateral também na página do curso (ver)
+- [x] Registo: linhas acessíveis por teclado, explicar "A vigiar", tirar pormenores repetidos (ver)
+- [x] Opiniões e listas vazias: dizer como as coisas lá chegam (ver)
+- [x] Texto de bloquear e desbloquear o avatar igual ao que os botões fazem (ver)
+- [x] Documentos do aluno: imagens com o tipo "Imagem", pesquisa sem corte, nome do ficheiro em "Abrir" e "Descarregar", cursos sem documentos escondidos (código / ver)
 
 ---
 
 ## B. Mudanças de ecrã (exemplo antes de alterar)
 
 ### Lote 6 · Telemóvel e tablet (F14, F20, F23)
-- [ ] Menu de baixo com todos os nomes inteiros
-- [ ] Aula: vídeo em cima, material à vista, uma só barra, botões de 44 px
-- [ ] Aula no tablet ao alto sem controlos cortados
-- [ ] Pedidos, Pessoas, Catálogo da Administração e cursos do formador em cartões, não em tabelas cortadas
+- [x] Menu de baixo com «Mais» no telemóvel (feito a 2026-12-28): todos os nomes inteiros (confirmado a 28/12: "Certificados" sai cortado a 375 px)
+- [x] Aula no telemóvel, com o visual que já tinha (feito a 2026-12-28): vídeo em 16:9 em cima, abre no Material, botões de 44 px; ficam as barras de baixo, que a seta esconde
+- [x] Aula no tablet ao alto (feito a 2026-12-28): vídeo em cima a toda a largura e comandos sempre inteiros
+- [x] Administração em cartões abaixo de 900 px e cursos do formador em cartões (feito a 2026-12-28)
+- [x] Pedidos em cartões (feito a 2026-12-28); os filtros ficam numa linha que se arrasta para o lado
+- [x] Equipas e página de cada equipa em cartões (ideia nossa, feito a 2026-12-28)
 
 ### Lote 7 · Página da aula (F10, F14, F16)
-- [ ] Botão "Voltar ao curso", nomes nos ícones, ícone próprio para a Avaliação
-- [ ] Regra dos 90% ao lado do progresso
-- [ ] Avatar: mostrar de que curso é e deixar trocar
-- [ ] Testes que se podem fazer antes de acabar a aula: dizê-lo · **D9**
+- [x] Botão "Voltar ao curso", nomes nos ícones, ícone próprio para a Avaliação (feito a 2026-12-28)
+- [x] Regra dos 90% ao lado do progresso (feito a 2026-12-28): barra de baixo no computador, linha junto do vídeo no tablet e telemóvel
+- [x] Avatar: mostrar de que curso é e deixar trocar (feito a 2026-12-28): lista só com mais de um curso com avatar
+- [x] Testes que se podem fazer antes de acabar a aula: dizê-lo · **D9** (feito a 2026-12-28)
 
 ### Lote 8 · Início do aluno (F12, F13) · **D3, D17**
-- [ ] Menos caixas ao abrir; as disposições já guardadas não mudam
-- [ ] Botões de mover e fechar só em "Editar painéis"
-- [ ] Preencher os buracos quando se esconde uma caixa
-- [ ] Disposições prontas e por aparelho
-- [ ] Pendentes com os 3 primeiros e "Ver todos"
-- [ ] Títulos sem cortes; pontos âmbar das margens
-- [ ] Os meus cursos: em curso primeiro; um só nome, formato de data e subtítulo
+- [x] Menos caixas ao abrir; as disposições já guardadas não mudam
+- [x] Botões de mover e fechar só com o rato em cima da caixa; no telemóvel, ordem e caixas no menu dos painéis (sem modo de edição, decidido a 2026-12-29)
+- [x] Preencher os buracos quando se esconde uma caixa
+- [x] Disposições prontas e por aparelho
+- [x] Pendentes com os 3 primeiros e "Ver todos"
+- [x] Títulos sem cortes; pontos âmbar das margens
+- [x] Os meus cursos: em curso primeiro; um só nome, formato de data e subtítulo
 
 ### Lote 9 · Pedidos, equipas e Início da equipa t.academy (F20, F21, F22)
-- [ ] Vistas "Meus", "Por atribuir" e "Atrasados"; idade do pedido; atribuir a partir da lista
-- [ ] Alerta quando uma compra paga espera mais de 1 dia
-- [ ] Explicar os estados; vermelho só para atrasos
-- [ ] Página da equipa: "12 cursos" em vez de 12 etiquetas; números com o curso a que se referem
-- [ ] Juntar "Pendentes" e "Precisa de atenção"; resumo "Esta semana" para o admin
-- [ ] Permissões e autorizações com confirmação · **D5**
-- [ ] Pessoas: ordenar e mudar vários perfis de uma vez
+- [x] Vistas "Meus", "Por atribuir" e "Atrasados"; idade do pedido; atribuir a partir da lista
+- [x] Explicar os estados; vermelho só para atrasos
+- [x] Página da equipa: "12 cursos" em vez de 12 etiquetas; números com o curso a que se referem
+- [x] Juntar "Pendentes" e "Precisa de atenção"; resumo "Esta semana" para o admin
+- [x] Permissões e autorizações com confirmação · **D5**
+- [x] Pessoas: ordenar e mudar vários perfis de uma vez
 
 ### Lote 10 · Aspeto e acessibilidade (F25)
 - [ ] Um só cabeçalho e estilo de título em todas as páginas
 - [ ] Logótipo no modo escuro · **D14**
 - [ ] Textos pequenos e foco do teclado com contraste suficiente; texto sobre fotografias
+- [ ] Etiquetas pequenas (11 px, ex.: "Válido") mais legíveis em toda a plataforma
 - [ ] Atalho "Saltar para o conteúdo" (código: não existe)
 - [ ] Língua no menu da conta · **D6**
 
@@ -150,6 +148,17 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 - [ ] AVAC: maiúsculas e acentos no texto, requisitos, tempo de estudo separado da duração do vídeo
 - [ ] PDFs dos cursos preparados para leitores de ecrã (quem faz os documentos)
 
+### Lote 14 · Compras (F01, F20, F22) · fica para o fim
+Adiado a 2026-12-28: espera pelas informações do colega sobre a easypay, o fornecedor de pagamentos previsto (por confirmar). Liga-se a D15, D18 e S1.
+- [ ] Início do gestor: o número de compras é o total, não só as 6 mostradas, e inclui as de minutos (código)
+- [ ] "pago há…" só nas compras pagas; nas outras, "à espera de pagamento há…" (código)
+- [ ] "Autorizar" no Início abre o pedido, onde se escreve a referência; hoje, nas compras com valor, falha sem mostrar o erro (código)
+- [ ] Nome da pessoa e do curso no botão "Autorizar", para leitores de ecrã (código)
+- [ ] Mostrar o valor em € e o número do pedido em cada compra (código)
+- [ ] Um só número de compras em todas as páginas; inscrições gratuitas à parte (ver)
+- [ ] Separar recebido e por receber; tirar a nota "As faturas chegam mais tarde no desenvolvimento" (código)
+- [ ] Alerta quando uma compra paga espera mais de 1 dia
+
 ---
 
 ## D. Para decidir
@@ -158,13 +167,13 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 |---|---|---|---|
 | D1 | O telefone continua obrigatório no registo? | Opcional; pedir só o necessário | |
 | D2 | O certificado em PDF tem de estar pronto no lançamento? | Sim: num curso de recertificação é o que se mostra à empresa | |
-| D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | |
+| D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | Sim (2026-12-29) |
 | D4 | Trocar "Team leader" por português? | "Responsável de equipa" | |
-| D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | |
+| D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | Sim (2026-12-29) |
 | D6 | Pôr a língua também no menu da conta? | Sim, mantendo-a nas Definições | |
 | D7 | Mostrar os testes com avatar nas Avaliações? | Sim, com "sem nota para já" | |
 | D8 | Explicar os erros entre tentativas? | Só o tema a rever; respostas e explicações no fim, como hoje | |
-| D9 | O teste pode fazer-se antes de acabar a aula? | Manter livre e dizê-lo no ecrã | |
+| D9 | O teste pode fazer-se antes de acabar a aula? | Manter livre e dizê-lo no ecrã | Livres, dito no ecrã (2026-12-28) |
 | D10 | Animação da entrada: uma vez por sessão ou só na primeira visita? | Só na primeira visita | |
 | D11 | O que vê o formador de cada aluno? | Progresso, % vista, notas e última atividade; tempo por aula fica para depois | |
 | D12 | Mostrar o custo do avatar em € por curso? | Só quando houver um preço por minuto confirmado | |
@@ -172,7 +181,7 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 | D14 | Logótipo com fundo branco no modo escuro? | Seguir o livro da marca; confirmar com o colega | |
 | D15 | Texto do IVA, da devolução e do consentimento na compra | Esperar pelo jurista | |
 | D16 | Criar versões e arquivo de cursos? | Não para já; explicar melhor as regras atuais | |
-| D17 | O minijogo fica no Início? | Fica disponível, mas fechado ao abrir | |
+| D17 | O minijogo fica no Início? | Fica disponível, mas fechado ao abrir | Sim; a caixa chama-se "Jogos" (2026-12-29) |
 | D18 | Uma compra autorizada pode anular-se? | Confirmar antes; a anulação fica para os reembolsos (S1) | |
 
 ---

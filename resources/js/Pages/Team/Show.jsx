@@ -1,7 +1,7 @@
 import { Head, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import StudentLayout, { initials } from '@/Layouts/StudentLayout';
-import { exportTeamCsv } from '@/Components/Teams/TeamReport';
+import { exportTeamCsv, needsAttention } from '@/Components/Teams/TeamReport';
 import { btn, Drawer, FlashToast, inputCls } from '@/Components/Teams/ui';
 import { Field } from '@/Components/ui';
 import PanelBoard, { avatarDef, Bar, Crumb, PanelsMenu } from '@/Components/Panels/PanelBoard';
@@ -10,7 +10,6 @@ import usePanelBoard from '@/Components/Panels/usePanelBoard';
 import { t } from '@/i18n';
 
 const statusOf = (m, s) => (m.invited ? t('Convite por aceitar') : s.late ? t('Fora do prazo') : s.stalled ? t('Sem atividade') : s.progress === 100 ? t('Concluído') : s.last ? t('A estudar') : t('Ainda não começou'));
-const needsAttention = (m, s) => m.invited || s.stalled || s.late;
 
 function Person({ team, report, member, course, onAction }) {
     const s = member.courses[course] ?? {};
@@ -281,7 +280,7 @@ function ChangeRequest({ team, members, otherCourses, changeTypes, onClose }) {
                             {err('name')}
                         </Field>
                         <Field label={t('Email')} id="c-email">
-                            <input id="c-email" type="email" className={inputCls} value={data.email} maxLength={150} placeholder="email@empresa.pt" onChange={(e) => setData('email', e.target.value)} />
+                            <input id="c-email" type="email" className={inputCls} value={data.email} maxLength={150} placeholder={t('email@empresa.pt')} onChange={(e) => setData('email', e.target.value)} />
                             {err('email')}
                         </Field>
                         <p className={`text-[12.5px] ${free > 0 ? 'text-muted' : 'text-live-ink'}`}>

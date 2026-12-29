@@ -70,7 +70,9 @@ export default function Assessments({ rows, byCourse }) {
                             </span>
                             <div className="text-left sm:text-right">
                                 <b className="font-display text-xl font-bold">{r.best}%</b>
-                                <small className="block text-[12px] text-muted">{t('mínimo :min%', { min: r.minimum })}</small>
+                                <small className="block text-[12px] text-muted">
+                                    {r.attempts > 1 ? t('Melhor nota · última :n%', { n: r.last }) : t('Única tentativa')}{' · '}{t('mínimo :min%', { min: r.minimum })}
+                                </small>
                             </div>
                         </div>
                     ))}

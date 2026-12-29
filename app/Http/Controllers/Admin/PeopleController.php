@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Support\Permissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -114,7 +115,7 @@ class PeopleController extends Controller
         if ($user->isAdmin()) {
             $this->keepOneAdmin($user);
         }
-        \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $user->id)->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
         $user->delete();
 
         return back()->with('status', __(':name já não consegue entrar. Podes reativar a conta quando quiseres.', ['name' => $user->name]));
@@ -133,20 +134,49 @@ class PeopleController extends Controller
         return back()->with('status', __('Conta de :name reativada.', ['name' => $user->name]));
     }
 
-    /** Permissões por perfil (o admin tem sempre todas). */
+    /**
+     * Mudar o perfil de várias pessoas de uma vez: as mesmas regras de uma só, e tudo ou nada.
+     * O perfil de team leader não se dá aqui: trata-se em Equipas (um por equipa).
+     */
+    public function changeRoles(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'people' => ['required', 'array', 'min:1', 'max:100'],
+            'people.*' => ['string'],
+            'role' => ['required', Rule::in(array_diff(array_keys(Permissions::ROLES), ['team_leader']))],
+        ]);
+        $users = User::with('role')->whereIn('ulid', $data['people'])->get();
+        if ($users->contains('id', $request->user()->id)) {
+            throw ValidationException::withMessages(['role' => __('Não podes mudar o teu próprio perfil.')]);
+        }
+        $users->each(fn (User $u) => $this->guardAdmin($request, $data['role'], $u));
+
+        // Um a um, para cada mudança ficar no Registo de atividade. Fica sempre um admin: quem está a mudar não se muda a si,
+        // e só um admin mexe em admins.
+        $roleId = Role::where('name', $data['role'])->value('id');
+        $changed = $users->where('role_id', '!=', $roleId);
+        DB::transaction(fn () => $changed->each(fn (User $u) => $u->forceFill(['role_id' => $roleId])->save()));
+
+        return back()->with('status', trans_choice('{0} Já tinham esse perfil.|{1} Perfil mudado em 1 pessoa.|[2,*] Perfil mudado em :count pessoas.', $changed->count()));
+    }
+
+    /** Permissões por perfil (o admin tem sempre todas). Chegam juntas, com "Guardar alterações": { perfil: [permissões] }. */
     public function permissions(Request $request): RedirectResponse
     {
         // Só o admin: quem tem "pessoas" podia dar ao seu perfil todas as permissões
         abort_unless($request->user()->isAdmin(), 403);
         $data = $request->validate([
-            'role' => ['required', Rule::in(array_diff(array_keys(Permissions::ROLES), ['admin']))],
-            'permissions' => ['present', 'array'],
-            'permissions.*' => [Rule::in(Permissions::keys())],
+            'changes' => ['required', 'array:'.implode(',', array_diff(array_keys(Permissions::ROLES), ['admin']))],
+            'changes.*' => ['array'],
+            'changes.*.*' => [Rule::in(Permissions::keys())],
         ]);
-        $role = Role::firstOrCreate(['name' => $data['role']]);
-        $role->forceFill(['permissions' => array_values(array_unique($data['permissions']))])->save();
+        DB::transaction(function () use ($data) {
+            foreach ($data['changes'] as $name => $permissions) {
+                Role::firstOrCreate(['name' => $name])->forceFill(['permissions' => array_values(array_unique($permissions))])->save();
+            }
+        });
 
-        return back()->with('status', __('Permissões de :role guardadas.', ['role' => __(Permissions::ROLES[$data['role']][0])]));
+        return back()->with('status', __('Permissões guardadas.'));
     }
 
     /** Um team leader acompanha a equipa da sua empresa: sem empresa, o perfil não faz sentido. */

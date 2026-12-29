@@ -33,5 +33,10 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
+        <env name="VIDEO_STORAGE" value=""/>
+        <env name="BUNNY_LIBRARY_ID" value=""/>
+        <env name="BUNNY_API_KEY" value=""/>
+        <env name="BUNNY_CDN_HOST" value=""/>
+        <env name="BUNNY_TOKEN_KEY" value=""/>
     </php>
 </phpunit>

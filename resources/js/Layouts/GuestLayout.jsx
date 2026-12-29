@@ -1,3 +1,4 @@
+import LanguageToggle from '@/Components/LanguageToggle';
 import Logo from '@/Components/Logo';
 import ThemeToggle from '@/Components/ThemeToggle';
 import { t } from '@/i18n';
@@ -11,7 +12,10 @@ export default function GuestLayout({ children }) {
                 <a href="/" aria-label={t('t.academy, ir para o início')} className="block h-12">
                     <Logo variant="stacked" className="h-12" label={false} />
                 </a>
-                <ThemeToggle />
+                <div className="flex items-center gap-3">
+                    <LanguageToggle />
+                    <ThemeToggle />
+                </div>
             </div>
 
             <div className="my-auto w-full bg-surface px-6 py-7 sm:max-w-md">{children}</div>

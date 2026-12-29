@@ -183,6 +183,8 @@
 a.cd-l:hover { background: var(--color-surface2); }
 span.cd-l { color: var(--cc-mut); }
 .cd-l em { font-style: normal; font-size: 12px; color: var(--cc-mut); white-space: nowrap; display: flex; align-items: center; gap: 4px; }
+/* No telemóvel, um estado comprido ("Visto 57% · precisas de 90%") parte em duas linhas em vez de sair da caixa */
+@media (max-width: 560px) { .cc-mod li .cd-l em { white-space: normal; text-align: right; flex-shrink: 0; max-width: 42%; } }
 .cd-cur .cd-l { font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .cd-cert { padding: 14px 20px; font-size: 14px; }
 .cd-cert p { margin: 0; }

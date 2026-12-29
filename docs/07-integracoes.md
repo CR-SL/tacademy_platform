@@ -50,7 +50,7 @@ Emails que a plataforma envia: validar a conta, repor a palavra-passe, convite d
 
 ## Vídeos
 
-Há dois sítios para os vídeos, e convivem. Com `VIDEO_STORAGE=bunny` e as chaves, o formador escolhe em cada vídeo onde ele fica, com o Bunny já selecionado. Com `servidor`, a escolha não aparece e os novos ficam todos no nosso servidor.
+Há dois sítios para os vídeos, e convivem. Com `VIDEO_STORAGE=bunny` e as chaves, o formador escolhe em cada vídeo a qualidade: **Automática** (fica no Bunny, já selecionada) ou **Original** (fica no nosso servidor). Com `servidor`, a escolha não aparece e os novos ficam todos no nosso servidor.
 
 | | Plataforma (o nosso servidor) | Bunny |
 |---|---|---|

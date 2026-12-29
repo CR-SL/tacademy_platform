@@ -1,6 +1,6 @@
 /* Leitor de vídeo das aulas, estilo YouTube (escolhido a 2026-11-24; exemplo em landing-concepts/leitor-youtube.html).
    Barra a toda a largura no fundo, linha do tempo por cima dos botões; cores da t.academy (amarelo em vez do vermelho). */
-.yp { position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; outline: none; }
+.yp { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; width: 100%; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; outline: none; }
 .yp:focus-visible { box-shadow: inset 0 0 0 2px var(--color-accent); }
 .yp video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .yp.yp-idle { cursor: none; }
@@ -79,12 +79,22 @@
 @keyframes yp-rot { to { transform: rotate(360deg); } }
 .yp-fail { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; background: rgba(0, 0, 0, .8); }
 
-/* Telemóvel: sem volume (usa-se o do aparelho) e o selo só com a percentagem */
-@media (max-width: 640px) {
-    .yp-vol, .yp-chip .yp-long { display: none; }
-    .yp-b { width: 36px; }
+/* Conforme a largura do leitor e não a da janela: ao lado de outro painel (tablet, 2026-12-28) os comandos saíam cortados.
+   Estreito: selo só com a percentagem e volume sem barra. Telemóvel: sem volume (usa-se o do aparelho). */
+@container (max-width: 620px) {
+    .yp-chip .yp-long, .yp-vol .yp-slide { display: none; }
     .yp-ui { padding: 0 8px 2px; }
-    .yp-time { padding: 0 6px; font-size: 12.5px; }
+    .yp-time { padding: 0 6px; }
+}
+@container (max-width: 430px) {
+    .yp-vol { display: none; }
+    .yp-b { height: 44px; }
+    .yp-time { font-size: 12.5px; }
+}
+@container (max-width: 350px) {
+    .yp-row { gap: 0; }
+    .yp-b { width: 40px; }
+    .yp-time span, .yp-chip i { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
     .yp-pulse, .yp-skip, .yp-menu { animation: none; }

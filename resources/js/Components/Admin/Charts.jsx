@@ -9,6 +9,9 @@ import { intlLocale, t } from '@/i18n';
 export const fmtInt = (n) => Number(n).toLocaleString(intlLocale());
 export const fmtEuro = (n) => Number(n).toLocaleString(intlLocale(), { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 });
 
+/** "66,7%" em português, "66.7%" em inglês (a língua da plataforma, não a do browser). */
+export const fmtPct = (n, base) => `${(base ? (n / base) * 100 : 0).toLocaleString(intlLocale(), { maximumFractionDigits: 1 })}%`;
+
 function useTip() {
     const [tip, setTip] = useState(null);
     const bind = (html) => ({
@@ -49,10 +52,10 @@ export function Columns({ data, unit = '', caption }) {
 }
 
 /** Barras horizontais. rows: [{ name, value, tip?, href? }] */
-export function HBars({ rows, format = fmtInt, caption }) {
+export function HBars({ rows, format = fmtInt, caption, empty }) {
     const [tipNode, bind] = useTip();
     const max = Math.max(...rows.map((r) => r.value), 0);
-    if (!rows.length || !max) return <Empty />;
+    if (!rows.length || !max) return <Empty>{empty}</Empty>;
 
     return (
         <>
@@ -93,7 +96,7 @@ export function Completion({ rows, linkTo }) {
                     <div key={r.title} className="bo-hbar" {...bind(<><b>{r.title}</b><br />{t(':done concluíram · :prog em curso · :none por começar', { done: r.done, prog: r.started - r.done, none: r.enrolled - r.started })}</>)}>
                         <span className="bo-hbar-n">{linkTo ? <Link href={linkTo(r)} tabIndex={-1} className="hover:underline">{r.title}</Link> : r.title}</span>
                         <span className="bo-stack">{parts(r).filter(([n]) => n > 0).map(([n, cls]) => <i key={cls} className={cls} style={{ width: `${(n / r.enrolled) * 100}%` }} />)}</span>
-                        <span className="bo-hbar-v">{Math.round((r.done / r.enrolled) * 100)}%</span>
+                        <span className="bo-hbar-v">{fmtPct(r.done, r.enrolled)}<small>{t(':n de :total', { n: r.done, total: r.enrolled })}</small></span>
                     </div>
                 ))}
             </div>

@@ -26,15 +26,19 @@ export function exportTeamCsv(team, report, courseId) {
     URL.revokeObjectURL(a.href);
 }
 
+/** Precisa de atenção neste curso: a regra de TeamService::attentionReason (a mesma para o gestor e para o team leader). */
+export const needsAttention = (m, s) => m.invited || s.late || s.stalled || s.notStarted;
+
 // Progresso da equipa nos cursos da equipa: o que o gestor vê na página da equipa.
 export default function TeamReport({ team, report, note }) {
     const [courseId, setCourseId] = useState(report.courses[0]?.id ?? null);
     const members = report.members;
     const stats = (m) => m.courses[courseId] ?? {};
+    const course = report.courses.find((c) => c.id === courseId)?.title; // os números dizem a que curso se referem
     const n = members.length || 1;
     const avg = Math.round(members.reduce((a, m) => a + (stats(m).progress ?? 0), 0) / n);
     const certs = members.filter((m) => stats(m).certificate).length;
-    const attention = members.filter((m) => m.invited || stats(m).stalled).length;
+    const attention = members.filter((m) => needsAttention(m, stats(m))).length;
 
     const exportCsv = () => exportTeamCsv(team, report, courseId);
 
@@ -43,9 +47,9 @@ export default function TeamReport({ team, report, note }) {
             <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                 <Kpi label={t('Lugares')} value={`${members.length} / ${team.seats}`} bar={(members.length / team.seats) * 100}
                     hint={t(':packs pack:v2 de 10 · :v3 livres', { packs: team.packs, v2: team.packs > 1 ? 's' : '', v3: Math.max(0, team.seats - members.length) })} />
-                <Kpi label={t('Progresso médio')} value={`${avg}%`} hint={t('neste curso')} />
-                <Kpi label={t('Certificados')} value={certs} hint={t('de :length alunos', { length: members.length })} />
-                <Kpi label={t('Precisam de atenção')} value={attention} alert={attention > 0} hint={t('parados ou sem entrar')} />
+                <Kpi label={t('Progresso médio')} value={`${avg}%`} hint={course} />
+                <Kpi label={t('Certificados')} value={certs} hint={[t('de :length alunos', { length: members.length }), course].filter(Boolean).join(' · ')} />
+                <Kpi label={t('Precisam de atenção')} value={attention} alert={attention > 0} hint={[course, t('atrasados, parados ou por começar')].filter(Boolean).join(' · ')} />
             </div>
 
             <div className="bg-surface p-4 sm:p-5">
@@ -58,7 +62,7 @@ export default function TeamReport({ team, report, note }) {
                     </button>
                 </div>
                 <div className="overflow-x-auto">
-                    <table className="w-full border-collapse text-[15px]">
+                    <table className="bo-cards bo-cards-in bo-cards-two w-full border-collapse text-[15px]">
                         <thead>
                             <tr><Th>{t('Aluno')}</Th><Th>{t('Progresso')}</Th><Th>{t('Nota quizzes')}</Th><Th className="hidden md:table-cell">{t('Última atividade')}</Th><Th>{t('Certificado')}</Th></tr>
                         </thead>
@@ -67,21 +71,23 @@ export default function TeamReport({ team, report, note }) {
                                 const s = stats(m);
                                 return (
                                     <tr key={m.id}>
-                                        <Td>
+                                        <Td className="c-main">
                                             <b className="block font-semibold">
                                                 {m.name}
                                                 {m.leader && <span className="ml-1.5 align-[1px]"><Chip tone="dark">{t('Team leader')}</Chip></span>}
                                             </b>
                                             <small className="text-[12.5px] text-muted">{m.email}</small>
                                         </Td>
-                                        <Td><Progress value={s.progress ?? 0} /></Td>
-                                        <Td>{s.score == null ? <span className="text-muted">—</span> : <b className="font-display">{s.score}%</b>}</Td>
-                                        <Td className="hidden md:table-cell">
+                                        <Td l={t('Progresso')}><Progress value={s.progress ?? 0} /></Td>
+                                        <Td l={t('Nota quizzes')}>{s.score == null ? <span className="text-muted">—</span> : <b className="font-display">{s.score}%</b>}</Td>
+                                        <Td l={t('Última atividade')} className="hidden md:table-cell">
                                             {m.invited ? <Chip tone="bad">{t('Convite por aceitar')}</Chip>
+                                                : s.late ? <Chip tone="bad">{t('Fora do prazo')} · {s.due}</Chip>
                                                 : s.stalled ? <Chip tone="warn">{t('Parado ·')}{' '}{s.last}</Chip>
+                                                : s.notStarted ? <Chip tone="warn">{t('Ainda não começou')}</Chip>
                                                 : s.last ?? <span className="text-muted">{t('Ainda não começou')}</span>}
                                         </Td>
-                                        <Td>{s.certificate ? <Chip tone="ok">{t('Emitido')}</Chip> : <span className="text-muted">—</span>}</Td>
+                                        <Td l={t('Certificado')}>{s.certificate ? <Chip tone="ok">{t('Emitido')}</Chip> : <span className="text-muted">—</span>}</Td>
                                     </tr>
                                 );
                             })}

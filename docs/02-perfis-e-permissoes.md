@@ -18,7 +18,7 @@ Tudo isto está em `app/Support/Permissions.php`.
 
 | Permissão | O que deixa fazer |
 |---|---|
-| `aprender` | Fazer cursos (as caixas de aluno no Início) |
+| `aprender` | Ver as caixas de aluno no Início (fazer cursos não precisa de permissão) |
 | `cursos.criar` | Criar e editar os próprios cursos |
 | `cursos.publicar` | Publicar os próprios cursos (e criar cursos "Brevemente") |
 | `cursos.todos` | Editar e publicar qualquer curso |
@@ -29,7 +29,11 @@ Tudo isto está em `app/Support/Permissions.php`.
 | `equipas` | Criar e gerir equipas de empresas |
 | `opinioes` | Aprovar opiniões dos alunos e respostas dos formadores |
 | `estatisticas` | Ver a Administração e as estatísticas |
-| `pessoas` | Gerir pessoas e permissões |
+| `pessoas` | Gerir pessoas (contas, perfis e convites); as permissões são só do admin |
+
+**Mudar permissões:** os cliques em Administração › Permissões só valem com "Guardar alterações", que mostra antes quantas pessoas são afetadas. Guarda-se tudo ou nada (`PeopleController::permissions`) e cada perfil mudado fica no registo.
+
+**Mudar o perfil a várias pessoas** (`PeopleController::changeRoles`): também tudo ou nada. Não inclui a própria conta nem o perfil de team leader, que se trata em Equipas.
 
 ## Como o código as verifica
 
@@ -63,12 +67,12 @@ O Início e a barra montam-se pelas permissões, não pelo perfil. Com as permis
 | `pedidos` | Pedidos novos e compras por autorizar | Pedidos e o sino do topo |
 | `equipas` | Equipas (lugares e quem está fora do prazo) | Equipas (`/gestao/equipas`) |
 | `opinioes` | (só na barra) | Opiniões, com o número por rever |
-| `estatisticas` | Números de 30 dias, o que pede atenção, cliques | Administração |
+| `estatisticas` | Esta semana (`AdminStats::week`; as mudanças de permissões e contas desativadas só para o admin), Riscos, números de 30 dias, cliques | Administração |
 | `pessoas` | Pessoas (contas novas, quem nunca entrou) | Administração |
 | `cursos.avatar.gerir` | (só na Administração) | Administração |
 
 Todos têm Definições e Contactos no menu da conta.
 
-O Início é uma só página (`/dashboard`, `DashboardController`). Cada caixa só existe para quem tem a permissão dela, e só se calculam os dados das caixas visíveis (`app/Services/WorkArea.php` para o trabalho, `app/Services/StudentArea.php` para aprender). Cada pessoa pode reordenar e esconder caixas (`users.panel_layouts`).
+O Início é uma só página (`/dashboard`, `DashboardController`). Cada caixa só existe para quem tem a permissão dela, e só se calculam os dados das caixas visíveis (`app/Services/WorkArea.php` para o trabalho, `app/Services/StudentArea.php` para aprender). Cada pessoa pode reordenar e esconder caixas (`users.panel_layouts`); no telemóvel, a ordem (`order`) e as caixas fechadas (`phoneHidden`) são à parte das do computador (`items`, `hidden`). O aluno abre com a disposição Essencial e pode escolher Estudo ou Completa (`resources/js/Pages/Dashboard.jsx`).
 
 O que pede ação aparece na caixa **Pendentes** e em números na barra (`app/Services/Tasks.php`). O sino do topo é só para quem trata pedidos.

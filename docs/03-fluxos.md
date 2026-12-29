@@ -81,6 +81,10 @@ stateDiagram-v2
 
 Os estados estão em `ContactRequest::STATUSES`. Os abertos em `ContactRequest::OPEN`. Os que ainda se podem autorizar em `ContactRequest::AUTHORIZABLE` (`aguardar_pagamento` e `pago`).
 
+**Atrasados** (`ContactRequest::isLate`): um pedido `novo` está atrasado passado 1 dia útil; um `em_esclarecimento` ou `pago`, passados 3 dias úteis sem novidades. `aguardar_pagamento` e `equipa_criada` nunca contam. Os feriados contam como dias úteis. A lista abre já filtrada com `/gestao/pedidos?vista=atrasados&estado=novo` (vistas: `abertos`, `meus`, `atribuir`, `atrasados`, `todos`).
+
+**Ficar com um pedido** (`requests.take`): muda só o responsável, nunca o estado nem a contagem do atraso. Só vale para pedidos abertos sem responsável, por isso ninguém tira um pedido a um colega.
+
 ## 3. Compra de um curso (pessoal)
 
 **Ainda não há pagamento na plataforma.** A compra cria um pedido e o gestor de cursos confirma o pagamento à mão, com a referência. Quando houver um fornecedor de pagamentos, o aviso dele chama o mesmo `Purchases::confirm` (ver `ENTREGA.md`, "Compras na aplicação").
@@ -146,7 +150,7 @@ Em **Equipas** (`/equipa`, `Team/TeamController`), o team leader vê só a sua e
 | Ação | O que faz | Onde |
 |---|---|---|
 | Ver o progresso | Por pessoa e curso: aulas feitas, nota, prazo, última atividade | `TeamService::report` (poucas consultas, seja qual for o tamanho da equipa) |
-| Quem precisa de atenção | Ainda não entrou, fora do prazo, ou parado há mais de 10 dias | `TeamService::attentionReason` (a mesma regra no Início e nos Pendentes) |
+| Quem precisa de atenção | Ainda não entrou, fora do prazo, parado há mais de 10 dias, ou por começar 10 dias depois de receber o curso | `TeamService::attentionReason` (a mesma regra no Início e nos Pendentes) |
 | Atribuir curso | Um curso da equipa a pessoas escolhidas, com prazo opcional e email | `TeamService::assign` |
 | Enviar lembrete | Email sobre um curso. Fica de fora quem já concluiu, quem recebeu um há menos de 20 horas, ou quem desligou os lembretes nas Definições | `TeamService::remind` |
 | Pedir alteração | Adicionar ou retirar pessoa, mais lugares, novo curso, outro. Cria um pedido `alteracao` para o gestor | `Team/TeamController::requestChange` |
@@ -165,7 +169,7 @@ Os passos do editor:
 |---|---|
 | 0. Informação | Título, área, nível, capa, descrições, o que se aprende |
 | 1. Programa | Módulos e atividades (ver abaixo) |
-| 2. Avatar de ajuda | Ligar o avatar das dúvidas: nome, PAL ID e FACE ID do Tavus |
+| 2. Avatar de ajuda | Ligar o avatar das dúvidas: nome, código do avatar (o PAL ID do Tavus) e código do rosto (FACE ID) |
 | 3. Avaliação final | Nenhuma, perguntas, ou conversa com o avatar; nota mínima e peso na nota |
 | 4. Preço e acesso | Preço ou gratuito, meses de acesso (3, 6, 12 ou sem fim), prazo (30 a 180 dias), certificado, presença obrigatória |
 | 5. Rever e publicar | Pré-visualizar e publicar |

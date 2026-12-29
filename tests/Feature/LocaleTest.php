@@ -39,6 +39,24 @@ class LocaleTest extends TestCase
         $this->actingAs($u->fresh())->post('/logout')->assertSessionHas('status', 'Signed out. See you soon.');
     }
 
+    public function test_the_language_chosen_before_signing_in_stays_after_signing_in_and_out(): void
+    {
+        $u = $this->user(['locale' => 'pt', 'password' => bcrypt('palavra-passe-1')]);
+        $enter = fn () => $this->post('/login', ['email' => $u->email, 'password' => 'palavra-passe-1'])->assertRedirect();
+
+        // Um cookie antigo deste browser não muda a língua da conta
+        $this->withUnencryptedCookie('lang', 'en');
+        $enter();
+        $this->assertSame('pt', $u->fresh()->locale);
+        $this->post('/logout')->assertPlainCookie('lang', 'pt');
+
+        // Escolhida mesmo antes de entrar: a conta fica com ela, e ao sair a entrada também
+        $this->from('/login')->put('/lingua', ['locale' => 'en'])->assertRedirect('/login');
+        $enter();
+        $this->assertSame('en', $u->fresh()->locale);
+        $this->post('/logout')->assertPlainCookie('lang', 'en');
+    }
+
     public function test_only_portuguese_or_english_are_accepted(): void
     {
         $this->actingAs($this->user())->put('/lingua', ['locale' => 'fr'])->assertSessionHasErrors('locale');

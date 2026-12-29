@@ -145,7 +145,7 @@ function LoginForm({ canResetPassword }) {
     return (
         <form onSubmit={submit} className="en-form" noValidate>
             <Field id="email" label={t('Email')} error={errors.email}>
-                <input id="email" type="email" className="ui-input" autoComplete="email" placeholder="nome@oficina.pt" value={data.email} onChange={(e) => setData('email', e.target.value)} />
+                <input id="email" type="email" className="ui-input" autoComplete="email" placeholder={t('nome@oficina.pt')} value={data.email} onChange={(e) => setData('email', e.target.value)} />
             </Field>
             <div className="en-pw-row">
                 <label htmlFor="password" className="ui-label">{t('Palavra-passe')}</label>
@@ -179,7 +179,7 @@ function RegisterForm() {
                 <input id="name" className="ui-input" autoComplete="name" placeholder={t('Nome e apelido')} value={data.name} onChange={(e) => setData('name', e.target.value)} />
             </Field>
             <Field id="email" label={t('Email')} error={errors.email}>
-                <input id="email" type="email" className="ui-input" autoComplete="email" placeholder="nome@oficina.pt" value={data.email} onChange={(e) => setData('email', e.target.value)} />
+                <input id="email" type="email" className="ui-input" autoComplete="email" placeholder={t('nome@oficina.pt')} value={data.email} onChange={(e) => setData('email', e.target.value)} />
             </Field>
             <div className="en-pair">
                 <Field id="phone" label={t('Telefone')} error={errors.phone}>
@@ -265,7 +265,7 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
                         <div>
                             <b>{t('Foste convidado pela tua empresa?')}</b>
                             <p>{t('Não precisas de criar conta. Abre o email que recebeste e define a tua palavra-passe.')}</p>
-                            <a href={route('password.request')} className="en-link">{t('Não recebi o email')}</a>
+                            <a href={route('password.request', { convite: 1 })} className="en-link">{t('Não recebi o email')}</a>
                         </div>
                     </div>
                     {/* Catálogo aberto a quem ainda não tem conta; comprar pede sessão */}

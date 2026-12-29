@@ -5,13 +5,14 @@ namespace App\Http\Controllers\Learn;
 use App\Models\Course;
 use App\Models\LessonProgress;
 use App\Models\User;
+use App\Services\LearningService;
 use Illuminate\Support\Collection;
 
 /** Programa do curso (módulos e aulas com o estado de cada uma) para a página do curso e da aula. */
 trait BuildsProgram
 {
     /**
-     * Aulas de vídeo começadas e por concluir: [lesson_id => ['at' => '7:42', 'of' => '12:00']].
+     * Aulas de vídeo começadas e por concluir: [lesson_id => ['at' => '7:42', 'of' => '12:00', 'watched' => 57, 'needed' => 90]].
      */
     protected function startedVideos(User $user, Collection $lessons): Collection
     {
@@ -30,6 +31,8 @@ trait BuildsProgram
                 return [$p->lesson_id => [
                     'at' => self::clock(min($p->last_position_seconds, $length ?: PHP_INT_MAX)),
                     'of' => $length ? self::clock($length) : null,
+                    'watched' => $this->learning->watchedPercent($lesson, $p),
+                    'needed' => (int) round(LearningService::VIDEO_THRESHOLD * 100),
                 ]];
             });
     }

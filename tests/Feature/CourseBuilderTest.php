@@ -399,6 +399,18 @@ class CourseBuilderTest extends TestCase
         $this->assertSame('draft', $course->fresh()->status);
     }
 
+    public function test_the_editor_knows_how_many_students_a_draft_notice_affects(): void
+    {
+        $formador = $this->user('formador');
+        $this->actingAs($formador)->postJson('/formador/cursos', $this->payload());
+        $course = Course::firstOrFail();
+        \App\Models\Enrollment::create(['user_id' => $this->user('aluno')->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now()]);
+
+        $this->get("/formador/cursos/{$course->ulid}/editar")->assertInertia(fn ($p) => $p->where('students', 1));
+        // Um rascunho com alunos também conta na lista
+        $this->get('/formador/cursos')->assertInertia(fn ($p) => $p->where('courses.0.status', 'draft')->where('courses.0.students', 1));
+    }
+
     public function test_the_help_avatar_needs_its_pal_id_to_publish(): void
     {
         // Avatar de ajuda ligado: a persona no Tavus que tira as dúvidas é obrigatória (2026-11-27)
@@ -407,11 +419,11 @@ class CourseBuilderTest extends TestCase
         $course = Course::firstOrFail();
         $course->update(['avatar_enabled' => true, 'avatar_name' => null, 'avatar_pal_id' => null]);
 
-        $this->assertContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
+        $this->assertContains('Nome e código do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
         $course->update(['avatar_pal_id' => 'p-ajuda']); // falta o nome
-        $this->assertContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
+        $this->assertContains('Nome e código do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
         $course->update(['avatar_name' => 'Sofia']);
-        $this->assertNotContains('Nome e PAL ID do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
+        $this->assertNotContains('Nome e código do avatar de ajuda', array_column(app(\App\Services\CourseBuilder::class)->publishProblems($course->fresh()), 0));
     }
 
     public function test_a_published_course_appears_in_the_public_catalog(): void

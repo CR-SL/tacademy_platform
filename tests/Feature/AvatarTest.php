@@ -105,6 +105,30 @@ class AvatarTest extends TestCase
         $this->actingAs($u)->get('/plataforma/meus-cursos')->assertInertia(fn ($p) => $p->where('avatar.place', 'inicio')->where('avatar.course', $this->diag->title));
     }
 
+    public function test_the_student_can_choose_which_course_the_avatar_talks_about(): void
+    {
+        $this->other->update(['avatar_enabled' => true, 'avatar_name' => 'Sofia']);
+        $u = $this->student($this->diag, $this->other);
+        \App\Models\LessonProgress::create(['user_id' => $u->id, 'lesson_id' => $this->lessonOf($this->diag)->id, 'status' => 'in_progress'])
+            ->forceFill(['updated_at' => now()->subHour()])->saveQuietly();
+        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('avatar.courseSlug', $this->diag->slug)->has('avatar.courses', 2));
+
+        $this->actingAs($u)->post('/plataforma/avatar/curso', ['course' => $this->other->slug])->assertRedirect();
+        $this->actingAs($u)->get('/plataforma/documentos')->assertInertia(fn ($p) => $p->where('avatar.course', $this->other->title)->where('avatar.name', 'Sofia'));
+
+        // A conversa é do curso que a página mostra, e só dos cursos do aluno
+        $this->actingAs($u)->postJson('/plataforma/avatar/conversas', ['place' => 'inicio', 'course' => $this->diag->slug])->assertCreated();
+        $this->assertSame($this->diag->id, AvatarConversation::latest('id')->value('course_id'));
+        $foreign = $this->course('Outro', 'outro');
+        $foreign->update(['avatar_enabled' => true]);
+        $this->actingAs($u)->post('/plataforma/avatar/curso', ['course' => 'outro'])->assertForbidden();
+        $this->actingAs($u)->postJson('/plataforma/avatar/conversas', ['place' => 'inicio', 'course' => 'outro'])->assertForbidden();
+
+        // Voltou a uma aula do outro curso depois de escolher: fala outra vez o desse
+        \App\Models\LessonProgress::where('user_id', $u->id)->update(['updated_at' => now()->addMinute()]);
+        $this->actingAs($u)->get('/dashboard')->assertInertia(fn ($p) => $p->where('avatar.courseSlug', $this->diag->slug));
+    }
+
     public function test_outside_lessons_the_avatar_is_the_one_of_the_course_the_student_was_in_last(): void
     {
         // Dois cursos com avatares diferentes: fala o do curso onde o aluno mexeu por último numa aula

@@ -100,6 +100,36 @@ function resizeTo(l, base, id, next) {
     return items;
 }
 
+// Fechar uma caixa não deixa um buraco (lote 8): as caixas encostadas à esquerda (ou, se não der, à direita)
+// alargam até ocupar o lugar. A do avatar nunca muda: tem o mesmo tamanho em todas as páginas.
+function fill(l, items, gone, gh, defs) {
+    const ids = shown(l, items);
+    const height = (k) => effH(l, k, items[k]);
+    const grown = ['left', 'right'].map((side) => {
+        const beside = ids.filter((k) => {
+            const o = items[k];
+            return (side === 'left' ? o.x + o.w === gone.x : o.x === gone.x + gone.w) && o.y < gone.y + gh && gone.y < o.y + height(k);
+        });
+        const next = Object.fromEntries(beside.map((k) => [k, { ...items[k], x: side === 'left' ? items[k].x : gone.x, w: items[k].w + gone.w }]));
+        const blocked = beside.some((k) => defs[k].avatar || ids.some((j) => j !== k && hit(next[k], height(k), next[j] ?? items[j], height(j))));
+        const covers = beside.reduce((n, k) => n + Math.min(gone.y + gh, items[k].y + height(k)) - Math.max(gone.y, items[k].y), 0);
+        return blocked ? null : { next, covers };
+    }).filter((g) => g?.covers).sort((a, b) => b.covers - a.covers)[0];
+    return compact(l, { ...items, ...grown?.next });
+}
+
+// O primeiro lugar livre onde a caixa cabe, de cima para baixo e da esquerda para a direita
+function firstFree(l, items, id) {
+    const others = shown(l, items).filter((k) => k !== id);
+    const h = effH(l, id, items[id]);
+    for (let y = 0; ; y += 1) {
+        for (let x = 0; x + items[id].w <= COLS; x += 1) {
+            const at = { ...items[id], x, y };
+            if (!others.some((k) => hit(at, h, items[k], effH(l, k, items[k])))) return at;
+        }
+    }
+}
+
 function sizeMessage(l, id, title) {
     const it = l.items[id];
     return l.collapsed.includes(id) ? t(':title: :w colunas.', { title, w: it.w }) : t(':title: :w colunas por :h linhas.', { title, w: it.w, h: it.h });
@@ -114,7 +144,8 @@ function defaults(defs) {
     // No telemóvel, retomar a aula vem primeiro
     const order = ids.includes('continuar') ? ['continuar', ...ids.filter((id) => id !== 'continuar')] : ids;
     // Caixas com hidden: true começam fechadas (abrem-se em Painéis visíveis)
-    return { items, collapsed: [], hidden: ids.filter((id) => defs[id].hidden), order };
+    const hidden = ids.filter((id) => defs[id].hidden);
+    return { items, collapsed: [], hidden, phoneHidden: hidden, order };
 }
 
 // Junta o que está guardado aos painéis desta página: um painel novo entra no lugar inicial
@@ -135,11 +166,16 @@ function restore(defs, saved) {
     });
     const known = (list) => (Array.isArray(list) ? list.filter((id) => ids.includes(id)) : []);
     const order = known(saved.order);
+    // Uma caixa nova (que ainda não estava guardada) segue o seu valor inicial; com fresh, começa fechada
+    // para não desarrumar a disposição de quem já a fez (abre-se em Painéis visíveis)
+    const closed = (list) => [...known(list), ...ids.filter((id) => !saved.items[id] && (defs[id].hidden || defs[id].fresh))];
     const layout = {
         items,
         collapsed: known(saved.collapsed),
-        // Uma caixa nova (que ainda não estava guardada) segue o seu valor inicial
-        hidden: [...known(saved.hidden), ...base.hidden.filter((id) => !saved.items[id])],
+        hidden: closed(saved.hidden),
+        // Telemóvel (uma só coluna): as caixas fechadas e a ordem são à parte das do computador.
+        // Quem tinha uma disposição de antes do lote 8 começa com as mesmas caixas nos dois.
+        phoneHidden: closed(saved.phoneHidden ?? saved.hidden),
         order: [...order, ...base.order.filter((id) => !order.includes(id))],
     };
     layout.items = compact(layout, copy(items));
@@ -174,7 +210,28 @@ function withAvatar(l, defs, size) {
     return { ...l, items: compact(l, items) };
 }
 
-export default function usePanelBoard({ view, panels, saved }) {
+// Disposição pronta: só as caixas de spots ficam abertas, nesses lugares
+function preset(defs, spots, size) {
+    const base = defaults(defs);
+    const ids = Object.keys(defs);
+    const hidden = ids.filter((id) => !spots[id]);
+    const items = Object.fromEntries(ids.map((id) => {
+        const [x, y, w, h] = spots[id] ?? [];
+        return [id, spots[id] ? { x, y, w, h } : base.items[id]];
+    }));
+    const l = { ...base, items, hidden, phoneHidden: hidden };
+    return withAvatar({ ...l, items: compact(l, items) }, defs, size);
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// O que se vê: no computador os lugares, no telemóvel a ordem
+const visibleSpots = (l) => shown(l, l.items).sort().map((id) => {
+    const { x, y, w, h } = l.items[id];
+    return [id, x, y, w, h, l.collapsed.includes(id)];
+});
+const phoneList = (l) => l.order.filter((id) => !l.phoneHidden.includes(id));
+
+export default function usePanelBoard({ view, panels, saved, presets }) {
     const { avatarBox } = usePage().props;
     const shared = useRef(avatarBox ?? null);
     const titles = useRef({});
@@ -182,13 +239,15 @@ export default function usePanelBoard({ view, panels, saved }) {
     const defs = useRef(panels);
     defs.current = panels;
 
-    const [layout, setLayoutState] = useState(() => withAvatar(restore(panels, saved), panels, avatarBox));
+    const [stored, setLayoutState] = useState(() => withAvatar(restore(panels, saved), panels, avatarBox));
     const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 1080px)').matches);
     const [gesture, setGesture] = useState({ lifted: null, resizing: null });
     const [message, setMessage] = useState('');
     const [toast, setToast] = useState(null);
     const boardRef = useRef(null);
-    const L = useRef(layout);
+    // Numa só coluna valem as caixas fechadas do telemóvel, e nada fica minimizado
+    const layout = useMemo(() => (narrow ? { ...stored, hidden: stored.phoneHidden, collapsed: [] } : stored), [stored, narrow]);
+    const L = useRef(stored);
     const D = useRef(null);
     const R = useRef(null);
     const swallow = useRef(false);
@@ -278,7 +337,7 @@ export default function usePanelBoard({ view, panels, saved }) {
         return () => root.classList.remove('pn-stack');
     }, [narrow]);
 
-    // Gestos: arrastar e redimensionar com o ponteiro, teclado nas pegas
+    // Gestos (só na grelha; no telemóvel a ordem muda-se no menu dos painéis): arrastar e redimensionar com o ponteiro, teclado nas pegas
     useEffect(() => {
         const root = document.documentElement;
         const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -300,30 +359,12 @@ export default function usePanelBoard({ view, panels, saved }) {
             setItems(arrange(L.current, d.base, d.id, { x, y }, d.origin));
         };
 
-        // Numa só coluna, arrastar muda só a ordem
-        const stackPlace = () => {
-            const d = D.current;
-            const o = L.current.order;
-            const others = [...boardRef.current.querySelectorAll('[data-mod]')].filter((b) => b !== d.box);
-            const after = others
-                .filter((b) => {
-                    const r = b.getBoundingClientRect();
-                    return d.y > r.top + r.height / 2;
-                })
-                .sort((a, b) => o.indexOf(a.dataset.mod) - o.indexOf(b.dataset.mod));
-            const without = o.filter((x) => x !== d.id);
-            const lastAfter = after.length ? after[after.length - 1].dataset.mod : null;
-            without.splice(lastAfter ? without.indexOf(lastAfter) + 1 : 0, 0, d.id);
-            if (without.join() !== o.join()) setLayout({ ...L.current, order: without });
-        };
-
         const tick = () => {
             const d = D.current;
             if (!d || !d.started) return;
             if (d.y < 90) window.scrollBy(0, -Math.ceil((90 - d.y) / 6));
             else if (d.y > window.innerHeight - 90) window.scrollBy(0, Math.ceil((d.y - (window.innerHeight - 90)) / 6));
-            if (narrowRef.current) stackPlace();
-            else gridPlace();
+            gridPlace();
             d.raf = requestAnimationFrame(tick);
         };
 
@@ -492,15 +533,7 @@ export default function usePanelBoard({ view, panels, saved }) {
             const id = e.target.closest('[data-mod]').dataset.mod;
             const l = L.current;
             const it = l.items[id];
-            if (g && narrowRef.current) {
-                const o = [...l.order];
-                const i = o.indexOf(id);
-                const j = clamp(i + arrows[0] + arrows[1], 0, o.length - 1);
-                o.splice(i, 1);
-                o.splice(j, 0, id);
-                setLayout({ ...l, order: o });
-                setMessage(t(':v1: posição :v2.', { v1: titles.current[id], v2: j + 1 }));
-            } else if (g) {
+            if (g) {
                 const next = { x: clamp(it.x + arrows[0], 0, COLS - it.w), y: Math.max(0, it.y + arrows[1] * effH(l, id, it)) };
                 const items = arrange(l, l.items, id, next, { x: it.x, y: it.y });
                 setItems(items);
@@ -545,7 +578,7 @@ export default function usePanelBoard({ view, panels, saved }) {
             root.classList.remove('pn-grabbing');
             root.style.removeProperty('cursor');
         };
-    }, [persist, setItems, setLayout]);
+    }, [persist, setItems]);
 
     const toggleFold = useCallback((id) => {
         const l = L.current;
@@ -557,34 +590,78 @@ export default function usePanelBoard({ view, panels, saved }) {
         setMessage(closing ? t(':box minimizada.', { box: titles.current[id] }) : t(':box aberta.', { box: titles.current[id] }));
     }, [persist, setLayout]);
 
-    const hide = useCallback((id) => {
+    // O que estava antes de fechar cada caixa: abri-la logo a seguir volta a pôr tudo como estava
+    const before = useRef({});
+    // quiet: fechada no próprio menu dos painéis, não é preciso dizer onde se volta a abrir
+    const hide = useCallback((id, quiet = false) => {
         const l = L.current;
+        const key = narrowRef.current ? 'phoneHidden' : 'hidden';
         // Fica sempre pelo menos uma caixa aberta
-        if (shown(l, l.items).length <= 1) {
+        if (Object.keys(l.items).length - l[key].length <= 1) {
             showToast(t('Fica sempre pelo menos uma caixa aberta.'));
             return;
         }
-        const next = { ...l, hidden: [...l.hidden, id] };
-        next.items = compact(next, copy(l.items));
+        const next = { ...l, [key]: [...l[key], id] };
+        if (!narrowRef.current) {
+            next.items = fill(next, copy(l.items), l.items[id], effH(l, id, l.items[id]), defs.current);
+            before.current[id] = { items: l.items, after: visibleSpots(next) };
+        }
         setLayout(next);
         persist();
-        showToast(t(':v1 fechado. Volta a abri-lo em Painéis visíveis, no topo.', { v1: titles.current[id] }));
+        if (!quiet) showToast(t(':v1 fechado. Volta a abri-lo em Painéis visíveis, no topo.', { v1: titles.current[id] }));
     }, [persist, setLayout, showToast]);
 
-    const show = useCallback((id) => {
+    // save = false: aberta só nesta visita (por um link), sem mudar a disposição guardada
+    const show = useCallback((id, save = true) => {
         const l = L.current;
-        const next = { ...l, hidden: l.hidden.filter((x) => x !== id) };
-        next.items = arrange(next, l.items, id, {}); // volta ao lugar onde estava
+        const key = narrowRef.current ? 'phoneHidden' : 'hidden';
+        const next = { ...l, [key]: l[key].filter((x) => x !== id) };
+        if (!narrowRef.current) {
+            const was = before.current[id];
+            next.items = was && same(was.after, visibleSpots(l)) ? was.items : { ...l.items, [id]: firstFree(next, l.items, id) };
+        }
         setLayout(next);
-        persist();
+        if (save) persist();
     }, [persist, setLayout]);
 
+    // Telemóvel: subir ou descer uma caixa troca-a com a caixa aberta anterior ou seguinte
+    const move = useCallback((id, step) => {
+        const l = L.current;
+        const list = phoneList(l);
+        const other = list[list.indexOf(id) + step];
+        if (!other) return;
+        setLayout({ ...l, order: l.order.map((k) => (k === id ? other : k === other ? id : k)) });
+        persist();
+        setMessage(t(':v1: posição :v2.', { v1: titles.current[id], v2: list.indexOf(other) + 1 }));
+    }, [persist, setLayout]);
+
+    // Uma disposição (pronta ou a inicial) muda só o aparelho onde se está: computador ou telemóvel
+    const apply = useCallback((l) => {
+        const { items, hidden, collapsed, phoneHidden, order } = l;
+        setLayout({ ...L.current, ...(narrowRef.current ? { phoneHidden, order } : { items, hidden, collapsed }) });
+    }, [setLayout]);
+    const choose = useCallback((spots) => {
+        apply(preset(defs.current, spots, shared.current));
+        persist();
+    }, [apply, persist]);
+
     const reset = useCallback(() => {
-        clearTimeout(saveTimer.current);
         // Repor a página mantém o tamanho comum da caixa do avatar (é o mesmo nas outras páginas)
-        setLayout(withAvatar(defaults(defs.current), defs.current, shared.current));
+        const start = withAvatar(defaults(defs.current), defs.current, shared.current);
+        apply(start);
+        if (!same(visibleSpots(L.current), visibleSpots(start)) || !same(phoneList(L.current), phoneList(start))) {
+            persist(); // o outro aparelho tem uma disposição sua, que fica guardada
+            return;
+        }
+        clearTimeout(saveTimer.current);
+        pending.current = false;
         axios.delete(`/plataforma/paineis/${view}`).catch(() => {});
-    }, [setLayout, view]);
+    }, [apply, persist, view]);
+
+    const layouts = (presets ?? []).map(({ label, spots }) => {
+        const l = preset(panels, spots, shared.current);
+        return { label, spots, on: narrow ? same(phoneList(stored), phoneList(l)) : same(visibleSpots(stored), visibleSpots(l)) };
+    });
 
     const rows = useMemo(() => {
         const r = shown(layout, layout.items).reduce((max, id) => {
@@ -614,7 +691,7 @@ export default function usePanelBoard({ view, panels, saved }) {
     }, [layout]);
 
     return {
-        layout, narrow, gesture, rows, message, toast, boardRef, flags, toggleFold, hide, show, reset, showToast,
+        layout, narrow, gesture, rows, message, toast, boardRef, flags, toggleFold, hide, show, move, choose, layouts, reset, showToast,
         panels,
         titles: titles.current,
         visible: shown(layout, layout.items),

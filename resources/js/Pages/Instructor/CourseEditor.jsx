@@ -10,6 +10,7 @@ import StepReview from '@/Components/CourseBuilder/StepReview';
 import { blankCourse, checklist } from '@/Components/CourseBuilder/model';
 import { VideoStates, useVideoStates } from '@/Components/CourseBuilder/videoStates';
 import { useConfirm } from '@/Components/ui';
+import { draftNotice } from '@/Components/CourseBuilder/format';
 import EditorGuide from '@/Components/CourseBuilder/EditorGuide';
 import ReadyBox, { readyItems } from '@/Components/CourseBuilder/ReadyBox';
 import { guideFor, guideSeen, markGuideSeen } from '@/Components/CourseBuilder/guides';
@@ -43,7 +44,7 @@ function withQuestionIds(q, saved) {
 }
 
 // Editor de cursos dos formadores: assistente em 5 passos que se guarda sozinho.
-export default function CourseEditor({ course, categories, library, shortMax, canAvatar, canManageAvatar }) {
+export default function CourseEditor({ course, categories, library, shortMax, canAvatar, canManageAvatar, students = 0 }) {
     const [c, setC] = useState(() => course ?? blankCourse());
     const [step, setStep] = useState(0);
     // Curso novo: primeiro escolhe-se um modelo (2026-11-26); o modelo usado aparece no Programa até à 1.ª gravação
@@ -248,15 +249,15 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
         window.scrollTo({ top: 0 });
     };
 
-    // Guia: cada passo abre o seu na primeira visita; "Ver o guia" mostra o do passo aberto
+    // Guia: abre sozinho uma só vez; "Ver o guia" mostra o do passo aberto
     const [guide, setGuide] = useState(null); // passo cujo guia está aberto
     useEffect(() => {
-        if (picking || guideSeen(step)) return undefined;
+        if (picking || guideSeen()) return undefined;
         const id = setTimeout(() => setGuide(step), 300); // depois de o passo aparecer
         return () => clearTimeout(id);
     }, [step, picking]);
     const closeGuide = useCallback(() => {
-        setGuide((g) => { if (g != null) markGuideSeen(g); return null; });
+        setGuide((g) => { if (g != null) markGuideSeen(); return null; });
     }, []);
     const firstLesson = c.modules.flatMap((m) => m.lessons)[0]?.key;
     const openFirstLesson = () => { if (firstLesson) setOpenKey((k) => k ?? firstLesson); };
@@ -303,7 +304,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
         const soon = c.status === 'soon';
         if (!(await confirm(soon
             ? { title: t('Tirar o Brevemente do catálogo?'), body: t('O cartão sai do catálogo. Quem pediu aviso continua na lista e recebe o email quando publicares o curso.'), action: t('Tirar do catálogo') }
-            : { title: t('Passar o curso a rascunho?'), body: t('Sai do catálogo até voltar a publicar.'), action: t('Passar a rascunho') }))) return;
+            : { title: t('Passar o curso a rascunho?'), body: draftNotice(students), action: t('Passar a rascunho') }))) return;
         // Num curso publicado, as alterações por publicar não vão para o catálogo: gravam-se depois, já em rascunho
         if (!liveRef.current) await flush();
         router.post(`/formador/cursos/${ulid.current}/rascunho`, {}, {
@@ -378,6 +379,8 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
             </StudentLayout>
         );
     }
+    const unsaved = save === 'changes' || save === 'error';
+    const liveBar = live && (unsaved || !!done);
     const usedModel = modelName && save === 'new' ? MODELS.find((m) => m.id === modelName.id) : null;
 
     return (
@@ -416,7 +419,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                         <span className={save === 'error' ? 'text-live-ink' : ''}>{statusLabel}</span>
                     </div>
                     {/* Publicar: nada chega aos alunos sem carregar aqui (2026-11-26) */}
-                    <div className="flex flex-none items-center gap-2 lg:mt-3 lg:flex-col lg:items-stretch">
+                    <div className={`flex-none items-center gap-2 lg:mt-3 lg:flex lg:flex-col lg:items-stretch ${live ? 'hidden' : 'flex'}`}>
                         {live ? (
                             <>
                                 <button type="button" onClick={publishChanges} disabled={save !== 'changes' && save !== 'error' || publishing}
@@ -494,7 +497,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                         />
                     )}
 
-                    <div className="mt-4 flex flex-wrap justify-between gap-3">
+                    <div className={`mt-4 flex flex-wrap justify-between gap-3 ${liveBar ? 'pb-16 lg:pb-0' : ''}`}>
                         {step > 0 ? (
                             <button type="button" onClick={() => goTo(step - 1)} className="ui-btn ui-btn-soft">
                                 {t('← Anterior')}
@@ -508,6 +511,21 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                     </div>
                 </section>
             </div>
+            {/* Telemóvel: as alterações por publicar ficam sempre à mão, por cima da barra de baixo (2026-12-28) */}
+            {liveBar && (
+                <div className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom,0px))] z-[29] flex items-center justify-between gap-3 border-t border-line bg-surface px-4 py-2.5 lg:hidden">
+                    {unsaved ? (
+                        <>
+                            <button type="button" onClick={discardChanges} disabled={publishing} className="py-2 font-display text-[13px] font-semibold text-muted underline underline-offset-4">
+                                {t('Descartar')}
+                            </button>
+                            <button type="button" onClick={publishChanges} disabled={publishing} className="ui-btn ui-btn-accent whitespace-nowrap disabled:opacity-40">
+                                {publishing ? t('A publicar…') : t('Publicar alterações')}
+                            </button>
+                        </>
+                    ) : <p role="status" className="py-2 text-[13px] font-semibold text-success-ink">{done}</p>}
+                </div>
+            )}
             {confirmDialog}
             {guide != null && guide === step && <EditorGuide key={step} steps={guideFor(step, { openFirstLesson })} onClose={closeGuide} />}
         </StudentLayout>

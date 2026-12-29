@@ -1,6 +1,7 @@
 import { Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button, Drawer, inputCls, Pills } from '@/Components/ui';
+import { fmtEuro } from '@/Components/Admin/Charts';
 import { t } from '@/i18n';
 
 // Administração › Segurança › Registo de atividade (opção A, escolhida a 2026-11-15): tabela com filtros.
@@ -22,13 +23,17 @@ const fmt = (k, v) => {
 };
 
 // O que mudou: primeiro "antes → depois", depois o resto
-function details(row) {
+// Na lista (short) não entra "Lembrar a sessão": repetia-se em todas as entradas e só interessa no detalhe
+function details(row, short = false) {
     const p = row.props || {};
     const out = [];
-    if ('antes' in p || 'depois' in p) out.push([t('Mudou'), <>{fmt('antes', p.antes ?? '—')} → <b>{fmt('depois', p.depois ?? '—')}</b></>]);
+    const change = (v) => (row.action === 'curso.preco_mudado' && v != null && !isNaN(v) ? fmtEuro(v) : fmt('', v ?? '—'));
+    if ('antes' in p || 'depois' in p) out.push([t('Mudou'), <>{change(p.antes)} → <b>{change(p.depois)}</b></>]);
     Object.entries(p).forEach(([k, v]) => {
-        if (['antes', 'depois', 'email'].includes(k) || v === null || v === '') return; // o email já está na frase
-        out.push([t(PROP[k] ?? k), fmt(k, v)]);
+        if (['antes', 'depois', 'email'].includes(k) || v === null || v === '' || (short && k === 'lembrar')) return; // o email já está na frase
+        const text = fmt(k, v);
+        if (text === row.subject?.label || text === row.related?.name) return; // já está na frase
+        out.push([t(PROP[k] ?? k), text]);
     });
     return out;
 }
@@ -98,6 +103,7 @@ export default function ActivityLog({ data }) {
             <div className="mb-3">
                 <Pills label={t('Tipo de ação')} value={filters.grupo ?? 'todos'} onChange={(v) => go({ grupo: v === 'todos' ? undefined : v })}
                     items={[['todos', t('Todos')], ...groups.map((g) => [g.key, g.label]), ['vigiar', t('A vigiar')]]} />
+                <p className="bo-note">{t('«A vigiar», a vermelho, são as ações mais sensíveis: entradas falhadas, contas desativadas ou apagadas, acessos e cursos retirados, e mudanças de perfil, palavra-passe ou permissões.')}</p>
             </div>
             {(person || filters.ip) && (
                 <div className="mb-3 flex flex-wrap gap-2">
@@ -109,22 +115,23 @@ export default function ActivityLog({ data }) {
             <section className="ui-box">
                 <div className="overflow-x-auto">
                     {rows.data.length ? (
-                        <table className="bo-table bo-log">
-                            <thead><tr><th>{t('Quando')}</th><th>{t('O que aconteceu')}</th><th>{t('Tipo')}</th><th>IP</th><th aria-hidden="true" /></tr></thead>
+                        <table className="bo-table bo-cards bo-log">
+                            <thead><tr><th>{t('Quando')}</th><th>{t('O que aconteceu')}</th><th>{t('Tipo')}</th><th>IP</th><th><span className="pn-sr">{t('Detalhe')}</span></th></tr></thead>
                             <tbody>{rows.data.map((r) => {
-                                const d = details(r)[0];
+                                const d = details(r, true)[0];
                                 return (
-                                    <tr key={r.id} tabIndex={0} className={r.alert ? 'is-alert' : ''} onClick={() => setOpen(r)} onKeyDown={(e) => e.key === 'Enter' && setOpen(r)}>
-                                        <td className="bo-log-t">{r.time}<small>{r.day}</small></td>
-                                        <td className="bo-log-w"><Sentence row={r} />{d && <small>{d[0]}: {d[1]}</small>}</td>
-                                        <td><span className="bo-g"><i />{r.group}</span></td>
-                                        <td className="bo-num bo-log-ip">{r.ip ?? '—'}</td>
-                                        <td className="bo-log-go" aria-hidden="true">›</td>
+                                    <tr key={r.id} className={r.alert ? 'is-alert' : ''} onClick={() => setOpen(r)}>
+                                        <td className="bo-log-t" data-l={t('Quando')}>{r.time}<small>{r.day}</small></td>
+                                        <td className="bo-log-w c-main"><Sentence row={r} />{d && <small>{d[0]}: {d[1]}</small>}</td>
+                                        <td data-l={t('Tipo')}><span className="bo-g"><i />{r.group}</span></td>
+                                        <td className="bo-num bo-log-ip" data-l="IP">{r.ip ?? '—'}</td>
+                                        {/* O botão é para o teclado e os leitores de ecrã; o clique sobe para a linha */}
+                                        <td className="bo-log-go"><button type="button" aria-label={t('Ver o detalhe: :what', { what: sentenceText(r) })}><span aria-hidden="true">›</span></button></td>
                                     </tr>
                                 );
                             })}</tbody>
                         </table>
-                    ) : <p className="bo-empty px-5">{t('Nada no registo com estes filtros.')}</p>}
+                    ) : <p className="bo-empty px-5">{t('Nada no registo com estes filtros. Experimenta um período maior ou tira um filtro.')}</p>}
                 </div>
             </section>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -147,7 +154,7 @@ function EventDrawer({ row, onClose, onFilter }) {
         [t('Quando'), <>{row.when} <small>({row.ago})</small></>],
         [t('Quem'), row.who ? <>{row.who.name} {row.who.role && <small>{t(ROLE[row.who.role] ?? row.who.role)}</small>}</> : t('Alguém sem sessão')],
         row.related && [t('Afetado'), <>{row.related.name} {row.related.role && <small>{t(ROLE[row.related.role] ?? row.related.role)}</small>}</>],
-        row.subject && [t('Sobre'), row.subject.label],
+        row.subject && row.subject.label !== row.who?.name && [t('Sobre'), row.subject.label],
         ...details(row),
         row.props?.email && [t('Email usado'), row.props.email],
         ['IP', <span className="bo-num">{row.ip ?? '—'}</span>],

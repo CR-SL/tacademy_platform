@@ -73,6 +73,7 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function ()
     // Conversas com o avatar (Tavus): o limite diário está no AvatarService; aqui só se trava o abuso de pedidos
     Route::post('/avatar/conversas', [AvatarController::class, 'store'])->middleware('throttle:10,1')->name('avatar.start');
     Route::post('/avatar/conversas/{conversation}/terminar', [AvatarController::class, 'end'])->middleware('throttle:30,1')->name('avatar.end');
+    Route::post('/avatar/curso', [AvatarController::class, 'course'])->middleware('throttle:30,1')->name('avatar.course');
     Route::post('/avatar/minutos/{course:slug}', [AvatarController::class, 'buy'])->middleware('throttle:10,1')->name('avatar.buy');
 });
 
@@ -169,6 +170,7 @@ Route::middleware(['auth', 'verified', 'can:equipa'])->group(function () {
 Route::middleware(['auth', 'verified'])->prefix('gestao')->name('staff.')->group(function () {
     Route::middleware('can:pedidos')->group(function () {
         Route::get('/pedidos', [RequestController::class, 'index'])->name('requests.index');
+        Route::post('/pedidos/atribuir', [RequestController::class, 'take'])->name('requests.take');
         Route::patch('/pedidos/{contactRequest}', [RequestController::class, 'update'])->name('requests.update');
         Route::post('/pedidos/{contactRequest}/responder', [RequestController::class, 'reply'])->name('requests.reply');
         Route::post('/pedidos/{contactRequest}/equipa', [RequestController::class, 'createTeam'])->name('requests.team');
@@ -189,6 +191,7 @@ Route::middleware(['auth', 'verified'])->prefix('gestao')->name('staff.')->group
 Route::middleware(['auth', 'verified'])->prefix('administracao')->name('admin.')->group(function () {
     Route::get('/cursos/{course}', [AdminController::class, 'course'])->middleware('can:estatisticas')->name('course');
     Route::post('/pessoas', [AdminPeopleController::class, 'store'])->middleware(['can:pessoas', 'throttle:30,1'])->name('people.store');
+    Route::post('/pessoas/perfil', [AdminPeopleController::class, 'changeRoles'])->middleware('can:pessoas')->name('people.roles');
     Route::put('/pessoas/{user}', [AdminPeopleController::class, 'update'])->middleware('can:pessoas')->name('people.update');
     Route::delete('/pessoas/{user}', [AdminPeopleController::class, 'destroy'])->middleware('can:pessoas')->name('people.destroy');
     Route::post('/pessoas/{id}/reativar', [AdminPeopleController::class, 'restore'])->middleware('can:pessoas')->name('people.restore');

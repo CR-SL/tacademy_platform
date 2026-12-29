@@ -4,7 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 
 import { t } from '@/i18n';
 
-export default function ForgotPassword({ status }) {
+export default function ForgotPassword({ status, invite = false }) {
     const { data, setData, post, processing, errors } = useForm({
         email: '',
     });
@@ -17,13 +17,15 @@ export default function ForgotPassword({ status }) {
 
     return (
         <GuestLayout>
-            <Head title={t('Recuperar palavra-passe')} />
+            <Head title={invite ? t('Não recebeste o convite?') : t('Recuperar palavra-passe')} />
 
             <h1 className="mb-1 font-display text-2xl font-bold uppercase text-ink">
-                {t('Recuperar palavra-passe')}
+                {invite ? t('Não recebeste o convite?') : t('Recuperar palavra-passe')}
             </h1>
             <p className="mb-6 text-sm text-muted">
-                {t('Sem problema. Indica o teu email e enviamos-te um link para definires uma nova palavra-passe.')}
+                {invite
+                    ? t('Vê primeiro na pasta de spam. Se não estiver lá, indica o email que a tua empresa usou e enviamos-te um link para definires a palavra-passe.')
+                    : t('Sem problema. Indica o teu email e enviamos-te um link para definires uma nova palavra-passe.')}
             </p>
 
             {status && (
@@ -46,8 +48,14 @@ export default function ForgotPassword({ status }) {
                 </Field>
 
                 <Button type="submit" variant="accent" block className="mt-6" disabled={processing}>
-                    {t('Enviar link de recuperação')}
+                    {invite ? t('Enviar link') : t('Enviar link de recuperação')}
                 </Button>
+
+                {invite && (
+                    <p className="mt-4 text-sm text-muted">
+                        {t('Se o link também não chegar, confirma com a tua empresa que email usaram.')}
+                    </p>
+                )}
 
                 <p className="mt-6 text-center text-sm text-muted">
                     <Link

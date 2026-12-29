@@ -68,7 +68,7 @@ video.ax-avatar { object-fit: contain; object-position: center; }
 .ax-docked .ui-btn-soft { background: rgba(255, 255, 255, .15); color: var(--color-on-carbon); }
 .ax-docked .ui-btn-line { color: var(--color-on-carbon); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); }
 .ax-intro { display: flex; flex-direction: column; flex: 1; min-height: 0; color: var(--color-on-carbon); }
-.ax-intro img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: center 20%; }
+.ax-intro img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: center 4%; }
 .ax-intro > div { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; background: var(--color-carbon); }
 .ax-intro .ax-hint { color: rgba(255, 255, 255, .72); }
 

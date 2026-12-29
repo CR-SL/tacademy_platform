@@ -4,7 +4,7 @@ import { IconTri } from '@/Components/Panels/icons';
 
 import { t } from '@/i18n';
 
-// Caixa "Pendentes": a lista de tarefas de cada um (Início do aluno e Início de trabalho)
+// Caixa "Pendentes" do Início de trabalho: a lista de tarefas de cada um
 export default function PendingPanel({ pending }) {
     const [open, setOpen] = useState(0);
     if (!pending.length) return <p className="pn-empty">{t('Não tens nada por fazer agora.')}</p>;
@@ -24,4 +24,34 @@ export default function PendingPanel({ pending }) {
             )}
         </div>
     ));
+}
+
+// Caixa "Pendentes" do Início do aluno (lote 8): os três primeiros lado a lado, que passam para baixo conforme a
+// largura da caixa. "Ver todos", no cabeçalho, mostra os restantes com os pormenores.
+export const PENDING_FIRST = 3;
+export function PendingCards({ pending, all }) {
+    if (!pending.length) return <p className="pn-empty">{t('Não tens nada por fazer agora.')}</p>;
+
+    return (
+        <ul className="pn-todo" id="pn-todo">
+            {(all ? pending : pending.slice(0, PENDING_FIRST)).map((p) => (
+                <li key={`${p.kind}-${p.url}`}>
+                    <span className="pn-lab">{t(p.kind)}</span>
+                    <b>{p.title}</b>
+                    <span>{p.course}</span>
+                    {all && <span>{p.text}</span>}
+                    <Link href={p.url} className="ui-btn ui-btn-sm">{p.cta}</Link>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+export function PendingAll({ pending, all, onToggle }) {
+    if (pending.length <= PENDING_FIRST) return null;
+    return (
+        <button type="button" className="ui-link pn-all" aria-expanded={all} aria-controls="pn-todo" onClick={onToggle}>
+            {all ? t('Ver menos') : t('Ver todos (:n)', { n: pending.length })}
+        </button>
+    );
 }

@@ -34,7 +34,7 @@ const xsrf = () => decodeURIComponent((document.cookie.match(/XSRF-TOKEN=([^;]+)
 let attempt = 0;
 
 // mode: 'video' (com a cara do avatar) ou 'voz' (só voz: o Tavus não manda vídeo, 2026-12-13)
-export async function startAvatar({ place, lesson = null, name = null, photo = null, mode = 'video' }) {
+export async function startAvatar({ place, lesson = null, name = null, photo = null, mode = 'video', course = null }) {
     if (isActive(state)) return;
     const mine = ++attempt;
     const cancelled = () => mine !== attempt;
@@ -42,7 +42,7 @@ export async function startAvatar({ place, lesson = null, name = null, photo = n
 
     let conv;
     try {
-        const { data } = await window.axios.post('/plataforma/avatar/conversas', { place, lesson, mode: mode === 'voz' ? 'voz' : 'video' });
+        const { data } = await window.axios.post('/plataforma/avatar/conversas', { place, lesson, course, mode: mode === 'voz' ? 'voz' : 'video' });
         conv = data;
     } catch (e) {
         if (cancelled()) return;
@@ -158,6 +158,11 @@ export async function endAvatar() {
 export function dismissAvatar() {
     if (isActive(state)) return;
     set({ ...idle, docked: state.docked, left: state.left });
+}
+
+/** Mudou o curso do avatar: os minutos da última conversa eram do outro curso; valem os da página. */
+export function forgetMinutes() {
+    set({ left: null });
 }
 
 export function toggleMic() {

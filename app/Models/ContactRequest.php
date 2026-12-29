@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * Pedido: nasce no formulário de contactos, num pedido de alteração do team leader
@@ -120,6 +121,42 @@ class ContactRequest extends Model
     public function requester(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /** Prazo da equipa, em dias úteis: responder a um pedido novo, e dar seguimento aos outros (lote 9, 2026-12-29). */
+    public const ANSWER_DAYS = 1;
+
+    public const FOLLOW_UP_DAYS = 3;
+
+    /**
+     * Até quando a equipa devia tratar o pedido. Sem prazo: à espera do pagamento do cliente, equipa já criada e fechados.
+     * Os feriados contam como dias úteis.
+     */
+    public function dueAt(): ?Carbon
+    {
+        if ($this->status === 'novo') {
+            return $this->created_at?->copy()->addWeekdays(self::ANSWER_DAYS);
+        }
+        if (! in_array($this->status, ['em_esclarecimento', 'pago'], true)) {
+            return null;
+        }
+        // Última novidade: a última mudança do pedido ou a última mensagem. Ficar com o pedido não conta (takeBy).
+        $last = collect([$this->updated_at, $this->messages->max('created_at')])->filter()->max();
+
+        return $last ? Carbon::parse($last)->addWeekdays(self::FOLLOW_UP_DAYS) : null;
+    }
+
+    public function isLate(): bool
+    {
+        return (bool) $this->dueAt()?->isPast();
+    }
+
+    /** Fica com o pedido. Não mexe na data da última mudança, para um pedido atrasado não deixar de o ser. */
+    public function takeBy(User $user): void
+    {
+        $this->timestamps = false;
+        $this->forceFill(['assigned_to' => $user->id])->save();
+        $this->timestamps = true;
     }
 
     /** Compra pessoal ou de minutos que envolve dinheiro: só se autoriza com a referência do pagamento. */

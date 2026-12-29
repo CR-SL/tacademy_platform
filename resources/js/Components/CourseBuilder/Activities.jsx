@@ -19,10 +19,10 @@ export function Hint({ children }) {
 export function PalInput({ id, label, value, onChange, disabled }) {
     const bad = value && !/^[A-Za-z0-9_-]+$/.test(value);
     return (
-        <Field label={label} id={id} hint={disabled ? t('Só quem gere o avatar pode mudar o PAL ID.') : undefined}>
+        <Field label={label} id={id} hint={disabled ? t('Só quem gere o avatar pode mudar este código.') : undefined}>
             <input id={id} className={`${inputCls} font-mono`} value={value} maxLength={64} placeholder="p18d6e1b675e" autoComplete="off" spellCheck={false} disabled={disabled}
                 onChange={(e) => onChange(e.target.value.trim())} />
-            {bad && <span className="text-[13px] text-live-ink">{t('O PAL ID só tem letras, números, - e _.')}</span>}
+            {bad && <span className="text-[13px] text-live-ink">{t('O código só tem letras, números, - e _.')}</span>}
         </Field>
     );
 }
@@ -115,15 +115,15 @@ export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'wei
 export function PersonaField({ value, onChange, canAvatar, id, what }) {
     return (
         <div className="mb-4">
-            <PalInput id={`${id}-pal`} label={t('PAL ID da persona no Tavus')} value={value ?? ''} disabled={!canAvatar} onChange={onChange} />
-            <p className="mt-1.5 text-[12.5px] text-muted">{t('O guião :what (o que faz, os casos, como avalia) e os documentos ficam na persona, no Tavus. A plataforma só lhe diz quem é o aluno e que comece.', { what })}</p>
+            <PalInput id={`${id}-pal`} label={t('Código do avatar (PAL ID)')} value={value ?? ''} disabled={!canAvatar} onChange={onChange} />
+            <p className="mt-1.5 text-[12.5px] text-muted">{t('Cada avatar tem um código na plataforma dos avatares: copia-o de lá e cola-o aqui. O guião :what (o que faz, os casos, como avalia) e os documentos ficam guardados nesse avatar.', { what })}</p>
         </div>
     );
 }
 
 export function ExtraInstruction({ value, onChange, id, placeholder }) {
     return (
-        <Field label={t('Instrução extra para a persona (opcional)')} id={`${id}-extra`} className="mb-3"
+        <Field label={t('Instrução extra para o avatar (opcional)')} id={`${id}-extra`} className="mb-3"
             hint={t('Só se precisares de mudar algo nesta atividade. O aluno não vê.')}>
             <textarea id={`${id}-extra`} rows={2} maxLength={2000} className={inputCls} value={value ?? ''} placeholder={placeholder}
                 onChange={(e) => onChange(e.target.value)} />

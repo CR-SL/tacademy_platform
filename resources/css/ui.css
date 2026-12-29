@@ -61,7 +61,7 @@
     padding: 10px 12px;
     border: 1px solid var(--color-field);
     border-radius: 0;
-    background: var(--color-raised);
+    background-color: var(--color-raised); /* só a cor: «background» apagava a seta das caixas de escolha */
     color: var(--color-ink);
     font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
     font-size: 15px;
@@ -87,6 +87,12 @@ select.ui-input { padding-right: 36px; }
 .ui-chip-warn { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-ink); }
 .ui-chip-bad { background: color-mix(in srgb, var(--color-live) 11%, transparent); color: var(--color-live-ink); }
 .ui-chip-info { background: color-mix(in srgb, var(--color-info) 11%, transparent); color: var(--color-info-ink); }
+/* Etiqueta com explicação (HintChip): no toque, a área é maior do que a etiqueta */
+.ui-chip-hint { position: relative; cursor: help; }
+.ui-chip-hint::after { content: ""; position: absolute; inset: -12px -8px; }
+.ui-chip-hint:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ui-hint-pop { position: fixed; z-index: 90; width: max-content; max-width: 240px; padding: 7px 12px; background: var(--color-page); color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line), 0 8px 22px rgba(0, 0, 0, .14); font-size: 13px; line-height: 1.4; text-align: center; text-wrap: balance; transform: translate(-50%, -100%); pointer-events: none; }
+.ui-hint-pop.is-below { transform: translate(-50%, 0); }
 .ui-chip-dark { background: var(--color-ink); color: var(--color-on-ink); }
 
 /* Barra de progresso: trilho de 6px, preenchimento amarelo, cantos retos */
@@ -112,16 +118,16 @@ select.ui-input { padding-right: 36px; }
 @media (prefers-reduced-motion: reduce) { .ui-toast { transition: opacity .18s; transform: translate(-50%, 0); } }
 
 /*
- | Barras de deslocamento (2026-11-10): só uma bolinha amarela, sem calha.
- | A bolinha é desenhada no meio do "polegar", que continua a ser arrastável em todo o comprimento.
+ | Barras de deslocamento (2026-11-10): sem calha. Desde o lote 8 (2026-12-29) são uma barra fina cinzenta: a bolinha
+ | amarela parecia um aviso nas margens das caixas.
  */
 ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
 ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 ::-webkit-scrollbar-button { display: none; }
-::-webkit-scrollbar-thumb { background: radial-gradient(circle, var(--color-accent) 0 3.5px, transparent 4px) center / 10px 10px no-repeat; border: 0; }
-/* Firefox não desenha a bolinha: fica uma barra fina amarela */
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--color-muted) 45%, transparent) content-box; border: 3px solid transparent; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--color-muted); }
 @supports not selector(::-webkit-scrollbar) {
-    * { scrollbar-width: thin; scrollbar-color: var(--color-accent) transparent; }
+    * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--color-muted) 45%, transparent) transparent; }
 }
 
 /* Caixa: etiqueta de gaveta no cabeçalho, linha por baixo (componente Box de Components/ui) */

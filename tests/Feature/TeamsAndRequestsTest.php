@@ -424,6 +424,44 @@ class TeamsAndRequestsTest extends TestCase
         $this->actingAs($sergio)->post('/equipa/lembretes', ['course_id' => $course->id, 'members' => [$leader->id]])->assertForbidden();
     }
 
+    public function test_people_who_never_started_need_attention_after_ten_days(): void
+    {
+        $course = $this->course('Osciloscópio');
+        $module = \App\Models\Module::create(['course_id' => $course->id, 'title' => 'M1', 'sort_order' => 1]);
+        $lesson = \App\Models\Lesson::create(['module_id' => $module->id, 'title' => 'Aula 1', 'type' => 'video', 'sort_order' => 1]);
+        $gestor = $this->user('gestor_cursos');
+        $company = $this->createTeam($gestor, $this->paidCompanyRequest($course), $course);
+        $company->users()->update(['last_active_at' => now()]); // toda a gente já entrou
+        $sergio = User::where('email', 'sergio@moura.pt')->first();
+        $attention = fn () => $this->app->make(\App\Services\WorkArea::class)->panels($gestor->fresh())['teams'][0]['attention'];
+        $fresh = fn () => $this->app->forgetInstance(\App\Services\TeamService::class);
+
+        // Receberam o curso agora: em dia
+        $this->assertSame(0, $attention());
+
+        // 11 dias depois sem começar: contam os dois
+        Enrollment::where('company_id', $company->id)->update(['enrolled_at' => now()->subDays(11)]);
+        $fresh();
+        $this->assertSame(2, $attention());
+        $member = collect($this->app->make(\App\Services\TeamService::class)->report($company)['members'])->firstWhere('id', $sergio->id);
+        $this->assertSame('Ainda não começou', \App\Services\TeamService::attentionReason($member));
+
+        // Atribuído hoje pelo team leader: os 10 dias contam a partir daí
+        Enrollment::where('user_id', $sergio->id)->update(['assigned_at' => now()]);
+        $fresh();
+        $this->assertSame(1, $attention());
+
+        // Quem já começou deixa de contar
+        \App\Models\LessonProgress::create(['user_id' => User::where('email', 'paulo@moura.pt')->value('id'), 'lesson_id' => $lesson->id, 'status' => 'in_progress']);
+        $fresh();
+        $this->assertSame(0, $attention());
+
+        // Fora do prazo também conta para o gestor
+        Enrollment::where('user_id', $sergio->id)->update(['due_at' => now()->subDay()]);
+        $fresh();
+        $this->assertSame(1, $attention());
+    }
+
     public function test_a_student_can_turn_off_the_team_leader_reminders(): void
     {
         $course = $this->course('Diagnóstico OBD');
@@ -479,5 +517,59 @@ class TeamsAndRequestsTest extends TestCase
         $page = $this->actingAs(User::where('email', 'paulo@moura.pt')->first())->get('/equipa')->assertOk()->viewData('page');
 
         return collect($page['props']['report']['members'])->firstWhere('email', 'sergio@moura.pt')['courses'][$course->id]['score'];
+    }
+
+    public function test_requests_are_late_after_the_working_days_of_their_status(): void
+    {
+        $make = fn (string $status) => ContactRequest::create(['kind' => 'compra', 'type' => 'empresa', 'status' => $status, 'name' => 'Rui', 'email' => 'rui@x.pt', 'message' => 'Olá']);
+
+        // Sexta-feira às 10h: o fim de semana não conta
+        $this->travelTo('2026-12-04 10:00:00');
+        $all = collect(['novo', 'em_esclarecimento', 'aguardar_pagamento', 'pago', 'equipa_criada', 'concluido'])->mapWithKeys(fn ($s) => [$s => $make($s)]);
+        $late = fn () => $all->filter(fn ($r) => $r->fresh()->isLate())->keys()->all();
+
+        $this->travelTo('2026-12-07 09:00:00');
+        $this->assertSame([], $late());
+        $this->travelTo('2026-12-07 11:00:00');
+        $this->assertSame(['novo'], $late());
+        $this->travelTo('2026-12-09 11:00:00');
+        $this->assertSame(['novo', 'em_esclarecimento', 'pago'], $late());
+
+        // Ficar com o pedido não o deixa em dia; responder, sim
+        $gestor = $this->user('gestor_cursos');
+        $this->actingAs($gestor)->post('/gestao/pedidos/atribuir', ['ids' => [$all['pago']->id, $all['novo']->id]])->assertSessionHasNoErrors();
+        $this->assertSame(['novo', 'em_esclarecimento', 'pago'], $late());
+        $this->actingAs($gestor)->post("/gestao/pedidos/{$all['novo']->id}/responder", ['body' => 'Bom dia!']);
+        $this->assertSame(['em_esclarecimento', 'pago'], $late());
+
+        $this->actingAs($gestor)->get('/gestao/pedidos')->assertInertia(fn ($p) => $p->where('requests', fn ($rows) => collect($rows)->where('late', true)->count() === 2));
+    }
+
+    public function test_taking_requests_never_takes_them_from_a_colleague(): void
+    {
+        [$me, $colleague] = [$this->user('gestor_cursos'), $this->user('gestor_cursos')];
+        $make = fn (array $a = []) => ContactRequest::create(['kind' => 'esclarecimento', 'type' => 'particular', 'name' => 'Rui', 'email' => 'rui@x.pt', 'message' => 'Olá', 'status' => 'novo', ...$a]);
+        $free = $make();
+        $taken = $make(['assigned_to' => $colleague->id]);
+        $closed = $make(['status' => 'concluido']);
+
+        $this->actingAs($me)->post('/gestao/pedidos/atribuir', ['ids' => [$free->id, $taken->id, $closed->id]])->assertSessionHas('status', 'Ficaste com 1 pedido.');
+        $this->assertSame([$me->id, $colleague->id, null], [$free->fresh()->assigned_to, $taken->fresh()->assigned_to, $closed->fresh()->assigned_to]);
+        $this->assertSame('novo', $free->fresh()->status);
+
+        $this->actingAs($this->user('aluno'))->post('/gestao/pedidos/atribuir', ['ids' => [$free->id]])->assertForbidden();
+    }
+
+    public function test_purchases_to_authorize_show_once_on_the_home(): void
+    {
+        $aluno = $this->user('aluno');
+        $course = $this->course('Baterias');
+        $r = ContactRequest::create(['kind' => 'compra', 'type' => 'particular', 'status' => 'pago', 'name' => $aluno->name, 'email' => $aluno->email, 'user_id' => $aluno->id, 'course_id' => $course->id, 'amount' => 49, 'message' => 'Compra']);
+        $this->travel(5)->days();
+
+        $this->actingAs($this->user('admin'))->get('/dashboard')->assertInertia(fn ($p) => $p
+            ->where('pending', fn ($rows) => collect($rows)->contains('title', '1 compra por autorizar'))
+            ->where('attention', fn ($rows) => ! collect($rows)->contains('kind', 'pedidos'))
+            ->where('purchases.0.id', $r->id));
     }
 }

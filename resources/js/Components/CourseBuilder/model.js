@@ -53,6 +53,7 @@ export function blankCourse() {
 }
 
 export const totalMinutes = (c) => c.modules.reduce((a, m) => a + m.lessons.reduce((b, l) => b + (Number(l.minutes) || 0), 0), 0);
+export const onlyLessons = (c) => c.modules.every((m) => m.lessons.every((l) => (l.kind ?? 'aula') === 'aula'));
 export const lessonCount = (c) => c.modules.reduce((a, m) => a + m.lessons.length, 0);
 
 // Atividade nova (fase 2, 2026-11-27): aula, teste, exercício ou roleplay
@@ -99,7 +100,7 @@ export function lessonMissing(l) {
     if (kind === 'exercicio' && l.evaluation !== 'quiz' && !l.body.trim()) miss.push(t('o que o aluno tem de fazer'));
     // Teste com avatar e roleplay: a persona do Tavus, onde está o guião (opção 1)
     if ((kind === 'teste' && l.evaluation === 'avatar') || kind === 'roleplay') {
-        if (!(l.evaluation_pal_id ?? '').trim()) miss.push(t('PAL ID'));
+        if (!(l.evaluation_pal_id ?? '').trim()) miss.push(t('código do avatar'));
     }
     if (kind === 'roleplay') {
         if (!(l.roleplay_role ?? '').trim()) miss.push(t('papel do avatar'));
@@ -117,16 +118,16 @@ export function checklist(c, shortMax, videos = {}) {
         [t('Área e nível'), 0, !!c.category_id && !!c.level],
         [t('Imagem de capa'), 0, !!c.thumbnail_url],
         [t('Descrição curta'), 0, !!c.short_description.trim() && c.short_description.length <= shortMax],
-        [t('Pelo menos 1 módulo com 1 aula'), 1, lessons.length > 0],
+        [t('Pelo menos 1 módulo com 1 atividade'), 1, lessons.length > 0],
         [t('Todos os módulos têm título'), 1, c.modules.every((m) => m.title.trim())],
-        [t('Todas as aulas completas (título + link/conteúdo)'), 1, lessons.every(lessonComplete)],
+        [t('Todas as atividades completas (título + link/conteúdo)'), 1, lessons.every(lessonComplete)],
         // Igual ao servidor: sem os minutos, o vídeo não conclui a aula
         [t('Minutos em todas as aulas de vídeo'), 1, lessons.every((l) => !(l.parts ?? []).includes('video') || Number(l.minutes) > 0)],
         // Só aparece com vídeos no Bunny (os do nosso servidor estão sempre prontos)
         ...(lessons.some(lessonGuid) ? [[t('Vídeos prontos a ver'), 1, lessons.every((l) => videoReady(l, videos))]] : []),
-        [t('Nome e PAL ID do avatar de ajuda'), 2, !c.avatar_enabled || (!!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim())],
+        [t('Nome e código do avatar de ajuda'), 2, !c.avatar_enabled || (!!(c.avatar_pal_id ?? '').trim() && !!(c.avatar_name ?? '').trim())],
         [t('Perguntas da avaliação final'), 3, c.final_mode !== 'questions' || (questionsReady(c.final_quiz) && percentsReady(c.final_quiz, c.final_weighted))],
-        [t('PAL ID da avaliação final'), 3, c.final_mode !== 'avatar' || !!(c.final_pal_id ?? '').trim()],
+        [t('Código do avatar da avaliação final'), 3, c.final_mode !== 'avatar' || !!(c.final_pal_id ?? '').trim()],
         [t('Preço definido'), 4, c.is_free || Number(c.price) > 0],
     ];
 }

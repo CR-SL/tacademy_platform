@@ -1,5 +1,5 @@
-// Guia do editor de cursos (2026-11-26): balões em todos os passos. Cada passo abre o seu guia na primeira visita;
-// o botão "Ver o guia" volta a mostrá-lo. target = valor de data-guide (ver EditorGuide).
+// Guia do editor de cursos (2026-11-26): balões em todos os passos. Abre sozinho uma só vez, no primeiro passo
+// que se vê (2026-12-28); o botão "Ver o guia" mostra o de cada passo. target = valor de data-guide (ver EditorGuide).
 import { t } from '@/i18n';
 
 const SIDE = () => ({ target: 'ready-side', title: t('Vê o que falta'), body: t('Aqui à esquerda vês quanto falta para publicar. Carrega em Fazer → para ir direto ao sítio certo.') });
@@ -19,7 +19,7 @@ export function guideFor(step, { openFirstLesson }) {
                 { target: 'lesson-row', title: t('Cada linha é uma atividade'), body: t('Carrega numa atividade para a abrir. À direita vês o que falta para ficar completa.') },
                 { target: 'add-activity', title: t('Junta atividades ao módulo'), body: t('Aulas (vídeo, material, notas), testes (escritos ou com avatar), exercícios sem nota e roleplays com um avatar.') },
                 { target: 'parts', title: t('Numa aula, escolhe o que ela tem'), body: t('Liga o vídeo, o material didático ou as notas. Só aparecem os campos do que ligares.'), before: openFirstLesson },
-                { target: 'ready', title: t('Acompanha o que falta'), body: t('Aqui vês quantas aulas estão prontas e o que falta em cada uma. Carrega numa para a abrir.') },
+                { target: 'ready', title: t('Acompanha o que falta'), body: t('Aqui vês quantas atividades estão prontas e o que falta em cada uma. Carrega numa para a abrir.') },
             ];
         case 2:
             return [
@@ -44,16 +44,17 @@ export function guideFor(step, { openFirstLesson }) {
     }
 }
 
-const key = (step) => `ta-guia-editor-${step}`;
+const KEY = 'ta-guia-editor';
 
-export function guideSeen(step) {
+export function guideSeen() {
     try {
-        return !!localStorage.getItem(key(step)) || (step === 1 && !!localStorage.getItem('ta-guia-editor'));
+        // Inclui as marcas antigas, de quando cada passo abria o seu ("ta-guia-editor-0", …)
+        return Object.keys(localStorage).some((k) => k === KEY || /^ta-guia-editor-\d$/.test(k));
     } catch {
         return true; // sem armazenamento: não abre sozinho
     }
 }
 
-export function markGuideSeen(step) {
-    try { localStorage.setItem(key(step), '1'); } catch { /* ignora */ }
+export function markGuideSeen() {
+    try { localStorage.setItem(KEY, '1'); } catch { /* ignora */ }
 }

@@ -18,8 +18,6 @@ use Illuminate\Support\Carbon;
  */
 class Tasks
 {
-    /** Dias sem atividade a partir dos quais uma pessoa da equipa conta como parada (o mesmo da página da equipa). */
-    private const STALLED_DAYS = 10;
 
     public function __construct(private TeamService $teams, private LearningService $learning) {}
 
@@ -74,7 +72,7 @@ class Tasks
                     'kind' => 'Equipa',
                     'title' => trans_choice('{1} 1 pessoa precisa de atenção|[2,*] :count pessoas precisam de atenção', count($people)),
                     'course' => $user->company->name,
-                    'text' => __(':names: fora do prazo, parado há mais de :days dias ou ainda sem entrar.', ['names' => $names, 'days' => self::STALLED_DAYS]),
+                    'text' => __(':names: fora do prazo, parado ou por começar há mais de :days dias, ou ainda sem entrar.', ['names' => $names, 'days' => TeamService::STALLED_DAYS]),
                     'cta' => __('Ver a equipa'),
                     'url' => '/equipa',
                 ];
@@ -132,7 +130,7 @@ class Tasks
         return array_filter($counts);
     }
 
-    /** Nomes de quem precisa de atenção: a mesma regra da página da equipa (sem entrar, parado ou fora do prazo). */
+    /** Nomes de quem precisa de atenção: a mesma regra da página da equipa (sem entrar, fora do prazo, parado ou por começar). */
     private function attention(Company $company): array
     {
         $report = $this->teams->report($company);

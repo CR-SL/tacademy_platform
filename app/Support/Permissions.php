@@ -11,7 +11,7 @@ class Permissions
     /** chave => o que deixa fazer (texto em português; traduz-se ao mostrar) */
     public const ALL = [
         // Caixas de aprender no Início (2026-11-10): os seus cursos, continuar, notas, resultados, sugestões
-        'aprender' => 'Fazer cursos (as caixas de aluno no Início)',
+        'aprender' => 'Ver as caixas de aluno no Início',
         'cursos.criar' => 'Criar e editar os próprios cursos',
         'cursos.publicar' => 'Publicar os próprios cursos no catálogo',
         'cursos.todos' => 'Editar qualquer curso do catálogo',
@@ -22,7 +22,7 @@ class Permissions
         'equipas' => 'Criar e gerir equipas de empresas',
         'opinioes' => 'Aprovar as opiniões dos alunos e as respostas dos formadores',
         'estatisticas' => 'Ver a Administração e as estatísticas',
-        'pessoas' => 'Gerir pessoas e permissões',
+        'pessoas' => 'Gerir pessoas (contas, perfis e convites)',
     ];
 
     public const DEFAULTS = [

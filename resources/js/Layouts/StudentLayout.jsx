@@ -3,8 +3,9 @@ import Logo from '@/Components/Logo';
 import Dropdown from '@/Components/Dropdown';
 import { useEffect, useRef, useState } from 'react';
 import useTheme from '@/hooks/useTheme';
+import { useFocusTrap } from '@/Components/ui';
 import {
-    IconAdmin, IconBook, IconCatalog, IconCert, IconCreate, IconDoc, IconHome, IconInbox, IconMoon, IconStar, IconSun, IconTeam, IconTest, IconUser,
+    IconX, IconAdmin, IconBook, IconCatalog, IconCert, IconCreate, IconDoc, IconHome, IconInbox, IconMoon, IconMore, IconStar, IconSun, IconTeam, IconTest, IconUser,
 } from '@/Components/Panels/icons';
 
 import { t } from '@/i18n';
@@ -192,7 +193,8 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
                     <button type="button" className="pn-icon" onClick={toggle} aria-label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} title={dark ? t('Tema claro') : t('Tema escuro')}>
                         {dark ? <IconSun /> : <IconMoon />}
                     </button>
-                    {/* Sem sessão não há menu da conta: entrar só pelo "Entrar para comprar" do catálogo */}
+                    {/* Sem sessão, "Entrar" no lugar do menu da conta (2026-12-28) */}
+                    {guest && <Link href="/login" className="ui-btn ui-btn-sm pn-enter">{t('Entrar')}</Link>}
                     {!guest && (
                         <Dropdown>
                             <Dropdown.Trigger>
@@ -214,34 +216,85 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
     );
 }
 
-export default function StudentLayout({ children, navTools }) {
+// Barra de baixo (janelas estreitas): a mesma navegação da barra de cima. No telemóvel cabem 5 opções; com mais,
+// ficam as 4 que mais importam a cada perfil e "Mais" abre as outras (2026-12-28). No tablet aparecem todas.
+const PRIMARY = ['home', 'admin', 'requests', 'teams', 'team', 'builder', 'mine', 'catalog', 'tests', 'f-tests', 'opinions', 'docs', 'certs'];
+
+function BottomNav() {
     const { staffInbox, navCounts } = usePage().props;
     const { navItems, active } = usePlatformNav();
+    const [open, setOpen] = useState(false);
+    const rank = (i) => (PRIMARY.includes(i.key) ? PRIMARY.indexOf(i.key) : PRIMARY.length);
+    const main = navItems.length > 5 ? [...navItems].sort((a, b) => rank(a) - rank(b)).slice(0, 4) : navItems;
+    const rest = navItems.filter((i) => !main.includes(i));
+    const waiting = (i) => (i.badge ? staffInbox?.count : i.count ? navCounts?.[i.count] : 0) || 0;
+    const count = (i) => <Count n={waiting(i)} label={i.badge ? [t('pedido novo'), t('pedidos novos')] : i.countLabel} />;
 
+    return (
+        <>
+            {open && <MoreSheet items={rest} active={active} count={count} onClose={() => setOpen(false)} />}
+            <nav className="pn-tabbar" aria-label={t('Principal')}>
+                {navItems.map((item) => {
+                    const { key, label, short, href, Icon } = item;
+                    return (
+                        // Sem aria-label: o nome do link é o texto, e assim inclui o contador escondido ("3 mensagens por ler")
+                        <Link key={key} href={href} className={`${active(item) ? 'pn-on' : ''} ${rest.includes(item) ? 'pn-extra' : ''}`} aria-current={active(item) ? 'page' : undefined}>
+                            <Icon />
+                            {short && short !== label
+                                ? <><span aria-hidden="true">{short}</span><span className="sr-only">{label}</span></>
+                                : label}
+                            {count(item)}
+                        </Link>
+                    );
+                })}
+                {rest.length > 0 && (
+                    <button type="button" className={`pn-more ${rest.some(active) ? 'pn-on' : ''}`} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(!open)}>
+                        <IconMore />
+                        {t('Mais')}
+                        <Count n={rest.reduce((a, i) => a + waiting(i), 0)} label={[t('aviso'), t('avisos')]} />
+                    </button>
+                )}
+            </nav>
+        </>
+    );
+}
+
+function MoreSheet({ items, active, count, onClose }) {
+    const panel = useRef(null);
+    useFocusTrap(panel, { onEscape: onClose, first: 'nav', lockScroll: true });
+    // Ao rodar para uma janela larga, onde aparecem todas, fecha
+    useEffect(() => {
+        const mq = window.matchMedia('(max-width: 760px)');
+        const change = () => !mq.matches && onClose();
+        mq.addEventListener('change', change);
+        return () => mq.removeEventListener('change', change);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return (
+        <>
+            <div className="pn-veil" onClick={onClose} aria-hidden="true" />
+            <div ref={panel} className="pn-sheet" role="dialog" aria-modal="true" aria-label={t('Mais opções')} tabIndex={-1}>
+                <div className="pn-sheet-h"><b>{t('Mais')}</b><button type="button" onClick={onClose} aria-label={t('Fechar')}><IconX /></button></div>
+                <nav aria-label={t('Mais opções')}>
+                    {items.map((i) => (
+                        <Link key={i.key} href={i.href} onClick={onClose} className={active(i) ? 'pn-on' : undefined} aria-current={active(i) ? 'page' : undefined}>
+                            <i.Icon />{i.label}{count(i)}
+                        </Link>
+                    ))}
+                </nav>
+            </div>
+        </>
+    );
+}
+
+export default function StudentLayout({ children, navTools }) {
     return (
         <div className="min-h-screen bg-page text-ink">
             <PlatformNav navTools={navTools} />
 
             <main className="pn-main">{children}</main>
 
-            {/* Barra de baixo (janelas estreitas): mesma navegação da barra de cima */}
-            <nav className="pn-tabbar" aria-label={t('Principal')}>
-                {navItems.map((item) => {
-                    const { key, label, short, href, Icon, badge, count, countLabel } = item;
-                    return (
-                        // Sem aria-label: o nome do link é o texto, e assim inclui o contador escondido ("3 mensagens por ler")
-                        <Link key={key} href={href} className={active(item) ? 'pn-on' : undefined} aria-current={active(item) ? 'page' : undefined}>
-                            <Icon />
-                            {short && short !== label
-                                ? <><span aria-hidden="true">{short}</span><span className="sr-only">{label}</span></>
-                                : label}
-                            {badge && <Count n={staffInbox?.count} label={[t('pedido novo'), t('pedidos novos')]} />}
-                            {count && <Count n={navCounts?.[count]} label={countLabel} />}
-                        </Link>
-                    );
-                })}
-            </nav>
-
+            <BottomNav />
         </div>
     );
 }

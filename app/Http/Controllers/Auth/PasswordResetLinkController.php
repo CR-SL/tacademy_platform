@@ -15,10 +15,12 @@ class PasswordResetLinkController extends Controller
     /**
      * Display the password reset link request view.
      */
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('Auth/ForgotPassword', [
             'status' => session('status'),
+            // "Não recebi o email" de quem foi convidado pela empresa: o mesmo pedido, com um texto próprio
+            'invite' => $request->boolean('convite'),
         ]);
     }
 

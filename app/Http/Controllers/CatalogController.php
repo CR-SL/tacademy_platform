@@ -7,6 +7,7 @@ use App\Models\ContactRequest;
 use App\Models\Course;
 use App\Services\ComingSoon;
 use App\Services\Opinions;
+use App\Services\StudentArea;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -93,10 +94,11 @@ class CatalogController extends Controller
                 'areaName' => $c->category?->name,
                 'level' => Course::LEVELS[$c->level] ?? $c->level,
                 'minutes' => (int) $c->duration_minutes,
-                'price' => (float) $c->price,
+                'price' => $c->is_free ? 0.0 : (float) $c->price,
                 'description' => $c->description,
                 'image' => $c->thumbnail_url ?: ($images[$c->slug] ?? $fallback),
                 'lessons' => $lessons->count(),
+                'onlyLessons' => $lessons->every(fn ($l) => ($l->kind ?? 'aula') === 'aula'), // com testes pelo meio: "atividades"
                 // Aula de amostra grátis (antes estava na página do curso, que saiu)
                 'sample' => null, // sem aula de amostra (2026-11-26)
                 'modules' => $c->modules->map(fn ($m) => [
@@ -118,7 +120,7 @@ class CatalogController extends Controller
 
         // Quem tem sessão: que cursos já tem e que compras aguardam autorização
         // (um curso com o acesso expirado volta a aparecer com "Comprar")
-        $owned = $user ? $user->enrollments()->with('course:id,access_months')->get()->reject->isExpired()->pluck('course_id') : collect();
+        $owned = $user ? collect(app(StudentArea::class)->courses($user))->reject(fn ($c) => $c['expired'])->pluck('pct', 'id') : collect();
         $pending = $user
             ? ContactRequest::where('user_id', $user->id)->where('kind', 'compra')->whereIn('status', ContactRequest::OPEN)->pluck('course_id')
             : collect();
@@ -126,7 +128,7 @@ class CatalogController extends Controller
         return [
             'courses' => $items,
             'areas' => $areas,
-            'owned' => $owned->values(),
+            'owned' => (object) $owned->all(), // { id do curso: progresso em % }
             'pending' => $pending->filter()->values(),
         ];
     }

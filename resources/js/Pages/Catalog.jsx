@@ -7,21 +7,28 @@ import { t } from '@/i18n';
 import { tilt, untilt } from '@/Components/ui/tilt';
 import { IconClose, useFocusTrap } from '@/Components/ui';
 import { CatalogOpinions, avgText } from '@/Components/Opinions';
+import { onBack } from '@/backButton';
+import { countText } from '@/Components/CourseBuilder/format';
+import { lastSearch } from '@/Components/TopSearch';
 
 // Catálogo da plataforma, aberto a quem ainda não tem conta: separadores por área e aba lateral
 // com o detalhe. Comprar pede sessão. A pesquisa é a lupa do topo (a do catálogo saiu a 2026-11-24).
 
-const euro = (v) => v.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
-const dur = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`);
+const euro = (v) => (v > 0 ? v.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €' : t('Grátis'));
+// Sem duração indicada não se mostra "0 min"
+const dur = (m) => (!m ? null : m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`);
 // Conta a abertura do curso para as estatísticas da Administração (sem bloquear nada se falhar)
 const countView = (c, guest) => !guest && window.axios.post(`/plataforma/cursos/${encodeURIComponent(c.slug)}/visto`).catch(() => {});
 
 // Opção A (2026-11-12): 5 por fila, inclinação 3D com reflexo a seguir o rato (Components/ui/tilt) e botão que sobe no hover
 
+// Cursos que a pessoa já tem (owned: { id: progresso }): no lugar do preço, em que ponto vai
+const ownedText = (pct) => (pct >= 100 ? t('✓ Concluído') : pct > 0 ? t('Já inscrito · :n%', { n: pct }) : t('Já inscrito'));
+
 // Mantém o estado do Inertia no histórico ao mudar o ?curso= (link partilhável)
 const setUrl = (search) => window.history.replaceState(window.history.state, '', location.pathname + search);
 
-function Card({ c, i, onOpen }) {
+function Card({ c, i, owned, onOpen }) {
     return (
         <a className="cc-card" style={{ '--i': i }} href={`?curso=${encodeURIComponent(c.slug)}`} aria-haspopup="dialog"
             onClick={(e) => { e.preventDefault(); onOpen(c); }} onPointerMove={tilt} onPointerLeave={untilt}>
@@ -37,7 +44,7 @@ function Card({ c, i, onOpen }) {
                             <span aria-hidden="true">★</span> {avgText(c.rating.avg)} <small>({c.rating.count})</small>
                         </span>
                     )}
-                    <span className="cc-meta"><span>{dur(c.minutes)} · {t(':n aulas', { n: c.lessons })}</span><span className="cc-price">{euro(c.price)}</span></span>
+                    <span className="cc-meta"><span>{[dur(c.minutes), countText(c.lessons, c.onlyLessons)].filter(Boolean).join(' · ')}</span><span className="cc-price">{owned !== undefined ? ownedText(owned) : euro(c.price)}</span></span>
                 </span>
             </span></span>
         </a>
@@ -165,7 +172,7 @@ function FootAction({ c, owned, pending, guest }) {
             </span>
         );
     }
-    if (owned.includes(c.id)) {
+    if (owned[c.id] !== undefined) {
         return <Link className="cc-cta" href={`/plataforma/meus-cursos?curso=${encodeURIComponent(c.slug)}`}>{t('Ir para o curso')}<span aria-hidden="true">→</span></Link>;
     }
     if (pending.includes(c.id)) return <span className="cc-cta cc-wait">{t('A aguardar autorização')}</span>;
@@ -221,13 +228,13 @@ function Detail({ c, owned, pending, guest, onClose }) {
                             <h2 id="cc-d-title">{c.title}</h2>
                         </div>
                         <div className="cc-stats">
-                            <span><small>{t('Duração')}</small><b>{dur(c.minutes)}</b></span>
-                            <span><small>{t('Aulas')}</small><b>{c.lessons}</b></span>
+                            <span><small>{t('Duração')}</small><b>{dur(c.minutes) ?? '—'}</b></span>
+                            <span><small>{c.onlyLessons ? t('Aulas') : t('Atividades')}</small><b>{c.lessons}</b></span>
                             <span><small>{t('Módulos')}</small><b>{(c.modules || []).length}</b></span>
                             <span><small>{t('Formador')}</small><b>{c.instructor || t('A definir')}</b></span>
                         </div>
                         {c.description && <p className="cc-short">{c.description}</p>}
-                        {c.sample && !guest && !owned.includes(c.id) && (
+                        {c.sample && !guest && !owned[c.id] !== undefined && (
                             <Link className="cc-sample" href={`/plataforma/cursos/${encodeURIComponent(c.slug)}/aulas/${c.sample}`}>{t('Ver aula de amostra grátis')} →</Link>
                         )}
                         <div className="cc-prog">
@@ -238,7 +245,7 @@ function Detail({ c, owned, pending, guest, onClose }) {
                                         <h3><span>{String(n + 1).padStart(2, '0')}</span>{m.title}</h3>
                                         <ul>
                                             {(m.lessons || []).map((l, k) => (
-                                                <li key={k}><span>{l.title}</span><em>{l.minutes} min</em></li>
+                                                <li key={k}><span>{l.title}</span>{l.minutes > 0 && <em>{l.minutes} min</em>}</li>
                                             ))}
                                         </ul>
                                     </div>
@@ -249,7 +256,9 @@ function Detail({ c, owned, pending, guest, onClose }) {
                     </div>
                 </div>
                 <div className="cc-d-foot">
-                    <span><small>{t('Preço')}</small><b>{euro(c.price)}</b></span>
+                    {owned[c.id] !== undefined
+                        ? <span><small>{t('Progresso')}</small><b>{owned[c.id]}%</b></span>
+                        : <span><small>{t('Preço')}</small><b>{euro(c.price)}</b></span>}
                     <FootAction c={c} owned={owned} pending={pending} guest={guest} />
                 </div>
             </aside>
@@ -264,6 +273,9 @@ export default function Catalog({ courses, areas, owned, pending }) {
     const [detail, setDetail] = useState(null);
     const [notice, setNotice] = useState(null);
     const lastFocus = useRef(null);
+    const pushed = useRef(false); // o curso aberto tem entrada própria no histórico
+    const closing = useRef(false);
+    const catalogPath = useRef(location.pathname);
     const tabsRef = useRef(null);
     const [bar, setBar] = useState(null);
 
@@ -286,14 +298,42 @@ export default function Catalog({ courses, areas, owned, pending }) {
     const open = (c) => {
         lastFocus.current = document.activeElement;
         setDetail(c);
-        setUrl(`?curso=${encodeURIComponent(c.slug)}`);
+        // Entrada nova no histórico: o Voltar do browser fecha o curso e fica no catálogo
+        window.history.pushState(window.history.state, '', `${location.pathname}?curso=${encodeURIComponent(c.slug)}`);
+        pushed.current = true;
         if (!c.soon) countView(c, guest);
     };
-    const close = () => {
-        setDetail(null);
-        setUrl('');
-        lastFocus.current?.focus?.({ preventScroll: true });
+    // O foco volta ao cartão que abriu o curso; vindo da pesquisa, à lupa
+    const refocus = (slug) => {
+        const el = lastFocus.current?.isConnected ? lastFocus.current
+            : lastSearch.course === slug ? document.getElementById('ts-button')
+            : document.querySelector(`.cc-card[href="?curso=${encodeURIComponent(slug)}"]`);
+        lastFocus.current = null;
+        lastSearch.course = null;
+        el?.focus({ preventScroll: true });
     };
+    const close = () => {
+        const slug = detail?.slug;
+        setDetail(null);
+        if (pushed.current) { closing.current = true; window.history.back(); } else setUrl('');
+        if (slug) refocus(slug);
+    };
+
+    // Voltar e Avançar entre o catálogo e um curso aberto: muda só a caixa. O Inertia não chega a ver este passo
+    // (voltava a montar a página, perdendo a área escolhida e o sítio onde se estava).
+    const sync = useRef(null);
+    sync.current = (e) => {
+        if (location.pathname !== catalogPath.current) return;
+        e.stopImmediatePropagation();
+        const slug = new URLSearchParams(location.search).get('curso');
+        const c = closing.current ? null : courses.find((x) => x.slug === slug);
+        if (closing.current && slug) setUrl(''); // a compra pode ter deixado outra entrada com o curso
+        closing.current = false;
+        pushed.current = !!c;
+        setDetail(c ?? null);
+        if (!c && detail) refocus(detail.slug);
+    };
+    useEffect(() => onBack((e) => sync.current(e)), []);
 
     // Esc fecha; com o detalhe aberto a página não faz scroll por trás
     useEffect(() => {
@@ -346,7 +386,7 @@ export default function Catalog({ courses, areas, owned, pending }) {
                     </div>
 
                     <div className="cc-grid" key={area}>
-                        {shown.map((c, i) => <Card key={c.id} c={c} i={i} onOpen={open} />)}
+                        {shown.map((c, i) => <Card key={c.id} c={c} i={i} owned={owned[c.id]} onOpen={open} />)}
                         {soon.length > 0 && (
                             <>
                                 <h2 className="cc-sep cc-mono">{t('A chegar · :n', { n: soon.length })}</h2>

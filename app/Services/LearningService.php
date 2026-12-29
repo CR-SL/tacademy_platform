@@ -110,6 +110,19 @@ class LearningService
         return $p !== null && $p->watched_seconds >= (int) ceil($this->videoDuration($lesson, $p) * self::VIDEO_THRESHOLD);
     }
 
+    /**
+     * Quanto do vídeo já conta como visto, em %, para o mostrar ao lado dos 90% (Início e "Os meus cursos").
+     * Null sem a duração do formador ou quando já chegou aos 90%: aí o número não explica nada.
+     */
+    public function watchedPercent(Lesson $lesson, ?LessonProgress $p): ?int
+    {
+        if (! $p || ! $this->hasKnownDuration($lesson) || $this->videoReady($lesson, $p)) {
+            return null;
+        }
+
+        return (int) floor($p->watched_seconds / $this->videoDuration($lesson, $p) * 100);
+    }
+
     /** O formador indicou os minutos do vídeo (obrigatório para publicar). */
     public function hasKnownDuration(Lesson $lesson): bool
     {
@@ -366,9 +379,35 @@ class LearningService
     {
         $testIds = Quiz::whereIn('lesson_id', $lessons->pluck('id'))->where('graded', true)->pluck('id');
         $final = $course->finalMode() === 'questions' ? $course->finalQuiz()->value('id') : null;
-        $best = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $testIds->push($final)->filter())
+        $best = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', [...$testIds, $final])
             ->selectRaw('quiz_id, MAX(score) as best')->groupBy('quiz_id')->pluck('best', 'quiz_id');
-        $testIds = $testIds->reject(fn ($id) => $id === $final);
+
+        return $this->weighted($course, $testIds, $final, $best);
+    }
+
+    /**
+     * A nota do curso já não pode chegar à mínima do certificado: nem com 100% em todos os testes que ainda se podem
+     * fazer (os passados não se repetem e os outros têm um limite de tentativas).
+     */
+    private function scoreIsStuck(User $user, Course $course, Collection $lessons): bool
+    {
+        $testIds = Quiz::whereIn('lesson_id', $lessons->pluck('id'))->where('graded', true)->pluck('id');
+        $final = $course->finalMode() === 'questions' ? $course->finalQuiz()->value('id') : null;
+        $quizzes = Quiz::whereIn('id', [...$testIds, $final])->get();
+        $attempts = QuizAttempt::where('user_id', $user->id)->whereIn('quiz_id', $quizzes->modelKeys())->get()->groupBy('quiz_id');
+        $possible = $quizzes->mapWithKeys(function (Quiz $q) use ($attempts) {
+            $mine = $attempts->get($q->id, collect());
+            $closed = $mine->contains('passed', true) || $mine->count() >= $this->maxAttempts($q);
+
+            return [$q->id => $closed ? (int) $mine->max('score') : 100];
+        });
+
+        return $this->weighted($course, $testIds, $final, $possible) < $course->certificate_min_score;
+    }
+
+    /** Média dos testes e, com avaliação final por perguntas, o peso dela. Um teste sem nota conta como 0. */
+    private function weighted(Course $course, Collection $testIds, ?int $final, Collection $best): ?int
+    {
         $tests = $testIds->isEmpty() ? null : $testIds->sum(fn ($id) => (int) ($best[$id] ?? 0)) / $testIds->count();
         if (! $final) {
             return $tests === null ? null : (int) round($tests);
@@ -393,6 +432,8 @@ class LearningService
             ? Enrollment::where('user_id', $user->id)->where('course_id', $course->id)->whereNotNull('attended_at')->exists()
             : null;
 
+        $scoreOk = $score === null || $score >= $course->certificate_min_score;
+
         return [
             'enabled' => (bool) $course->certificate_enabled,
             'min_progress' => $course->certificate_min_progress,
@@ -400,7 +441,8 @@ class LearningService
             'progress' => $progress,
             'score' => $score,
             'progress_ok' => $progress >= $course->certificate_min_progress,
-            'score_ok' => $score === null || $score >= $course->certificate_min_score,
+            'score_ok' => $scoreOk,
+            'score_stuck' => ! $scoreOk && ! $cert && $this->scoreIsStuck($user, $course, $lessons),
             'attendance' => $attended,
             'attendance_ok' => $attended !== false,
             'certificate' => $cert ? ['number' => $cert->certificate_number, 'issued_at' => $cert->issued_at?->format('d/m/Y')] : null,

@@ -26,6 +26,7 @@
 .pn-nav-end { position: relative; margin-left: auto; display: flex; align-items: center; gap: 10px; }
 .pn-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 6px; transition: background .15s; }
 .pn-icon:hover, .pn-icon[aria-expanded="true"] { background: var(--color-surface2); }
+.pn-enter { margin-left: 6px; }
 .pn-lang { padding: 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em; color: var(--color-muted); white-space: nowrap; }
 .pn-lang button { padding: 4px 2px; font: inherit; letter-spacing: inherit; color: inherit; border-radius: 4px; }
 .pn-lang button:hover { color: var(--color-ink); }
@@ -35,6 +36,19 @@
 .pn-menu { position: absolute; top: calc(100% + 2px); right: 86px; z-index: 40; width: 250px; padding: 16px; background: var(--color-raised); box-shadow: 0 14px 40px rgba(0, 0, 0, .18); }
 .pn-menu h2 { margin-bottom: 10px; }
 .pn-menu label { display: flex; align-items: center; gap: 12px; padding: 7px 0; font-size: 14.5px; font-weight: 500; cursor: pointer; }
+.pn-menu { max-height: calc(100dvh - 76px); overflow-y: auto; }
+.pn-menu-row { display: flex; align-items: center; }
+.pn-menu-row label { flex: 1; min-width: 0; }
+.pn-menu-row .pn-tool { flex: none; width: 40px; height: 40px; }
+.pn-menu-row .pn-tool:disabled { opacity: .3; }
+.pn-stack .pn-menu { width: 290px; }
+.pn-stack .pn-menu-row { min-height: 42px; }
+.pn-menu-l { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--color-line); }
+.pn-menu-l > div { display: flex; margin-top: 8px; border: 1px solid var(--color-line); }
+.pn-menu-l button { flex: 1; height: 36px; font-size: 13px; font-weight: 500; text-align: center; transition: background .15s; }
+.pn-menu-l button:hover { background: var(--color-surface2); }
+.pn-menu-l button[aria-pressed="true"] { background: var(--color-ink); color: var(--color-on-ink); font-weight: 700; }
+.pn-stack .pn-menu-l button { height: 42px; }
 .pn-menu input { width: 16px; height: 16px; margin: 0; accent-color: var(--color-ink); }
 .pn-menu .pn-rs { display: block; width: 100%; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--color-line); font-size: 13.5px; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -62,7 +76,7 @@
 .pn-box-i { display: flex; flex-direction: column; height: 100%; background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-line); overflow: hidden; }
 .pn-box-h { position: relative; flex: none; display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 0 12px 0 18px; border-bottom: 1px solid var(--color-line); cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
 .pn-compact .pn-box-h { min-height: 40px; }
-.pn-box-h h2 { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pn-box-h h2 { flex: 0 1 auto; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; } /* um título comprido passa para a linha de baixo */
 .pn-box-h .pn-sum { display: none; flex: 1 1 0; min-width: 0; margin-left: 8px; font-size: 13px; color: var(--color-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pn-is-col .pn-box-h .pn-sum { display: block; }
 .pn-box-b { flex: 1; min-height: 0; overflow-y: auto; }
@@ -86,6 +100,13 @@
     .pn-grip { opacity: 1; width: 28px; height: 40px; margin-top: -20px; }
     .pn-tool { width: 40px; height: 40px; }
 }
+/* Com rato, os controlos só aparecem na caixa onde ele está (ou com o teclado). Minimizada, a caixa mostra-os sempre: é por eles que se abre */
+@media (hover: hover) {
+    .pn-tools { opacity: 0; transition: opacity .15s; }
+    .pn-box:hover .pn-tools, .pn-tools:has(:focus-visible), .pn-is-col .pn-tools { opacity: 1; }
+    .pn-edge::after { opacity: 0; }
+    .pn-box:hover > .pn-edge::after, .pn-rzing > .pn-edge::after { opacity: 1; }
+}
 .pn-tools { margin-left: auto; display: flex; gap: 2px; flex: none; }
 .pn-tool { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--color-ink); transition: background .15s; }
 .pn-tool:hover { background: var(--color-surface2); }
@@ -106,7 +127,7 @@
 .pn-edge.pn-e { top: 0; bottom: 20px; right: -6px; width: 6px; cursor: ew-resize; }
 .pn-edge.pn-w { top: 0; bottom: 20px; left: -6px; width: 6px; cursor: ew-resize; }
 .pn-edge.pn-s { left: 20px; right: 20px; bottom: -12px; height: 12px; cursor: ns-resize; }
-.pn-edge::after { content: ""; display: none; background: var(--color-pill); border-radius: 999px; transition: background .15s; }
+.pn-edge::after { content: ""; display: none; background: var(--color-pill); border-radius: 999px; transition: background .15s, opacity .15s; }
 .pn-edge.pn-e::after { width: 4px; height: 40px; flex: none; transform: translateX(3px); }
 .pn-edge.pn-s::after { width: 40px; height: 4px; }
 .pn-has-right .pn-edge.pn-e::after, .pn-has-below .pn-edge.pn-s::after { display: block; }
@@ -141,6 +162,7 @@
 .pn-hero-p { position: relative; flex: none; height: 130px; overflow: hidden; background: var(--color-surface2); }
 .pn-hero-p img { width: 100%; height: 100%; object-fit: cover; }
 .pn-stamp { position: absolute; top: 14px; left: 14px; padding: 5px 11px; border-radius: 99px; background: var(--color-accent); color: var(--color-on-accent); font-size: 12.5px; font-weight: 600; }
+.pn-hero-c { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--color-muted); }
 .pn-hero h3 { font-size: 31px; line-height: 1.06; text-wrap: balance; }
 .pn-hero p { margin-top: 10px; color: var(--color-text); max-width: 60ch; font-size: 14px; }
 .pn-hero .pn-prog { margin-top: auto; padding-top: 12px; }
@@ -163,6 +185,15 @@
 .pn-pend [aria-expanded="true"] .pn-tri { transform: rotate(90deg); }
 .pn-pend-c { padding: 0 0 14px; font-size: 14px; color: var(--color-text); }
 .pn-pend-c .ui-btn { margin-top: 10px; }
+.pn-todo { display: grid; min-height: 100%; grid-template-columns: repeat(auto-fit, minmax(min(max(240px, 33%), 100%), 1fr)); }
+.pn-todo li { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 14px 18px 16px; border-right: 1px solid var(--color-line); border-bottom: 1px solid var(--color-line); font-size: 13.5px; color: var(--color-muted); overflow-wrap: anywhere; }
+.pn-todo b { font-size: 15.5px; font-weight: 600; line-height: 1.25; color: var(--color-ink); }
+.pn-todo .ui-btn { margin-top: auto; }
+.pn-todo span:last-of-type { margin-bottom: 10px; }
+.pn-all { margin-left: auto; flex: none; white-space: nowrap; font-size: 13.5px; }
+/* Com os controlos da caixa, "Ver todos" fica à direita deles, encostado à margem */
+.pn-all:has(+ .pn-tools) { order: 1; margin-left: 6px; }
+.pn-is-col .pn-all { display: none; }
 .pn-res { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 36px); margin: 0 18px; padding: 10px 0; border-bottom: 1px solid var(--color-line); font-size: 14px; color: var(--color-text); }
 .pn-res:hover { color: var(--color-ink); }
 .pn-res b { font-weight: 700; color: var(--color-ink); white-space: nowrap; }
@@ -188,7 +219,9 @@
 
 /* Painéis sem cabeçalho em repouso, como no exemplo: os controlos só aparecem ao passar o rato */
 .pn-float:not(.pn-is-col) .pn-box-h { position: absolute; left: 0; right: 0; top: 0; z-index: 2; min-height: 40px; border-bottom: 0; background: transparent; opacity: 0; transition: opacity .15s; }
-.pn-float:not(.pn-is-col):hover .pn-box-h, .pn-float:not(.pn-is-col) .pn-box-h:focus-within, .pn-stack .pn-float:not(.pn-is-col) .pn-box-h { opacity: 1; }
+.pn-float:not(.pn-is-col):hover .pn-box-h, .pn-float:not(.pn-is-col) .pn-box-h:focus-within { opacity: 1; }
+@media (hover: none) { .pn-float:not(.pn-is-col) .pn-box-h { opacity: 1; } }
+.pn-stack .pn-float .pn-box-h { display: none; }
 .pn-float:not(.pn-is-col) .pn-box-h h2, .pn-float:not(.pn-is-col) .pn-box-h .pn-sum { display: none; }
 .pn-float-d:not(.pn-is-col) .pn-box-h { background: linear-gradient(rgba(10, 10, 12, .5), transparent); }
 .pn-float-d:not(.pn-is-col) .pn-tool, .pn-float-d:not(.pn-is-col) .pn-grip { color: var(--color-on-carbon); }
@@ -234,7 +267,7 @@
 .pn-page-t { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .pn-page-t h3 { font-size: 42px; line-height: 1.1; }
 .pn-page-c > .pn-lab { display: block; margin: 20px 0 14px; }
-.pn-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 328px)); gap: 24px; }
+.pn-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(280px, (100% - 48px) / 3), 1fr)); gap: 24px; }
 /* Cartões de "Os meus cursos": o mesmo movimento dos cartões do catálogo (courses.css, opção A).
    O cartão dá a perspetiva; a .pn-lift inclina-se com o rato (Components/ui/tilt.js), sobe e leva o reflexo. */
 .pn-cover { display: block; position: relative; width: 100%; height: 440px; color: var(--color-on-carbon); perspective: 900px; }
@@ -255,6 +288,7 @@
 .pn-cover .pn-top-bar { position: absolute; left: 0; right: 0; top: 0; z-index: 3; height: 6px; background: color-mix(in srgb, var(--color-on-carbon) 25%, transparent); }
 .pn-cover .pn-top-bar i { display: block; height: 100%; background: var(--color-accent); }
 .pn-cover h3 { font-size: 23px; }
+.pn-cover .pn-card-f small { display: block; font-size: 12.5px; }
 
 /* Faixas com fotografia */
 .pn-band { position: relative; flex: none; height: 220px; overflow: hidden; background: var(--color-carbon); color: var(--color-on-carbon); }
@@ -336,8 +370,7 @@
 .pn-stack .pn-hero-b { overflow: visible; }
 .pn-stack .pn-car { height: auto; overflow-x: auto; }
 .pn-stack .pn-card-p { flex: none; height: 320px; }
-.pn-stack .pn-grip { opacity: 1; }
-.pn-stack .pn-box-h { padding-left: 30px; }
+.pn-stack .pn-box-h { cursor: default; }
 .pn-stack .pn-cover { height: 340px; }
 @media (max-width: 760px) {
     .pn-logo { align-items: center; margin-right: 4px; }
@@ -348,8 +381,7 @@
     .pn-lang { padding: 0 4px; font-size: 12px; }
 
     .pn-top h1 { font-size: 22px; }
-    .pn-menu { right: 0; }
-    .pn-grip { width: 28px; height: 36px; margin-top: -18px; }
+    .pn-stack .pn-menu { position: fixed; top: 60px; left: 12px; right: 12px; width: auto; }
     .pn-page-t h3 { font-size: 30px; }
     .pn-detail h3 { font-size: 28px; }
     .pn-score { font-size: 32px; }
@@ -376,6 +408,25 @@
     .pn-tabbar a.pn-on { color: var(--color-ink); font-weight: 700; }
     .pn-tabbar .pn-count { position: absolute; top: -2px; right: 2px; margin: 0; }
 }
+/* "Mais" (só no telemóvel, quando as opções não cabem) */
+.pn-more, .pn-veil, .pn-sheet { display: none; }
+@media (max-width: 760px) {
+    .pn-tabbar { gap: 0; overflow: visible; }
+    .pn-tabbar a, .pn-tabbar button { position: relative; flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 48px; padding: 3px 0; font-size: 11.5px; font-weight: 500; white-space: nowrap; color: var(--color-muted); }
+    .pn-tabbar .pn-extra { display: none; }
+    .pn-tabbar .pn-on { color: var(--color-ink); font-weight: 700; }
+    .pn-tabbar .pn-on::before { content: ""; position: absolute; top: -7px; left: 22%; right: 22%; height: 3px; background: var(--color-accent); }
+    .pn-tabbar .pn-count { top: 0; right: auto; left: calc(50% + 5px); }
+    .pn-veil { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(17, 17, 17, .42); }
+    .pn-sheet { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; padding-bottom: env(safe-area-inset-bottom, 0px); background: var(--color-raised); outline: none; animation: pn-sheet .28s cubic-bezier(.32, .72, 0, 1); }
+    .pn-sheet-h { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 18px; border-bottom: 1px solid var(--color-line); font-size: 16px; }
+    .pn-sheet-h button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; }
+    .pn-sheet a { display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 0 18px; border-bottom: 1px solid var(--color-line); font-size: 15.5px; font-weight: 600; }
+    .pn-sheet a.pn-on { background: var(--color-surface2); box-shadow: inset 3px 0 0 var(--color-accent); }
+    .pn-sheet .pn-count { margin-left: auto; }
+}
+@keyframes pn-sheet { from { transform: translateY(40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .pn-sheet { animation: none; } }
 @media (max-width: 760px) {
     .pn-main { padding-left: 12px; padding-right: 12px; }
     .pn-crumb { margin: -16px -12px 12px; }
@@ -395,7 +446,8 @@
 .pn-bubble.pn-mine { align-self: flex-end; background: var(--color-ink); color: var(--color-on-ink); }
 .pn-bubble small { display: block; margin-top: 2px; font-size: 11.5px; opacity: .7; }
 .pn-reply { display: flex; align-items: flex-end; gap: 8px; padding: 10px 18px; border-top: 1px solid var(--color-line); }
-.pn-reply textarea, .pn-new select { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--color-field); border-radius: 0; background: var(--color-raised); color: var(--color-ink); font: inherit; font-size: 14px; resize: none; }
+.pn-reply textarea, .pn-new select { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--color-field); border-radius: 0; background-color: var(--color-raised); color: var(--color-ink); font: inherit; font-size: 14px; resize: none; }
+.pn-new select { padding-right: 36px; }
 .pn-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--color-line); }
 .pn-p-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 4px; }
 .pn-p-acts small { flex: 1 1 100%; font-size: 12.5px; color: var(--color-muted); }
@@ -460,7 +512,7 @@
 .pn-c-row .pn-c-ph { display: block; width: 48px; height: 60px; background: var(--color-surface2); }
 /* Caixa "Os meus documentos" do Início */
 .pn-doc > span { min-width: 0; display: flex; flex-direction: column; }
-.pn-doc-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink); font-weight: 500; }
+.pn-doc-n { overflow-wrap: anywhere; color: var(--color-ink); font-weight: 500; }
 .pn-doc small { font-size: 12.5px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pn-doc b { font-size: 11.5px; font-weight: 600; padding: 2px 8px; background: var(--color-surface2); }
 

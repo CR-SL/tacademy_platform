@@ -59,14 +59,14 @@ class StudentPanelsTest extends TestCase
     public function test_the_dashboard_shows_real_progress_and_where_the_student_stopped(): void
     {
         LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $this->lessons[0]->id, 'status' => 'completed', 'progress_percent' => 100]);
-        LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $this->lessons[1]->id, 'status' => 'in_progress', 'last_position_seconds' => 462]);
+        LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $this->lessons[1]->id, 'status' => 'in_progress', 'last_position_seconds' => 462, 'watched_seconds' => 410]);
 
         $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn ($page) => $page
             ->component('Dashboard')
             ->where('courses.0.pct', 33)
             ->where('courses.0.state', 'curso')
             ->where('resume.lesson', 'Alinhamento')
-            ->where('resume.stamp', 'Paraste aos 7:42 de 12:00')
+            ->where('resume.stamp', 'Visto 56% · precisas de 90%')
             ->where('resume.left', 2)
             ->missing('xp')
         );
@@ -108,6 +108,77 @@ class StudentPanelsTest extends TestCase
         $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn ($page) => $page->has('pending', 0));
     }
 
+    public function test_results_say_how_many_attempts_are_left_and_let_the_student_repeat(): void
+    {
+        $quiz = $this->quiz();
+        $try = fn (int $score) => QuizAttempt::create(['user_id' => $this->student->id, 'quiz_id' => $quiz['id'], 'score' => $score, 'passed' => $score >= 70, 'answers' => [], 'attempted_at' => now()]);
+        $try(50);
+        $try(0);
+        $lesson = '/plataforma/cursos/calibracao-adas/aulas/'.$this->lessons[2]->ulid;
+        $this->actingAs($this->student)->get('/plataforma/avaliacoes')->assertInertia(fn ($page) => $page
+            ->where('results.0.score', 0)->where('results.0.attempt', 2)->where('results.0.best', 50)
+            ->where('results.0.left', 1)->where('results.0.retryUrl', $lesson.'?abrir=teste'));
+
+        // Sem acesso ao curso, não se repete
+        $this->course->update(['access_months' => 1]);
+        Enrollment::where('user_id', $this->student->id)->update(['enrolled_at' => now()->subMonths(2)]);
+        $this->assertNull($this->area()->results($this->student)[0]['retryUrl']);
+        Enrollment::where('user_id', $this->student->id)->update(['enrolled_at' => now()]);
+
+        // Esgotadas as tentativas, não se repete e a página Certificados explica que a nota já não sobe
+        $try(60);
+        $this->course->update(['certificate_min_score' => 70]);
+        $last = $this->area()->results($this->student)[0];
+        $this->assertSame([0, false, null], [$last['left'], $last['done'], $last['retryUrl']]);
+        $coming = $this->area()->certificates($this->student)['coming'][0];
+        $this->assertTrue($coming['stuck']);
+        $this->assertSame('Nota média de 70% nos testes (tens 60%)', $coming['missing'][1]);
+    }
+
+    public function test_a_score_that_can_still_go_up_is_not_stuck_and_courses_without_certificate_say_so(): void
+    {
+        $this->quiz();
+        $this->course->update(['certificate_min_score' => 70]);
+        $this->actingAs($this->student)->get('/plataforma/certificados')->assertInertia(fn ($page) => $page
+            ->where('coming.0.stuck', false)->where('coming.0.missing.1', 'Nota média de 70% nos testes (tens 0%; os testes por fazer contam como 0)')->has('without', 0));
+
+        $this->course->update(['certificate_enabled' => false]);
+        foreach ($this->lessons as $l) {
+            LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $l->id, 'status' => 'completed', 'progress_percent' => 100]);
+        }
+        $page = $this->area()->certificates($this->student);
+        $this->assertCount(0, $page['coming']);
+        $this->assertSame('Calibração de ADAS', $page['without'][0]['title']);
+    }
+
+    public function test_the_catalog_shows_the_progress_of_the_courses_the_student_has_and_free_ones(): void
+    {
+        LessonProgress::create(['user_id' => $this->student->id, 'lesson_id' => $this->lessons[0]->id, 'status' => 'completed', 'progress_percent' => 100]);
+        $this->course->update(['is_free' => true]);
+        $id = $this->course->id;
+        $this->actingAs($this->student)->get('/plataforma/cursos')->assertInertia(fn ($page) => $page->where("owned.{$id}", 33)->where('courses.0.price', 0));
+
+        // Com o acesso terminado volta a aparecer o preço
+        $this->course->update(['access_months' => 1]);
+        Enrollment::where('user_id', $this->student->id)->update(['enrolled_at' => now()->subMonths(2)]);
+        $this->app->forgetScopedInstances();
+        $this->assertSame([], (array) \App\Http\Controllers\CatalogController::catalog()['owned']);
+    }
+
+    public function test_an_invited_person_without_the_email_gets_a_page_of_their_own(): void
+    {
+        $this->get('/forgot-password?convite=1')->assertInertia(fn ($page) => $page->component('Auth/ForgotPassword')->where('invite', true));
+        $this->get('/forgot-password')->assertInertia(fn ($page) => $page->where('invite', false));
+    }
+
+    /** Sem o que ficou em memória dos pedidos anteriores (na plataforma, cada pedido começa do zero). */
+    private function area(): \App\Services\StudentArea
+    {
+        $this->app->forgetScopedInstances();
+
+        return $this->app->make(\App\Services\StudentArea::class);
+    }
+
     private function quiz(): array
     {
         $quiz = Quiz::create(['lesson_id' => $this->lessons[2]->id, 'title' => 'Teste do radar', 'passing_score' => 70]);
@@ -136,6 +207,13 @@ class StudentPanelsTest extends TestCase
             ->where('resume', null)
             ->where('courses.0.expired', true)
         );
+    }
+
+    public function test_an_image_is_listed_as_an_image(): void
+    {
+        LessonAttachment::create(['lesson_id' => $this->lessons[0]->id, 'name' => 'Esquema elétrico', 'path' => 'cursos/anexos/1/esquema.png', 'size' => 2000]);
+
+        $this->actingAs($this->student)->get('/plataforma/documentos')->assertInertia(fn ($page) => $page->where('courses.0.sections.0.files.0.type', 'Imagem'));
     }
 
     public function test_notes_only_show_those_of_the_student(): void
@@ -171,6 +249,16 @@ class StudentPanelsTest extends TestCase
         $this->actingAs($this->student)->putJson('/plataforma/paineis/inicio', $layout)->assertNoContent();
         $this->actingAs($this->student)->deleteJson('/plataforma/paineis/inicio')->assertNoContent();
         $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn ($page) => $page->where('savedLayout', null));
+    }
+
+    public function test_the_phone_keeps_its_own_closed_boxes(): void
+    {
+        $layout = ['items' => ['cursos' => ['x' => 0, 'y' => 0, 'w' => 6, 'h' => 10]], 'collapsed' => [], 'hidden' => [], 'phoneHidden' => ['cursos'], 'order' => ['cursos']];
+        $this->actingAs($this->student)->putJson('/plataforma/paineis/inicio', $layout)->assertNoContent();
+
+        $this->actingAs($this->student)->get('/dashboard')->assertInertia(fn ($page) => $page
+            ->has('savedLayout.hidden', 0)->where('savedLayout.phoneHidden', ['cursos']));
+        $this->actingAs($this->student)->putJson('/plataforma/paineis/inicio', [...$layout, 'phoneHidden' => 'cursos'])->assertUnprocessable();
     }
 
     public function test_invalid_layouts_are_refused(): void

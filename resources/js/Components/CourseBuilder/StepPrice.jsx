@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Field, inputCls, Panel, Seg, Toggle } from './ui';
+import { priceText, priceValue } from './format';
 
 import { t } from '@/i18n';
 
@@ -6,6 +8,7 @@ const DEADLINES = [[null, 'Sem prazo'], [30, '30 dias'], [60, '60 dias'], [90, '
 
 // Passo 4 · Preço e acesso.
 export default function StepPrice({ c, update }) {
+    const [typing, setTyping] = useState(null); // o texto enquanto se escreve; ao sair do campo fica "125,00"
 
     return (
         <div className="space-y-4">
@@ -20,15 +23,20 @@ export default function StepPrice({ c, update }) {
                         <div className="flex max-w-[240px]">
                             <input
                                 id="f-price"
-                                type="number"
-                                min="0"
-                                max="99999"
-                                step="0.01"
+                                type="text"
                                 inputMode="decimal"
+                                autoComplete="off"
+                                maxLength={12}
+                                aria-required="true"
                                 className={`${inputCls} font-display text-[22px] font-bold`}
-                                value={c.price}
+                                value={typing ?? priceText(c.price)}
                                 placeholder="49,90"
-                                onChange={(e) => update((d) => { d.price = e.target.value; })}
+                                onChange={(e) => {
+                                    const text = e.target.value;
+                                    setTyping(text);
+                                    update((d) => { d.price = priceValue(text); });
+                                }}
+                                onBlur={() => setTyping(null)}
                             />
                             <span className="flex items-center border border-l-0 border-line bg-surface2 px-3.5 font-display text-lg font-bold">€</span>
                         </div>

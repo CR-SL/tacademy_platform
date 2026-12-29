@@ -27,12 +27,14 @@ class AvatarController extends Controller
         $data = $request->validate([
             'place' => ['required', Rule::in(AvatarService::PLACES)],
             'lesson' => ['required_if:place,aula,teste,roleplay,avaliacao', 'nullable', 'string', 'max:30'],
+            // Fora das aulas: o curso que a caixa do avatar mostra (sem ele, o de helpCourse)
+            'course' => ['nullable', 'string', 'max:255'],
             // Vídeo (por omissão) ou só voz (o Tavus sem a cara, 2026-12-13)
             'mode' => ['nullable', Rule::in(['video', 'voz'])],
         ]);
 
         try {
-            return response()->json($this->avatar->start($request->user(), $data['place'], $data['lesson'] ?? null, ($data['mode'] ?? 'video') === 'voz'), 201);
+            return response()->json($this->avatar->start($request->user(), $data['place'], $data['lesson'] ?? null, ($data['mode'] ?? 'video') === 'voz', $data['course'] ?? null), 201);
         } catch (AuthorizationException) {
             return response()->json(['message' => __('O avatar não está disponível aqui.')], 403);
         } catch (AvatarEvaluationDone) {
@@ -42,6 +44,15 @@ class AvatarController extends Controller
         } catch (RuntimeException) {
             return response()->json(['message' => __('O avatar não está disponível agora. Tenta daqui a pouco.')], 503);
         }
+    }
+
+    /** O aluno escolhe, na caixa do avatar, sobre qual dos seus cursos quer falar. */
+    public function course(Request $request): RedirectResponse
+    {
+        $slug = $request->validate(['course' => ['required', 'string', 'max:255']])['course'];
+        abort_unless($this->avatar->chooseCourse($request->user(), $slug), 403);
+
+        return back();
     }
 
     /**
