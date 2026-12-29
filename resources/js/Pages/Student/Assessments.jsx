@@ -70,7 +70,7 @@ export default function Assessments({ results, savedLayout }) {
     const board = usePanelBoard({ view: 'avaliacoes', panels, saved: savedLayout });
 
     return (
-        <StudentLayout navTools={<PanelsMenu board={board} />}>
+        <StudentLayout navTools={<PanelsMenu board={board} />} title={t('Avaliações')}>
             <Head title={t('Avaliações')} />
             <PanelBoard board={board} />
         </StudentLayout>

@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import StudentLayout, { initials } from '@/Layouts/StudentLayout';
@@ -31,14 +32,8 @@ export default function Index({ section, sections, days, data }) {
     );
 }
 
-function Head2({ title, sub, children }) {
-    return (
-        <div className="bo-head">
-            <div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
-            {children && <div className="flex flex-wrap gap-2">{children}</div>}
-        </div>
-    );
-}
+// O nome da secção já se vê no menu lateral: aqui só para os leitores de ecrã (lote 10)
+const SrTitle = ({ children }) => <h1 className="pn-sr">{children}</h1>;
 
 const PAY_NOTE = 'Compras a título pessoal pagas ou autorizadas. O pagamento pela plataforma ainda é simulado; as compras de empresas combinam-se à parte.';
 
@@ -49,11 +44,11 @@ function Overview({ data, days }) {
 
     return (
         <>
-            <Head2 title={t('Visão geral')} sub={t('Últimos :days dias.', { days })} />
+            <SrTitle>{t('Visão geral')}</SrTitle>
             <div className="bo-kpis">
-                <Kpi label={t('Receita')} value={fmtEuro(o.revenue)} hint={t(':n compras pessoais', { n: o.sales })} />
-                <Kpi label={t('Compras de empresas')} value={fmtInt(o.companySales)} hint={t('pedidos pagos ou com equipa criada')} />
-                <Kpi label={t('Cliques no catálogo')} value={fmtInt(o.views)} hint={t('cursos abertos no catálogo')} />
+                <Kpi label={t('Receita · :days dias', { days })} value={fmtEuro(o.revenue)} hint={t(':n compras pessoais', { n: o.sales })} />
+                <Kpi label={t('Empresas · :days dias', { days })} value={fmtInt(o.companySales)} hint={t('pedidos pagos ou com equipa criada')} />
+                <Kpi label={t('Cliques · :days dias', { days })} value={fmtInt(o.views)} hint={t('cursos abertos no catálogo')} />
                 <Kpi label={t('Cursos concluídos')} value={t(':done de :total', { done: o.done, total: o.enrolled })} hint={o.enrolled ? t(':pct das inscrições · desde sempre', { pct: fmtPct(o.done, o.enrolled) }) : null} />
             </div>
             <div className="bo-row">
@@ -79,7 +74,7 @@ function Sales({ data, days }) {
     const { overview: o, months, byCourse } = data;
     return (
         <>
-            <Head2 title={t('Vendas')} sub={t(PAY_NOTE)} />
+            <SrTitle>{t('Vendas')}</SrTitle>
             <div className="bo-kpis">
                 <Kpi label={t('Receita · :days dias', { days })} value={fmtEuro(o.revenue)} />
                 <Kpi label={t('Compras pessoais')} value={fmtInt(o.sales)} />
@@ -92,6 +87,7 @@ function Sales({ data, days }) {
                     <HBars rows={byCourse.map((c) => ({ name: c.title, value: c.revenue, href: c.ulid ? courseUrl(c.ulid) : undefined, tip: t(':n compras', { n: c.sales }) }))} format={fmtEuro} caption={t('Receita por curso')} empty={t('As compras aparecem aqui depois de pagas ou autorizadas em Pedidos.')} />
                 </Box>
             </div>
+            <p className="bo-note">{t(PAY_NOTE)}</p>
             <p className="bo-note">{t('As faturas chegam mais tarde no desenvolvimento.')}</p>
         </>
     );
@@ -102,8 +98,8 @@ function Clicks({ data, days }) {
     const rows = [...data.catalog].filter((c) => c.status === 'published').sort((a, b) => b.views - a.views);
     return (
         <>
-            <Head2 title={t('Cliques no catálogo')} sub={t('Quantas vezes cada curso foi aberto no catálogo nos últimos :days dias, e quantas compras houve.', { days })} />
-            <Box title={t('Cliques e compras por curso')} pad={false}>
+            <SrTitle>{t('Cliques no catálogo')}</SrTitle>
+            <Box title={t('Cliques e compras por curso · :days dias', { days })} pad={false}>
                 <div className="overflow-x-auto px-3 py-1">
                     <table className="bo-table bo-cards">
                         <thead><tr><th>{t('Curso')}</th><th className="num">{t('Cliques')}</th><th className="num">{t('Compras')}</th><th className="num">{t('Conversão')}</th></tr></thead>
@@ -128,7 +124,7 @@ function Clicks({ data, days }) {
 function CompletionSection({ data }) {
     return (
         <>
-            <Head2 title={t('Conclusão dos cursos')} sub={t('Em cada curso: quem concluiu, quem está a meio e quem ainda não começou.')} />
+            <SrTitle>{t('Conclusão dos cursos')}</SrTitle>
             <Box title={t('Conclusão por curso · desde sempre')}><Completion rows={data.completion} linkTo={(r) => courseUrl(r.ulid)} /></Box>
         </>
     );
@@ -138,10 +134,8 @@ function CompletionSection({ data }) {
 function Catalog({ data }) {
     return (
         <>
-            <Head2 title={t('Catálogo')} sub={t('Todos os cursos, de todos os formadores. Abre um curso para ver os números ou edita-o no editor.')}>
-                <Button variant="accent" href="/formador/cursos/novo">{t('Criar curso')}</Button>
-            </Head2>
-            <Box title={t(':n cursos', { n: data.catalog.length })} pad={false}>
+            <SrTitle>{t('Catálogo')}</SrTitle>
+            <Box title={t(':n cursos', { n: data.catalog.length })} right={<Button variant="accent" size="sm" href="/formador/cursos/novo">{t('Criar curso')}</Button>} pad={false}>
                 <div className="overflow-x-auto px-3 py-1">
                     <table className="bo-table bo-cards bo-cards-img">
                         <thead><tr><th /><th>{t('Curso')}</th><th>{t('Estado')}</th><th className="num">{t('Preço')}</th><th className="num">{t('Inscritos')}</th><th className="num">{t('Cliques')}</th><th /></tr></thead>
@@ -183,7 +177,8 @@ function AvatarSection({ data }) {
 
     return (
         <>
-            <Head2 title={t('Formador IA')} sub={t('Os cursos com o avatar. O formador liga-o no editor; aqui podes desligá-lo e bloqueá-lo, por exemplo por causa dos custos.')} />
+            <SrTitle>{t('Formador IA')}</SrTitle>
+            <p className="bo-note mb-3 !mt-0">{t('O formador liga o avatar no editor; aqui podes desligá-lo e bloqueá-lo, por exemplo por causa dos custos.')}</p>
             <Box title={t(':n cursos com o avatar ligado', { n: on.length })} pad={false}>
                 {data.courses.length ? (
                     <div className="overflow-x-auto px-3 py-1">
@@ -352,9 +347,7 @@ function People({ data }) {
 
     return (
         <>
-            <Head2 title={t('Pessoas')} sub={t('Contas e perfis. Adicionar uma pessoa envia-lhe um convite por email. A empresa de cada pessoa trata-se em Equipas.')}>
-                <Button variant="primary" onClick={() => setEditing('new')}>{t('Adicionar pessoa')}</Button>
-            </Head2>
+            <SrTitle>{t('Pessoas')}</SrTitle>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <Pills label={t('Filtrar por perfil')} value={filters.perfil ?? 'todos'} onChange={(v) => go({ perfil: v === 'todos' ? undefined : v })}
                     items={[['todos', t('Todos'), total], ...roles.map((r) => [r.key, r.name, counts[r.key] ?? 0])]} />
@@ -363,19 +356,23 @@ function People({ data }) {
                     <Button variant="soft" type="submit">{t('Procurar')}</Button>
                 </form>
             </div>
-            <div className="mb-3">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <Pills label={t('Estado')} value={filters.filtro ?? 'todas'} onChange={(v) => go({ filtro: v === 'todas' ? undefined : v })}
                     items={[['todas', t('Todas')], ['nunca', t('Nunca entraram')], ['desativadas', t('Desativadas')]]} />
+                <Button variant="primary" onClick={() => setEditing('new')}>{t('Adicionar pessoa')}</Button>
             </div>
             {/* No telemóvel os títulos da tabela não se veem: a ordem escolhe-se aqui */}
-            <select className="rq-state bo-sort-m" aria-label={t('Ordenar por')} value={`${sort}-${dir}`} onChange={(e) => setSort(...e.target.value.split('-'))}>
-                <option value="nome-asc">{t('Nome, de A a Z')}</option>
-                <option value="nome-desc">{t('Nome, de Z a A')}</option>
-                <option value="perfil-asc">{t('Perfil')}</option>
-                {sort === 'perfil' && dir === 'desc' && <option value="perfil-desc">{t('Perfil, ao contrário')}</option>}
-                <option value="atividade-desc">{t('Atividade mais recente')}</option>
-                <option value="atividade-asc">{t('Atividade mais antiga')}</option>
-            </select>
+            <Select
+                className="rq-state bo-sort-m" aria-label={t('Ordenar por')} value={`${sort}-${dir}`} onChange={(v) => setSort(...v.split('-'))}
+                options={[
+                    ['nome-asc', t('Nome, de A a Z')],
+                    ['nome-desc', t('Nome, de Z a A')],
+                    ['perfil-asc', t('Perfil')],
+                    ...(sort === 'perfil' && dir === 'desc' ? [['perfil-desc', t('Perfil, ao contrário')]] : []),
+                    ['atividade-desc', t('Atividade mais recente')],
+                    ['atividade-asc', t('Atividade mais antiga')],
+                ]}
+            />
             <Box title={t(':n pessoas', { n: users.total })} pad={false}>
                 <div className="overflow-x-auto px-3 py-1">
                     {users.data.length ? (
@@ -532,7 +529,7 @@ function Permissions({ data }) {
 
     return (
         <>
-            <Head2 title={t('Permissões')} sub={t('O que cada perfil pode fazer na plataforma. As mudanças só valem depois de guardares.')} />
+            <SrTitle>{t('Permissões')}</SrTitle>
             <Box title={t('Perfis e permissões')} pad={false}>
                 <div className="overflow-x-auto px-3 py-1">
                     <table className="bo-table bo-cards bo-matrix">

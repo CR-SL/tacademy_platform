@@ -50,11 +50,12 @@ flowchart LR
 | `StudentArea` | Dados das caixas e páginas do aluno |
 | `WorkArea` | Caixas de trabalho do Início, por permissão |
 | `InstructorArea` | Área do formador e resultados dos alunos |
+| `CourseLearners` | Alunos de cada curso, ficha do aluno e quem precisa de ajuda |
 | `Tasks` | Caixa Pendentes e números da barra |
 | `AdminStats` | Números da Administração |
 | `PlatformSearch` | Pesquisa do topo (só áreas e cursos) |
 
-`TeamService`, `StudentArea`, `AdminStats` e `Tasks` são **uma instância por pedido** (`AppServiceProvider::register`): guardam contas já feitas, porque a barra, os Pendentes e as caixas pedem o mesmo relatório várias vezes.
+`TeamService`, `StudentArea`, `InstructorArea`, `AdminStats` e `Tasks` são **uma instância por pedido** (`AppServiceProvider::register`): guardam contas já feitas, porque a barra, os Pendentes e as caixas pedem o mesmo relatório várias vezes.
 
 ## Pastas da interface
 

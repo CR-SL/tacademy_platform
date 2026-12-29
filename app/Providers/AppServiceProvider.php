@@ -23,6 +23,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(\App\Services\StudentArea::class);
         $this->app->scoped(\App\Services\AdminStats::class);
         $this->app->scoped(\App\Services\Tasks::class);
+        $this->app->scoped(\App\Services\InstructorArea::class);
         // No fim de cada pedido esquecem-se (nos testes e em servidores que tratam vários pedidos no mesmo processo)
         $this->app['events']->listen(\Illuminate\Foundation\Http\Events\RequestHandled::class, fn () => $this->app->forgetScopedInstances());
     }

@@ -1,6 +1,6 @@
 import { Transition } from '@headlessui/react';
 import { Link } from '@inertiajs/react';
-import { Children, cloneElement, createContext, isValidElement, useContext, useEffect, useId, useRef, useState } from 'react';
+import { Children, cloneElement, createContext, isValidElement, useCallback, useContext, useEffect, useId, useRef, useState } from 'react';
 
 const DropDownContext = createContext();
 
@@ -63,7 +63,18 @@ const Content = ({
     contentClasses = 'py-1 bg-surface',
     children,
 }) => {
-    const { open, setOpen, close, menu, id } = useContext(DropDownContext);
+    const { open, setOpen, close, trigger, menu, id } = useContext(DropDownContext);
+    const [up, setUp] = useState(false);
+
+    // Sem espaço em baixo (no telemóvel, a barra de baixo também conta), abre para cima
+    const place = useCallback((el) => {
+        menu.current = el;
+        if (!el || !trigger.current) return;
+        const box = trigger.current.getBoundingClientRect();
+        const bar = document.querySelector('.pn-tabbar')?.offsetHeight ?? 0;
+        const height = el.offsetHeight + 16;
+        setUp(box.bottom + height > window.innerHeight - bar && box.top > height);
+    }, [menu, trigger]);
 
     // Ao abrir, o foco vai para o primeiro item
     useEffect(() => {
@@ -109,12 +120,12 @@ const Content = ({
                 leaveTo="opacity-0 scale-95"
             >
                 <div
-                    ref={menu}
+                    ref={place}
                     id={id}
                     role="menu"
                     onKeyDown={onKeyDown}
-                    className={`absolute z-50 mt-2 shadow-lg ${alignmentClasses} ${widthClasses}`}
-                    onClick={() => setOpen(false)}
+                    className={`absolute z-50 shadow-lg ${up ? 'bottom-full mb-2' : 'mt-2'} ${alignmentClasses} ${widthClasses}`}
+                    onClick={() => close()}
                 >
                     <div
                         className={
@@ -145,8 +156,21 @@ const DropdownLink = ({ className = '', children, ...props }) => {
     );
 };
 
+// Item que é um botão (ex.: Duplicar): o mesmo aspeto das ligações
+const DropdownItem = ({ className = '', role = 'menuitem', children, ...props }) => (
+    <button
+        type="button"
+        role={role}
+        {...props}
+        className={`flex w-full items-center justify-between gap-4 px-4 py-2.5 text-start text-[14.5px] leading-5 text-ink transition-colors hover:bg-surface2 focus:bg-surface2 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink max-sm:py-3 ${className}`}
+    >
+        {children}
+    </button>
+);
+
 Dropdown.Trigger = Trigger;
 Dropdown.Content = Content;
 Dropdown.Link = DropdownLink;
+Dropdown.Item = DropdownItem;
 
 export default Dropdown;

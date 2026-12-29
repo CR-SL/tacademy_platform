@@ -35,7 +35,7 @@ class Permissions
     /** Perfis pela ordem em que aparecem, com o nome a mostrar e uma frase. */
     public const ROLES = [
         'aluno' => ['Aluno', 'Vê o catálogo, compra e faz cursos.'],
-        'formador' => ['Formador', 'Cria cursos no editor e confirma presenças.'],
+        'formador' => ['Formador', 'Cria cursos no editor e acompanha os seus alunos.'],
         'team_leader' => ['Team leader', 'Acompanha a equipa da sua empresa.'],
         'gestor_cursos' => ['Gestor de cursos', 'Trata pedidos, equipas e compras.'],
         'admin' => ['Admin', 'Tem acesso a tudo.'],

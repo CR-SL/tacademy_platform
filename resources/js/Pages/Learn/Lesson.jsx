@@ -670,7 +670,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                 {!mobile && <ModulesRail open={rail} slug={course.slug} program={program} percent={course.percent} currentPct={currentPct}
                     final={finalMode === 'questions' && finalEvaluation.quiz ? { done: finalEvaluation.done, on: finalOpen, onOpen: openFinal } : null} />}
 
-                <main className="al-stage" ref={stage}>
+                <main id="conteudo" className="al-stage" ref={stage}>
                     <div className={`al-col left ${hasLeft ? '' : 'none'} ${hasRight ? '' : 'full'}`} style={{ flexGrow: leftGrow }}>
                         {/* Avatar: o iframe fica montado depois de aberto, para não perder a conversa */}
                         {sections[at.L1](splitL)}

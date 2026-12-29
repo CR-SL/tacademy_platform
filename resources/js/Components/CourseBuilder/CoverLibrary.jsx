@@ -38,7 +38,7 @@ export default function CoverLibrary({ library, value, onPick, className = '' })
                     <button key={src} type="button" aria-label={nameOf(src, i)} title={nameOf(src, i)} aria-pressed={on} onClick={() => onPick(src)}
                         className={`relative aspect-square overflow-hidden border-2 ${on ? 'border-accent' : 'border-transparent'}`}>
                         <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
-                        {on && <span aria-hidden="true" className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-[11px] font-bold text-on-accent">✓</span>}
+                        {on && <span aria-hidden="true" className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-[12px] font-bold text-on-accent">✓</span>}
                     </button>
                 );
             })}

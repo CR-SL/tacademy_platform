@@ -101,7 +101,7 @@ function CoursePresentation({ course, access, progress, program, next, sample, c
 
                 {certificate.enabled && (
                     <div className={`p-5 ${certificate.certificate ? 'bg-gradient-to-br from-accent/25 to-accent/5' : 'border-[1.5px] border-dashed border-line'}`}>
-                        <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{t('Certificado')}</p>
+                        <p className="font-mono text-[12px] uppercase tracking-[0.08em] text-muted">{t('Certificado')}</p>
                         {certificate.certificate ? (
                             <>
                                 <h3 className="mt-1 font-display text-lg font-bold">{t('Curso concluído 🎉')}</h3>

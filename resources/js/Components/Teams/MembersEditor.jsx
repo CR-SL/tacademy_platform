@@ -9,7 +9,7 @@ export default function MembersEditor({ people, setPeople, leader, setLeader, se
     const over = people.length > seats;
 
     return (
-        <Box title={t('Membros')} right={<span className={`font-mono text-[11px] tracking-[0.08em] ${over ? 'text-live-ink' : 'text-muted'}`}>{people.length} / {seats}{' '}{t('LUGARES')}</span>}>
+        <Box title={t('Membros')} right={<span className={`font-mono text-[12px] tracking-[0.08em] ${over ? 'text-live-ink' : 'text-muted'}`}>{people.length} / {seats}{' '}{t('LUGARES')}</span>}>
             <div className="flex flex-col gap-1.5">
                 {people.map((p, i) => (
                     <div key={i} className="grid grid-cols-[1fr_auto] items-center gap-1.5 sm:grid-cols-[1fr_1.3fr_auto_auto]">

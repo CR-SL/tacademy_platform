@@ -54,9 +54,9 @@ export default function QuickChecks({ lessonUlid, checks, canSave, onChange, onC
                                     }`}
                                 >
                                     <span className="flex-1">{o}</span>
-                                    {picked && <span className="font-mono text-[11px] font-semibold uppercase text-muted">{t('A tua escolha')}</span>}
-                                    {right && <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Certa')}</span>}
-                                    {wrong && <span className="font-mono text-[11px] font-semibold uppercase text-live-ink"><span aria-hidden="true">✗ </span>{t('A tua resposta')}</span>}
+                                    {picked && <span className="font-mono text-[12px] font-semibold uppercase text-muted">{t('A tua escolha')}</span>}
+                                    {right && <span className="font-mono text-[12px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Certa')}</span>}
+                                    {wrong && <span className="font-mono text-[12px] font-semibold uppercase text-live-ink"><span aria-hidden="true">✗ </span>{t('A tua resposta')}</span>}
                                 </button>
                             );
                         })}

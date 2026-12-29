@@ -15,7 +15,7 @@ export default function Edit({ mustVerifyEmail, status, inTeam, canErase }) {
             <Head title={t('Definições')} />
 
             <div className="mx-auto max-w-3xl">
-                <h1 className="mb-8 font-display text-[clamp(28px,3.2vw,42px)] font-bold leading-none tracking-[-0.01em]">{t('Definições')}</h1>
+                <h1 className="pn-title mb-8">{t('Definições')}</h1>
 
                 <section aria-labelledby="def-conta" className="mb-10">
                     <h2 id="def-conta" className="pn-lab mb-3">{t('Conta')}</h2>
@@ -77,7 +77,7 @@ function LanguageSettings() {
                 {options.map(([value, label, lang]) => {
                     const on = locale === value;
                     return (
-                        <label key={value} lang={lang} className={`flex cursor-pointer items-center gap-2.5 px-4 py-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${on ? 'bg-surface2 shadow-[inset_0_0_0_2px_var(--color-ink)]' : 'bg-page shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface2'}`}>
+                        <label key={value} lang={lang} className={`flex cursor-pointer items-center gap-2.5 px-4 py-3 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${on ? 'bg-surface2 shadow-[inset_0_0_0_2px_var(--color-ink)]' : 'bg-page shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface2'}`}>
                             <input type="radio" name="locale" value={value} checked={on} onChange={() => router.put('/lingua', { locale: value }, { preserveScroll: true, preserveState: true })} className="h-4 w-4 border-field text-ink focus:ring-0" />
                             <b className="text-[15px] font-semibold">{label}</b>
                         </label>
@@ -102,7 +102,7 @@ function ThemeSettings() {
                     return (
                         <label
                             key={value}
-                            className={`flex cursor-pointer flex-col gap-3 p-3 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent ${on ? 'bg-surface2 shadow-[inset_0_0_0_2px_var(--color-ink)]' : 'bg-page shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface2'}`}
+                            className={`flex cursor-pointer flex-col gap-3 p-3 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink ${on ? 'bg-surface2 shadow-[inset_0_0_0_2px_var(--color-ink)]' : 'bg-page shadow-[inset_0_0_0_1px_var(--color-line)] hover:bg-surface2'}`}
                         >
                             <ThemePreview kind={value} />
                             <span className="flex items-start gap-2.5">

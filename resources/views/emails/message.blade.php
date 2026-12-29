@@ -31,7 +31,7 @@
                 @endif
                 <td valign="top" style="padding:16px 18px;">
                     @if (! empty($card['label']))
-                        <div style="font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6E6A62;">{{ $card['label'] }}</div>
+                        <div style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#625F58;">{{ $card['label'] }}</div>
                     @endif
                     <div style="margin-top:6px;font-size:18px;line-height:1.25;font-weight:800;color:#111111;">{{ $card['title'] }}</div>
                     @if (! empty($card['facts']))
@@ -53,11 +53,11 @@
 
     {{-- Resumo (ex.: a compra) --}}
     @if ($summary)
-        <div style="margin:30px 0 8px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6E6A62;">{{ $summaryTitle ?? __('Resumo') }}</div>
+        <div style="margin:30px 0 8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#625F58;">{{ $summaryTitle ?? __('Resumo') }}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
             @foreach ($summary as [$label, $value])
                 <tr>
-                    <td style="padding:10px 0;border-top:1px solid #E7E4DD;color:#6E6A62;">{{ $label }}</td>
+                    <td style="padding:10px 0;border-top:1px solid #E7E4DD;color:#625F58;">{{ $label }}</td>
                     <td align="right" style="padding:10px 0;border-top:1px solid #E7E4DD;color:#111111;font-weight:600;">{{ $value }}</td>
                 </tr>
             @endforeach
@@ -66,7 +66,7 @@
 
     {{-- Próximos passos --}}
     @if ($steps)
-        <div style="margin:28px 0 10px;font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#6E6A62;">{{ __('Próximos passos') }}</div>
+        <div style="margin:28px 0 10px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#625F58;">{{ __('Próximos passos') }}</div>
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;">
             @foreach ($steps as $i => $step)
                 <tr>
@@ -81,10 +81,10 @@
 
     {{-- Nota final (ex.: validade do link, "se não foste tu, ignora") --}}
     @if (! empty($note))
-        <p style="margin:22px 0 0;font-size:13px;line-height:1.55;color:#6E6A62;">{{ $note }}</p>
+        <p style="margin:22px 0 0;font-size:13px;line-height:1.55;color:#625F58;">{{ $note }}</p>
     @endif
 
     @if ($actionUrl)
-        <p style="margin:22px 0 0;font-size:12px;line-height:1.5;color:#6E6A62;">{{ __('Se o botão não funcionar, copia este endereço:') }}<br><a href="{{ $actionUrl }}" style="color:#6E6A62;word-break:break-all;">{{ $actionUrl }}</a></p>
+        <p style="margin:22px 0 0;font-size:12px;line-height:1.5;color:#625F58;">{{ __('Se o botão não funcionar, copia este endereço:') }}<br><a href="{{ $actionUrl }}" style="color:#625F58;word-break:break-all;">{{ $actionUrl }}</a></p>
     @endif
 @endsection

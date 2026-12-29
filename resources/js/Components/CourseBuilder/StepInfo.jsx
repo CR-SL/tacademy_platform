@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Select from '@/Components/ui/Select';
 import { AddLink, Field, IconButton, inputCls, Panel, Seg } from './ui';
 import { levelLabels } from './format';
 import { shrinkCover } from './coverImage';
@@ -42,15 +43,7 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
 
                 <div className="grid gap-x-5 sm:grid-cols-2">
                     <Field label={t('Área')} id="f-area" required className="mb-5" data-guide="info-area">
-                        <select
-                            id="f-area"
-                            className={inputCls}
-                            value={c.category_id ?? ''}
-                            onChange={(e) => update((d) => { d.category_id = e.target.value ? Number(e.target.value) : null; })}
-                        >
-                            <option value="">{t('Escolher área…')}</option>
-                            {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-                        </select>
+                        <Select id="f-area" value={c.category_id} onChange={(v) => update((d) => { d.category_id = v || null; })} options={[['', t('Escolher área…')], ...categories.map((cat) => [cat.id, cat.name])]} />
                     </Field>
                     <Field label={t('Nível')} required className="mb-5">
                         <Seg label={t('Nível')} options={Object.entries(levelLabels)} value={c.level} onChange={(v) => update((d) => { d.level = v; })} />
@@ -97,7 +90,7 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
                         maxLength={200}
                         onChange={(e) => update((d) => { d.short_description = e.target.value; })}
                     />
-                    <span className={`self-end font-mono text-[11px] ${c.short_description.length > shortMax ? 'text-live-ink' : 'text-muted'}`}>
+                    <span className={`self-end font-mono text-[12px] ${c.short_description.length > shortMax ? 'text-live-ink' : 'text-muted'}`}>
                         {c.short_description.length}/{shortMax}
                     </span>
                 </Field>

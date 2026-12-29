@@ -1,4 +1,5 @@
 import { Head, useForm } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useState } from 'react';
 import StudentLayout, { initials } from '@/Layouts/StudentLayout';
 import { exportTeamCsv, needsAttention } from '@/Components/Teams/TeamReport';
@@ -106,7 +107,7 @@ export default function Show({ team, report, otherCourses, changeTypes, savedLay
     const board = usePanelBoard({ view: 'equipas', panels, saved: savedLayout });
 
     return (
-        <StudentLayout navTools={<PanelsMenu board={board} />}>
+        <StudentLayout navTools={<PanelsMenu board={board} />} title={t('Equipas')}>
             <Head title={t('Equipa')} />
             <Crumb label={t('Equipas · :name', { name: team.name })}>
                 <button type="button" className="ui-btn ui-btn-soft ui-btn-sm" onClick={() => exportTeamCsv(team, report, course)}>{t('Exportar (Excel)')}</button>
@@ -186,12 +187,7 @@ function PeopleAction({ mode, team, report, course, initial, onClose }) {
                         : t('Cada pessoa recebe um email com o curso e o prazo. Sem data, cada pessoa mantém o prazo que já tinha.')}
                 </p>
                 <Field label={t('Curso')} id="p-course">
-                    <select id="p-course" className={inputCls} value={data.course_id} onChange={(e) => {
-                        const c = Number(e.target.value);
-                        setData((d) => ({ ...d, course_id: c, members: initial ?? defaults(c) }));
-                    }}>
-                        {report.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                    </select>
+                    <Select id="p-course" value={data.course_id} onChange={(c) => setData((d) => ({ ...d, course_id: c, members: initial ?? defaults(c) }))} options={report.courses.map((c) => [c.id, c.title])} />
                     {err('course_id')}
                 </Field>
                 <fieldset className="flex flex-col gap-1.5">
@@ -290,26 +286,19 @@ function ChangeRequest({ team, members, otherCourses, changeTypes, onClose }) {
                 )}
                 {data.change_type === 'retirar' && (
                     <Field label={t('Quem sai da equipa?')} id="c-member">
-                        <select id="c-member" className={inputCls} value={data.member_id} onChange={(e) => setData('member_id', e.target.value)}>
-                            <option value="">{t('Escolher…')}</option>
-                            {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
-                        </select>
+                        <Select id="c-member" value={data.member_id} onChange={(v) => setData('member_id', v)} options={[['', t('Escolher…')], ...members.map((m) => [m.id, m.name])]} />
                         {err('member_id')}
                         <span className="text-[12.5px] text-muted">{t('A pessoa mantém os certificados já obtidos.')}</span>
                     </Field>
                 )}
                 {data.change_type === 'lugares' && (
                     <Field label={t('Quantos packs de 10 lugares?')} id="c-packs">
-                        <select id="c-packs" className={inputCls} value={data.packs} onChange={(e) => setData('packs', Number(e.target.value))}>
-                            {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n === 1 ? t('1 pack (+10 lugares)') : t(':n packs (+:seats lugares)', { n, seats: n * 10 })}</option>)}
-                        </select>
+                        <Select id="c-packs" value={data.packs} onChange={(v) => setData('packs', v)} options={[1, 2, 3, 4, 5].map((n) => [n, n === 1 ? t('1 pack (+10 lugares)') : t(':n packs (+:seats lugares)', { n, seats: n * 10 })])} />
                     </Field>
                 )}
                 {data.change_type === 'curso' && (
                     <Field label={t('Curso')} id="c-course">
-                        <select id="c-course" className={inputCls} value={data.course_id} onChange={(e) => setData('course_id', e.target.value)}>
-                            {otherCourses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                        </select>
+                        <Select id="c-course" value={data.course_id} onChange={(v) => setData('course_id', v)} options={otherCourses.map((c) => [c.id, c.title])} />
                         {err('course_id')}
                     </Field>
                 )}

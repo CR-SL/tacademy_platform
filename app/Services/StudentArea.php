@@ -538,7 +538,7 @@ class StudentArea
                         : __('Nota média de :min% nos testes (tens :now%; os testes por fazer contam como 0)', ['min' => $s['min_score'], 'now' => $s['score']]);
                 }
                 if (! $s['attendance_ok']) {
-                    $missing[] = __('Presença confirmada pelo formador');
+                    $missing[] = __('Presença na aula presencial, confirmada pelo formador');
                 }
 
                 return [

@@ -20,8 +20,9 @@ function greeting() {
 }
 
 // Ordem inicial quando há trabalho (as caixas de aprender, se as houver, vêm a seguir)
-const WORK_ORDER = ['pendentes', 'semana', 'atencao', 'pedidos', 'compras', 'resumo', 'catalogo', 'pessoas', 'equipas', 'vistos', 'novo', 'ensino', 'avaliacoes', 'mensagens'];
-const TEACH_ORDER = ['novo', 'ensino', 'pendentes', 'avaliacoes', 'mensagens'];
+const WORK_ORDER = ['pendentes', 'semana', 'atencao', 'pedidos', 'compras', 'resumo', 'catalogo', 'pessoas', 'equipas', 'vistos', 'novo', 'rascunhos', 'ensino', 'avaliacoes', 'mensagens'];
+// Formador (lote 11): primeiro o que precisa dele, depois os cursos
+const TEACH_ORDER = ['pendentes', 'novo', 'rascunhos', 'ensino', 'mensagens', 'avaliacoes'];
 // Ordem das caixas do aluno no menu dos painéis e no telemóvel (uma só coluna)
 const LEARN_ORDER = ['equipa', 'continuar', 'pendentes', 'cursos', 'documentos', 'avatar', 'mensagens', 'resultados', 'notas', 'sugestoes', 'pausa'];
 
@@ -68,8 +69,19 @@ export default function Dashboard(props) {
     }
 
     const defs = { ...common, ...work, ...learning };
+    const teaches = !!defs.ensino && !defs.catalogo;
+    if (teaches) {
+        // "Precisa de ti": os mesmos cartões dos Pendentes do aluno, com o pormenor sempre à vista
+        Object.assign(defs.pendentes, {
+            title: t('Precisa de ti'), w: 16, h: 8,
+            label: pending.length ? t('Precisa de ti · :n', { n: pending.length }) : t('Precisa de ti'),
+            summary: pending[0]?.title ?? t('Nada por fazer'),
+            mini: <PendingAll pending={pending} all={allPending} onToggle={() => setAllPending((v) => !v)} />,
+            body: <PendingCards pending={pending} all={allPending} details />,
+        });
+    }
     const order = hasWork
-        ? [...new Set([...(defs.ensino && !defs.catalogo ? TEACH_ORDER : WORK_ORDER), ...LEARN_ORDER])]
+        ? [...new Set([...(teaches ? TEACH_ORDER : WORK_ORDER), ...LEARN_ORDER])]
         : LEARN_ORDER;
     let presets;
     if (!hasWork) {
@@ -125,7 +137,7 @@ export default function Dashboard(props) {
 
     const failing = props.failing ?? 0; // resultados de alunos que ainda não passaram (formador)
     const todoLine = pendingSummary(pending) ?? (pending.length ? t(':n por fazer', { n: pending.length }) : null);
-    const summaryLine = [todoLine, failing > 0 && (failing === 1 ? t('1 resultado por passar') : t(':n resultados por passar', { n: failing }))]
+    const summaryLine = [teaches && pending.length ? t(':n por ver', { n: pending.length }) : todoLine, !teaches && failing > 0 && (failing === 1 ? t('1 resultado por passar') : t(':n resultados por passar', { n: failing }))]
         .filter(Boolean).join(' · ') || (props.resume || hasWork ? t('Tudo em dia') : null);
     const hello = (
         <>

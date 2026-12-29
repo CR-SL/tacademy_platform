@@ -131,7 +131,9 @@ Route::middleware(['auth', 'verified', 'can:viewAny,App\Models\Course'])
         Route::post('/cursos/{course}/rascunho', 'unpublish')->name('courses.unpublish');
         Route::post('/cursos/brevemente', 'storeSoon')->name('courses.soon');
         Route::delete('/cursos/{course}', 'destroy')->name('courses.destroy');
+        Route::post('/cursos/{course}/duplicar', 'duplicate')->middleware('throttle:20,1')->name('courses.duplicate');
         Route::get('/cursos/{course}/alunos', 'students')->name('courses.students');
+        Route::get('/cursos/{course}/alunos/{student}', 'student')->name('courses.student');
         Route::post('/cursos/{course}/alunos/{student}/presenca', 'attendance')->middleware('throttle:120,1')->name('courses.attendance');
         Route::post('/uploads', 'upload')->middleware('throttle:60,1')->name('uploads');
         // Vídeo da aula, enviado aos pedaços (cada pedido fica abaixo dos limites do PHP e do proxy)

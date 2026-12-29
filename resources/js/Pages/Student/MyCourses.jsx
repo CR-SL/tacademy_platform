@@ -133,7 +133,7 @@ export default function MyCourses({ courses, detail, savedLayout }) {
     const board = usePanelBoard({ view: 'cursos', panels, saved: savedLayout });
 
     return (
-        <StudentLayout navTools={<PanelsMenu board={board} />}>
+        <StudentLayout navTools={<PanelsMenu board={board} />} title={t('Os meus cursos')}>
             <Head title={t('Os meus cursos')} />
             <PanelBoard board={board} />
             {shown && <CourseDrawer key={shown.course.slug} detail={shown} onClose={close} />}

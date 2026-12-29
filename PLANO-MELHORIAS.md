@@ -120,22 +120,23 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 - [x] Pessoas: ordenar e mudar vários perfis de uma vez
 
 ### Lote 10 · Aspeto e acessibilidade (F25)
-- [ ] Um só cabeçalho e estilo de título em todas as páginas
-- [ ] Logótipo no modo escuro · **D14**
-- [ ] Textos pequenos e foco do teclado com contraste suficiente; texto sobre fotografias
-- [ ] Etiquetas pequenas (11 px, ex.: "Válido") mais legíveis em toda a plataforma
-- [ ] Atalho "Saltar para o conteúdo" (código: não existe)
-- [ ] Língua no menu da conta · **D6**
+- [x] Um só cabeçalho e estilo de título em todas as páginas
+- [x] Logótipo no modo escuro · **D14**
+- [x] Textos pequenos e foco do teclado com contraste suficiente; texto sobre fotografias
+- [x] Etiquetas pequenas (11 px, ex.: "Válido") mais legíveis em toda a plataforma
+- [x] Atalho "Saltar para o conteúdo" (código: não existe)
+- [x] Língua no menu da conta · **D6**
 
 ---
 
 ## C. Trabalho maior
 
 ### Lote 11 · Alunos do formador (F17) · **D11, D13**
-- [ ] Lista de alunos em todos os cursos (hoje só nos que exigem presença)
-- [ ] Ficha do aluno: progresso, última atividade, % vista e notas, aberta também a partir do resultado
-- [ ] "Precisa de ti" no Início do formador
-- [ ] Lista de cursos com pesquisa, filtros, ordenação e duplicar
+- [x] Lista de alunos em todos os cursos (hoje só nos que exigem presença)
+- [x] Ficha do aluno: progresso, última atividade, % vista e notas, aberta também a partir do resultado
+- [x] "Precisa de ti" no Início do formador
+- [x] Lista de cursos com pesquisa, filtros, ordenação e duplicar
+- [x] Listas de escolha com o nosso menu, em vez do azul do browser (ideia nossa, fora dos relatórios)
 
 ### Lote 12 · Certificado em PDF (F03) · **D2**
 - [ ] PDF para descarregar, com o modelo aprovado
@@ -170,15 +171,15 @@ Adiado a 2026-12-28: espera pelas informações do colega sobre a easypay, o for
 | D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | Sim (2026-12-29) |
 | D4 | Trocar "Team leader" por português? | "Responsável de equipa" | |
 | D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | Sim (2026-12-29) |
-| D6 | Pôr a língua também no menu da conta? | Sim, mantendo-a nas Definições | |
+| D6 | Pôr a língua também no menu da conta? | Sim, mantendo-a nas Definições | Sim, no menu da conta e nas Definições (2026-12-29) |
 | D7 | Mostrar os testes com avatar nas Avaliações? | Sim, com "sem nota para já" | |
 | D8 | Explicar os erros entre tentativas? | Só o tema a rever; respostas e explicações no fim, como hoje | |
 | D9 | O teste pode fazer-se antes de acabar a aula? | Manter livre e dizê-lo no ecrã | Livres, dito no ecrã (2026-12-28) |
 | D10 | Animação da entrada: uma vez por sessão ou só na primeira visita? | Só na primeira visita | |
-| D11 | O que vê o formador de cada aluno? | Progresso, % vista, notas e última atividade; tempo por aula fica para depois | |
+| D11 | O que vê o formador de cada aluno? | Progresso, % vista, notas e última atividade; tempo por aula fica para depois | Sim: progresso, % do vídeo visto, notas e última atividade, só nos cursos dele; tempo por aula fica para depois (2026-12-29) |
 | D12 | Mostrar o custo do avatar em € por curso? | Só quando houver um preço por minuto confirmado | |
-| D13 | O Início do formador começa por "Precisa de ti"? | Sim | |
-| D14 | Logótipo com fundo branco no modo escuro? | Seguir o livro da marca; confirmar com o colega | |
+| D13 | O Início do formador começa por "Precisa de ti"? | Sim | Sim; quem já arrumou as caixas mantém a sua disposição (2026-12-29) |
+| D14 | Logótipo com fundo branco no modo escuro? | Seguir o livro da marca; confirmar com o colega | Âmbar no modo escuro (2026-12-29) |
 | D15 | Texto do IVA, da devolução e do consentimento na compra | Esperar pelo jurista | |
 | D16 | Criar versões e arquivo de cursos? | Não para já; explicar melhor as regras atuais | |
 | D17 | O minijogo fica no Início? | Fica disponível, mas fechado ao abrir | Sim; a caixa chama-se "Jogos" (2026-12-29) |

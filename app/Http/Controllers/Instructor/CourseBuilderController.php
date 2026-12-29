@@ -4,16 +4,15 @@ namespace App\Http\Controllers\Instructor;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
-use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Lesson;
-use App\Models\LessonProgress;
 use App\Models\User;
 use App\Services\LearningService;
 use App\Services\BunnyStream;
 use App\Services\ComingSoon;
 use App\Services\CourseBuilder;
+use App\Services\CourseLearners;
 use App\Support\CourseFiles;
 use App\Support\GoogleLink;
 use Illuminate\Http\JsonResponse;
@@ -38,16 +37,19 @@ class CourseBuilderController extends Controller
 {
     public function __construct(private CourseBuilder $builder) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, CourseLearners $learners): Response
     {
         $user = $request->user();
         $courses = Course::with(['category', 'instructor'])
-            ->withCount('enrollments')
-            ->withCount(['enrollments as completed_count' => fn ($q) => $q->where('status', 'completed')])
+            ->withCount(['enrollments' => fn ($q) => $q->whereHas('user')])
+            ->withCount(['enrollments as completed_count' => fn ($q) => $q->whereHas('user')->where('status', 'completed')])
             ->withCount(['waitlist as waiting_count' => fn ($q) => $q->whereNull('course_waitlist.notified_at')])
             ->when(! $user->canDo('cursos.todos'), fn ($q) => $q->where('instructor_id', $user->id))
             ->latest('updated_at')
             ->get();
+
+        // Quem precisa de ajuda: só nos cursos de que a pessoa é formadora (quem gere todos não os acompanha)
+        $rows = $learners->forCourses($courses->where('instructor_id', $user->id));
 
         return Inertia::render('Instructor/Courses', [
             'isAdmin' => $user->canDo('cursos.todos'), // vê e edita os cursos de todos
@@ -55,6 +57,8 @@ class CourseBuilderController extends Controller
             'canSoon' => $user->canDo('cursos.publicar') || $user->canDo('cursos.todos'),
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'library' => self::library(),
+            // Pessoas diferentes: quem está em dois cursos conta uma vez (as inscrições são a soma de cada curso)
+            'people' => Enrollment::whereIn('course_id', $courses->modelKeys())->whereHas('user')->distinct()->count('user_id'),
             'courses' => $courses->map(fn (Course $c) => [
                 'ulid' => $c->ulid,
                 'slug' => $c->slug,
@@ -70,7 +74,8 @@ class CourseBuilderController extends Controller
                 'author' => $c->instructor?->name,
                 'mine' => $c->instructor_id === $user->id,
                 'updated' => $c->updated_at?->diffForHumans(),
-                'attendance' => (bool) $c->requires_attendance,
+                'updatedAt' => $c->updated_at?->getTimestamp(),
+                'help' => $rows->get($c->id)?->where('help', true)->count() ?? 0,
             ]),
         ]);
     }
@@ -176,52 +181,46 @@ class CourseBuilderController extends Controller
         return to_route('instructor.courses.index')->with('status', __('Rascunho apagado.'));
     }
 
-    /** Alunos do curso, com o progresso e a presença, para o formador confirmar quem esteve presente. */
-    public function students(Course $course, LearningService $learning): JsonResponse
+    /** Duplicar um curso: fica em rascunho, sem alunos nem opiniões, no topo da lista. */
+    public function duplicate(Course $course): RedirectResponse
     {
         Gate::authorize('update', $course);
-        $lessons = $learning->lessons($course);
-        $enrollments = Enrollment::with('user:id,ulid,name,email')->where('course_id', $course->id)->get()
-            ->filter(fn ($e) => $e->user)->sortBy(fn ($e) => $e->user->name, SORT_NATURAL | SORT_FLAG_CASE);
+        $this->builder->duplicate($course);
 
-        // Aulas feitas e certificados de todos os alunos de uma vez (antes eram duas consultas por aluno)
-        $userIds = $enrollments->pluck('user_id');
-        $done = LessonProgress::whereIn('user_id', $userIds)->whereIn('lesson_id', $lessons->pluck('id'))->where('status', 'completed')
-            ->groupBy('user_id')->selectRaw('user_id, COUNT(DISTINCT lesson_id) as n')->pluck('n', 'user_id');
-        $certified = Certificate::where('course_id', $course->id)->whereIn('user_id', $userIds)->where('status', 'valid')->pluck('user_id')->flip();
+        return to_route('instructor.courses.index')->with('status', __('Cópia criada em rascunho, sem alunos nem opiniões.'));
+    }
 
-        return response()->json([
-            'students' => $enrollments->map(fn (Enrollment $e) => $this->studentRow($e, $lessons, $learning, (int) ($done[$e->user_id] ?? 0), $certified->has($e->user_id)))->values(),
+    /** Alunos de um curso (lote 11): progresso, notas, última atividade, quem precisa de ajuda e a presença na aula presencial. */
+    public function students(Course $course, CourseLearners $learners): Response
+    {
+        Gate::authorize('update', $course);
+
+        return Inertia::render('Instructor/Learners', [
+            'course' => ['ulid' => $course->ulid, 'title' => $course->title ?: __('Curso sem título'), 'attendance' => (bool) $course->requires_attendance],
+            'students' => $learners->forCourses(collect([$course]))->get($course->id, collect()),
         ]);
     }
 
+    /** Ficha de um aluno neste curso (abre na gaveta, a partir da lista ou das Avaliações). */
+    public function student(Request $request, Course $course, User $student, CourseLearners $learners): JsonResponse
+    {
+        Gate::authorize('update', $course);
+
+        return response()->json($learners->sheet($course, $student, $request->user()) ?? abort(404));
+    }
+
     /** Confirma (ou retira) a presença de um aluno. Com a presença confirmada, o certificado sai se o resto estiver cumprido. */
-    public function attendance(Request $request, Course $course, User $student, LearningService $learning): JsonResponse
+    public function attendance(Request $request, Course $course, User $student, LearningService $learning, CourseLearners $learners): JsonResponse
     {
         Gate::authorize('update', $course);
         $data = $request->validate(['attended' => ['required', 'boolean']]);
-        $e = Enrollment::with('user:id,ulid,name,email')->where('course_id', $course->id)->where('user_id', $student->id)->firstOrFail();
+        $e = Enrollment::where('course_id', $course->id)->where('user_id', $student->id)->firstOrFail();
         $e->forceFill(['attended_at' => $data['attended'] ? ($e->attended_at ?? now()) : null])->save();
         if ($data['attended']) {
             $learning->afterProgress($student, $course);
         }
 
-        return response()->json(['student' => $this->studentRow($e, $learning->lessons($course), $learning)]);
-    }
-
-    private function studentRow(Enrollment $e, $lessons, LearningService $learning, ?int $done = null, ?bool $certificate = null): array
-    {
-        $done ??= $learning->completedIds($e->user, $lessons)->count();
-
-        return [
-            'id' => $e->user->id,
-            'ulid' => $e->user->ulid,
-            'name' => $e->user->name,
-            'email' => $e->user->email,
-            'progress' => $lessons->count() ? (int) floor($done / $lessons->count() * 100) : 0,
-            'attended' => $e->attended_at?->format('d/m/Y'),
-            'certificate' => $certificate ?? Certificate::where('user_id', $e->user_id)->where('course_id', $e->course_id)->where('status', 'valid')->exists(),
-        ];
+        return response()->json(['student' => $learners->one($course, $student)]);
     }
 
     /** Capa do curso (imagem) ou anexo de uma aula; devolve o caminho para o editor. */

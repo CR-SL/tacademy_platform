@@ -1,4 +1,5 @@
 import { Link, router } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useState } from 'react';
 import { Button, Drawer, inputCls, Pills } from '@/Components/ui';
 import { fmtEuro } from '@/Components/Admin/Charts';
@@ -73,12 +74,7 @@ export default function ActivityLog({ data }) {
 
     return (
         <>
-            <div className="bo-head">
-                <div>
-                    <h1>{t('Registo de atividade')}</h1>
-                    <p>{t('O que se faz na plataforma: entradas, compras e acessos, cursos, equipas, administração e marcos da aprendizagem, com o IP de quem fez. Fica guardado 12 meses e só o admin vê.')}</p>
-                </div>
-            </div>
+            <h1 className="pn-sr">{t('Registo de atividade')}</h1>
 
             {watch && (
                 <div className="bo-watch" role="status">
@@ -95,9 +91,7 @@ export default function ActivityLog({ data }) {
             <form className="bo-log-filters" onSubmit={(e) => { e.preventDefault(); go({ q: q || undefined, ip: ip || undefined }); }}>
                 <input type="search" className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Procurar pessoa, curso, email…')} aria-label={t('Procurar no registo')} />
                 <input className={`${inputCls} bo-num`} value={ip} onChange={(e) => setIp(e.target.value)} placeholder="IP" aria-label="IP" />
-                <select className={inputCls} value={filters.periodo} onChange={(e) => go({ periodo: e.target.value })} aria-label={t('Período')}>
-                    {periods.map((p) => <option key={p} value={p}>{periodLabel[p]}</option>)}
-                </select>
+                <Select value={filters.periodo} onChange={(periodo) => go({ periodo })} aria-label={t('Período')} options={periods.map((p) => [p, periodLabel[p]])} />
                 <Button variant="soft" type="submit">{t('Procurar')}</Button>
             </form>
             <div className="mb-3">
@@ -143,6 +137,8 @@ export default function ActivityLog({ data }) {
                     {rows.total > 0 && <a href={exportUrl} className="ui-btn ui-btn-sm ui-btn-soft">{t('Exportar (Excel)')}</a>}
                 </div>
             </div>
+
+            <p className="bo-note">{t('O registo fica guardado 12 meses e só o admin o vê.')}</p>
 
             {open && <EventDrawer row={open} onClose={() => setOpen(null)} onFilter={(patch) => { setOpen(null); if (patch.ip) setIp(patch.ip); go(patch); }} />}
         </>

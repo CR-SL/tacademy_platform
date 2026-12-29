@@ -366,15 +366,11 @@ export default function Catalog({ courses, areas, owned, pending }) {
     }, [area]);
 
     return (
-        <StudentLayout>
-            <Head title={t('Cursos')} />
+        <StudentLayout title={t('Catálogo')}>
+            <Head title={t('Catálogo')} />
 
             <div className="cc-app">
                 <div className="cc">
-                    <div className="cc-top">
-                        <h1 className="cc-mono">{t('Catálogo')}</h1>
-                    </div>
-
                     <div className="cc-filters">
                         <nav className="cc-tabs" ref={tabsRef} aria-label={t('Filtrar por área')}>
                             <button className="cc-tab" type="button" aria-pressed={area === 'all'} onClick={() => setArea('all')}>{t('Todas')}</button>

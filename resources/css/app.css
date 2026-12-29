@@ -15,7 +15,7 @@
 :root,
 [data-theme='light'] {
     --color-accent: #FFB81C;
-    --color-accent-ink: #8A6100;   /* texto âmbar sobre fundo claro (4,7:1 sobre o fundo) */
+    --color-accent-ink: #745200;   /* texto âmbar sobre fundo claro (5,6:1 na etiqueta amarela; lote 10) */
     --color-on-accent: #111111;
     --color-bg: #F4F4F4;
     --color-surface: #ECECEC;     /* cartões e painéis (colega, 2026-11-29) */
@@ -30,21 +30,23 @@
     --color-accent-light: #FFE08A;     /* brilho do amarelo (orbe do avatar, título em hover sobre fotografia) */
     --color-live-on-accent: #7A1F12;   /* erro escrito sobre o amarelo */
     --color-text: #3C3B38;
-    --color-muted: #6E6A62;
+    --color-muted: #625F58;      /* 5,8:1 no fundo, 5,0:1 nos blocos mais escuros (lote 10) */
     --color-line: #DCDCDC;
     --color-track: #DCDCDC;
     --color-pill: #D4D4D4;
     --color-field: #C4C4C4;
     --color-live: #E5484D;        /* alerta: preenchimentos e contornos */
-    --color-live-ink: #C2272D;    /* alerta como texto (5.6:1 sobre branco) */
+    --color-live-ink: #AD2027;    /* alerta como texto (5,2:1 na etiqueta vermelha) */
     --color-success: #2F9E5B;
-    --color-success-ink: #1D7442; /* sucesso como texto */
+    --color-success-ink: #17613A; /* sucesso como texto (5,6:1 na etiqueta verde) */
+    --color-logo: #111111;
     --color-info: #3A6FD8;
     --color-info-ink: #2353B5;    /* info como texto */
     color-scheme: light;
 }
 
 [data-theme='dark'] {
+    --color-logo: #FFB81C;        /* livro da marca: âmbar sobre fundo escuro (D14, 2026-12-29) */
     --color-accent-ink: #FFB81C;
     --color-bg: #0F1013;
     --color-surface: #191B20;
@@ -73,8 +75,8 @@ body {
     transition: background-color 0.3s, color 0.3s;
 }
 
-/* Logo: versão com "Gestão de Talentos" em claro no tema escuro */
-.ta-logo { display: inline-flex; align-items: center; line-height: 0; color: var(--color-ink); }
+/* Logótipo: preto no tema claro, âmbar com letras pretas no escuro */
+.ta-logo { display: inline-flex; align-items: center; line-height: 0; color: var(--color-logo); }
 .ta-logo svg { display: block; height: 100%; width: auto; }
 
 /*

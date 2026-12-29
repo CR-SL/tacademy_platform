@@ -140,6 +140,47 @@ class CourseBuilder
         ];
     }
 
+    /**
+     * Duplicar (lote 11): um rascunho novo com o mesmo conteúdo, sem alunos, notas, opiniões nem pedidos de aviso.
+     * É do mesmo formador. Os ficheiros são os mesmos: só se apagam quando nenhuma aula os usar.
+     */
+    public function duplicate(Course $course): Course
+    {
+        $data = $this->toEditor($course);
+        $attachments = [];
+        $data['title'] = Str::limit(__('Cópia de :title', ['title' => $course->title ?: __('Curso sem título')]), 197);
+        unset($data['expected_month']);
+        foreach ($data['modules'] as &$m) {
+            unset($m['id']);
+            foreach ($m['lessons'] as &$l) {
+                $attachments[$l['key']] = $l['id'];
+                unset($l['id']);
+                $l['attachments'] = []; // copiam-se em baixo: o editor só aceita ficheiros que a pessoa acabou de carregar
+                $l['quiz'] = $this->withoutIds($l['quiz']);
+                $l['checks'] = $this->withoutIds($l['checks']);
+            }
+            unset($l);
+        }
+        unset($m);
+        $data['final_quiz'] = $this->withoutIds($data['final_quiz']);
+
+        return DB::transaction(function () use ($course, $data, $attachments) {
+            $copy = new Course(['instructor_id' => $course->instructor_id, 'status' => 'draft', 'currency' => $course->currency]);
+            $maps = $this->save($copy, $data);
+            foreach ($attachments as $key => $lessonId) {
+                LessonAttachment::where('lesson_id', $lessonId)->orderBy('order_index')->get()
+                    ->each(fn (LessonAttachment $a) => $a->replicate()->fill(['lesson_id' => $maps['lessons'][$key]])->save());
+            }
+
+            return $copy;
+        });
+    }
+
+    private function withoutIds(array $questions): array
+    {
+        return array_map(fn (array $q) => array_diff_key($q, ['id' => 0, 'option_ids' => 0]), $questions);
+    }
+
     /** Perguntas de um questionário no formato do editor (com o peso de cada uma). */
     private function questionsToEditor(\App\Models\Quiz $quiz): array
     {

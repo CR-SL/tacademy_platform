@@ -386,6 +386,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     return (
         <StudentLayout>
             <Head title={c.title ? t('Editar · :title', { title: c.title }) : t('Criar curso')} />
+            <h1 className="pn-sr">{c.title ? t('Editar · :title', { title: c.title }) : t('Criar curso')}</h1>
 
             <div className="grid items-start gap-7 lg:grid-cols-[260px_1fr]">
                 <aside className="flex gap-1 overflow-x-auto bg-surface p-3 lg:sticky lg:top-[90px] lg:max-h-[calc(100vh-110px)] lg:flex-col lg:overflow-y-auto lg:p-[18px]">

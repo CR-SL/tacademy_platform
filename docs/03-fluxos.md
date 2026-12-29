@@ -171,7 +171,7 @@ Os passos do editor:
 | 1. Programa | Módulos e atividades (ver abaixo) |
 | 2. Avatar de ajuda | Ligar o avatar das dúvidas: nome, código do avatar (o PAL ID do Tavus) e código do rosto (FACE ID) |
 | 3. Avaliação final | Nenhuma, perguntas, ou conversa com o avatar; nota mínima e peso na nota |
-| 4. Preço e acesso | Preço ou gratuito, meses de acesso (3, 6, 12 ou sem fim), prazo (30 a 180 dias), certificado, presença obrigatória |
+| 4. Preço e acesso | Preço ou gratuito, meses de acesso (3, 6, 12 ou sem fim), prazo (30 a 180 dias), certificado, presença na aula presencial |
 | 5. Rever e publicar | Pré-visualizar e publicar |
 
 **Atividades de um módulo** (`lessons.kind`):
@@ -201,6 +201,10 @@ flowchart LR
 
 Ficheiros: `Instructor/CourseBuilderController`, `Services/CourseBuilder.php`, `Services/ComingSoon.php`, `Policies/CoursePolicy.php`.
 
+**Duplicar** (`POST /formador/cursos/{curso}/duplicar`, `CourseBuilder::duplicate`): cria um rascunho com o mesmo conteúdo, sem alunos, notas nem opiniões. Os ficheiros são partilhados e só se apagam quando nenhuma aula os usa.
+
+**Acompanhar os alunos** (`CourseLearners`): cada curso tem a sua lista (`Pages/Instructor/Learners.jsx`), com quem precisa de ajuda primeiro (não passou num teste, parado há mais de 10 dias, ainda não começou ao fim de 10 dias). A ficha do aluno (`Components/Instructor/LearnerSheet.jsx`) abre na lista e nas Avaliações, e dela o formador pode escrever primeiro ao aluno. O Início do formador começa por «Precisa de ti» (`InstructorArea::tasks`).
+
 ## 7. Aluno: fazer um curso até ao certificado
 
 ```mermaid
@@ -210,7 +214,7 @@ flowchart TD
     C -->|"Vídeo"| D["Conclui ao ver 90% dos segundos"]
     C -->|"Documento, texto, avatar"| E["Conclui ao abrir"]
     C -->|"Teste com perguntas"| F["Até 3 tentativas; conclui ao passar"]
-    C -->|"Presença"| G["Formador confirma em Alunos"]
+    C -->|"Aula presencial"| G["Formador confirma em Alunos"]
     D --> H["afterProgress"]
     E --> H
     F --> H
@@ -242,7 +246,7 @@ flowchart TD
 **Certificado** (`LearningService::afterProgress`, `certificateStatus`): sai sozinho quando o curso o tem ligado e o aluno cumpre:
 - a % mínima de aulas feitas (`certificate_min_progress`);
 - a nota mínima (`certificate_min_score`), se houver testes com nota;
-- a presença, se o curso a exigir (o formador confirma em `/formador/cursos/{curso}/alunos`).
+- a presença na aula presencial, se o curso a exigir (o formador confirma em `/formador/cursos/{curso}/alunos`).
 
 Há um só certificado por pessoa e curso. Para já é só o registo e o número; o PDF está por fazer.
 

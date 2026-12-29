@@ -1,8 +1,9 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useMemo, useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
 import MembersEditor from '@/Components/Teams/MembersEditor';
-import { Box, btn, Chip, Drawer, FlashToast, inputCls, PageHead, Tabs, Td, Th } from '@/Components/Teams/ui';
+import { Box, btn, Chip, Drawer, FlashToast, inputCls, Tabs, Td, Th } from '@/Components/Teams/ui';
 import { Field, useConfirm } from '@/Components/ui';
 import HintChip from '@/Components/ui/HintChip';
 import { IconPlus, PickBox, PickHead, usePick } from '@/Components/ui/pick';
@@ -73,16 +74,12 @@ export default function Requests({ requests, open, statuses, kinds, changeTypes,
     };
 
     return (
-        <StudentLayout>
+        <StudentLayout title={t('Pedidos')}>
             <Head title={t('Pedidos')} />
-            <PageHead title={t('Pedidos')} sub={t('Esclarecimentos, compras de cursos e alterações pedidas pelos team leaders.')} />
             {/* No telemóvel e no tablet ao alto: uma linha que se arrasta para o lado (2026-12-28) */}
             <div className="rq-bar">
                 <Tabs className="rq-tabs" label={t('Ver pedidos')} items={views} value={view} onChange={pickView} />
-                <select className="rq-state" aria-label={t('Filtrar por estado')} value={state} onChange={(e) => pickState(e.target.value)}>
-                    <option value="">{t('Todos os estados')}</option>
-                    {Object.entries(statuses).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-                </select>
+                <Select className="rq-state" aria-label={t('Filtrar por estado')} value={state} onChange={pickState} options={[['', t('Todos os estados')], ...Object.entries(statuses)]} />
             </div>
 
             <div className="bg-surface px-3.5 py-2 max-[900px]:bg-transparent max-[900px]:p-0">
@@ -172,9 +169,7 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
             onClose={onClose}
             footer={
                 <>
-                    <select aria-label={t('Estado do pedido')} className={`${inputCls} w-auto`} value={r.status} onChange={(e) => patch({ status: e.target.value })}>
-                        {stateOptions.map((s) => <option key={s} value={s}>{statuses[s]}</option>)}
-                    </select>
+                    <Select aria-label={t('Estado do pedido')} className="ui-input !w-auto" value={r.status} onChange={(status) => patch({ status })} options={stateOptions.map((s) => [s, statuses[s]])} />
                     {!r.mine && <button type="button" className={btn.small} onClick={() => patch({ assign: true })}>{t('Atribuir a mim')}</button>}
                     <span className="flex-1" />
                     {r.kind === 'compra' && !personal && r.status === 'pago' && !r.team && (
@@ -194,7 +189,7 @@ function RequestDrawer({ r, statuses, kinds, changeTypes, onClose, onCreateTeam 
                     {FLOW.map((s, i) => {
                         const idx = FLOW.indexOf(r.status);
                         return (
-                            <span key={s} className={`px-2 py-1 font-mono text-[10.5px] font-semibold uppercase tracking-[0.04em] ${
+                            <span key={s} className={`px-2 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.04em] ${
                                 i < idx ? 'bg-ink text-on-ink' : i === idx ? 'bg-accent text-on-accent' : 'bg-surface2 text-muted'
                             }`}>{statuses[s]}</span>
                         );

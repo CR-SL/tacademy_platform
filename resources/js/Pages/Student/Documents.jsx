@@ -91,7 +91,7 @@ export default function Documents({ courses: all, savedLayout }) {
     const board = usePanelBoard({ view: 'documentos', panels, saved: savedLayout });
 
     return (
-        <StudentLayout navTools={<PanelsMenu board={board} />}>
+        <StudentLayout navTools={<PanelsMenu board={board} />} title={t('Documentos')}>
             <Head title={t('Documentos')} />
             <PanelBoard board={board} />
         </StudentLayout>

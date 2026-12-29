@@ -1,7 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { formatEuro, plural } from '@/Components/CourseBuilder/format';
 import { Bar, EmptyPanel } from '@/Components/Panels/PanelBoard';
-import { IconArrow } from '@/Components/Panels/icons';
 import { COLS } from '@/Components/Panels/usePanelBoard';
 
 import { t } from '@/i18n';
@@ -47,28 +46,30 @@ function Rows({ items, empty, render }) {
     return items.map(render);
 }
 
-function courseNote(c) {
-    if (c.status === 'soon') return t('Brevemente · continuar a editar');
-    if (c.status !== 'published') return t('Rascunho · continuar a editar');
-    const parts = [c.students === 1 ? t('1 aluno') : t(':n alunos', { n: c.students })];
-    if (c.attendance) parts.push(c.attendance === 1 ? t('1 presença por confirmar') : t(':n presenças por confirmar', { n: c.attendance }));
-    if (c.unread) parts.push(c.unread === 1 ? t('1 mensagem por ler') : t(':n mensagens por ler', { n: c.unread }));
-    return parts.join(' · ');
+const people = (n) => (n === 1 ? t('1 aluno') : t(':n alunos', { n }));
+function CourseRow({ c, href, note }) {
+    return (
+        <Link href={href} className="pn-c-row">
+            {c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="pn-c-ph" aria-hidden="true" />}
+            <span><b>{c.title}</b><small>{note}</small></span>
+        </Link>
+    );
 }
 
+// Os cursos publicados: cada um abre os seus alunos. O que há para fazer está em "Precisa de ti" (lote 11)
 function TeachingPanel({ courses }) {
     if (!courses.length) {
         return <EmptyPanel title={t('Ainda não criaste nenhum curso')} text={t('Começa pelo título. O resto vais preenchendo, e fica tudo guardado sozinho.')} href="/formador/cursos/novo" cta={t('Criar curso novo')} />;
     }
-    return courses.map((c) => (
-        <Link key={c.ulid} href={c.attendance ? `/formador/cursos?presenca=${c.ulid}` : `/formador/cursos/${c.ulid}/editar`} className="pn-c-row">
-            {c.image ? <img src={c.image} alt="" loading="lazy" /> : <span className="pn-c-ph" aria-hidden="true" />}
-            <span>
-                <b>{c.title}</b>
-                <small className={c.attendance || c.unread ? 'pn-late-t' : undefined}>{courseNote(c)}</small>
-            </span>
-        </Link>
-    ));
+    return (
+        <Rows items={courses.filter((c) => c.status === 'published')} empty={t('Ainda não publicaste nenhum curso.')} render={(c) => (
+            <CourseRow
+                key={c.ulid} c={c}
+                href={c.students ? `/formador/cursos/${c.ulid}/alunos` : `/formador/cursos/${c.ulid}/editar`}
+                note={c.students ? `${people(c.students)} · ${t('progresso médio :n%', { n: c.progress })}` : t('Sem alunos')}
+            />
+        )} />
+    );
 }
 
 function AssessmentsPanel({ rows }) {
@@ -263,28 +264,36 @@ export function workBoxes({ overview, week, attention, views, people, requests, 
         const courses = teaching;
         const published = courses.filter((c) => c.status === 'published').length;
         const waiting = courses.reduce((n, c) => n + c.attendance, 0);
+        const drafts = courses.filter((c) => c.status !== 'published');
         defs.novo = {
-            title: t('Criar curso novo'), w: 8, h: 11,
-            hero: { image: '/images/cursos/cta-motor.jpg' },
+            title: t('Criar curso novo'), w: 8, h: 8,
             summary: t('Fica em rascunho até publicares'),
             body: (
-                <>
-                    <h3 className="pn-disp">{t('Tens uma formação nova em mente?')}</h3>
-                    <p>{t('Dados, programa, vídeos e quiz, passo a passo. Fica em rascunho até publicares.')}</p>
-                    <div className="pn-acts" style={{ marginTop: 'auto' }}>
-                        <Link href="/formador/cursos/novo" className="ui-btn ui-btn-accent">{t('Criar curso novo')}<IconArrow /></Link>
-                    </div>
-                </>
+                <div className="pn-create">
+                    <b>{t('Tens uma formação nova em mente?')}</b>
+                    <p>{t('Fica em rascunho até publicares.')}</p>
+                    <Link href="/formador/cursos/novo" className="ui-btn ui-btn-accent">{t('Criar curso novo')}</Link>
+                </div>
             ),
         };
+        // Os últimos três por acabar (lote 11); a lista toda está em "Os meus cursos"
+        defs.rascunhos = {
+            title: t('Continuar a editar'), w: 8, h: 12,
+            fresh: true, // caixa nova: não se mete na disposição de quem já arrumou o seu Início
+            summary: drafts[0]?.title ?? t('Não tens rascunhos.'),
+            body: <Rows items={drafts.slice(0, 3)} empty={t('Não tens rascunhos.')} render={(c) => (
+                <CourseRow key={c.ulid} c={c} href={`/formador/cursos/${c.ulid}/editar`} note={`${c.status === 'soon' ? t('Brevemente') : t('Rascunho')} · ${t('alterado :when', { when: c.updated })}`} />
+            )} />,
+        };
         defs.ensino = {
-            title: t('Os meus cursos'), w: 16, h: 11,
-            summary: [published === 1 ? t('1 publicado') : t(':n publicados', { n: published }), courses.length - published && t(':n em rascunho', { n: courses.length - published }), waiting && t(':n presenças por confirmar', { n: waiting })].filter(Boolean).join(' · '),
+            title: t('Os meus cursos publicados'), w: 8, h: 12,
+            summary: [published === 1 ? t('1 publicado') : t(':n publicados', { n: published }), courses.length - published && t(':n em rascunho', { n: courses.length - published }), waiting && (waiting === 1 ? t('1 presença na aula presencial por confirmar') : t(':n presenças na aula presencial por confirmar', { n: waiting }))].filter(Boolean).join(' · '),
             mini: <Link href="/formador/cursos" className="pn-more">{t('Ver todos')}</Link>,
             body: <TeachingPanel courses={courses} />,
         };
         defs.avaliacoes = {
             title: t('Avaliações'), w: 8, h: 12,
+            hidden: true, // quem não passou já está em "Precisa de ti"; abre-se em Painéis visíveis
             label: failing ? t('Avaliações · :n por passar', { n: failing }) : t('Avaliações'),
             summary: failing ? t(':n alunos ainda não passaram', { n: failing }) : t('Todos os alunos passaram'),
             mini: <Link href="/formador/avaliacoes" className="pn-more">{t('Ver todas')}</Link>,

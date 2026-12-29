@@ -1,4 +1,5 @@
 import { Head, useForm, usePage } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useMemo, useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
 import { Button, Field, Pills, inputCls } from '@/Components/ui';
@@ -30,7 +31,7 @@ export default function Contacts({ courses, teamSizes, faqs, contact, social, se
             <Head title={t('Contactos')} />
 
             <div className="mb-8 max-w-2xl">
-                <h1 className="font-display text-[clamp(30px,3.4vw,44px)] font-bold leading-none tracking-[-0.01em]">{t('Contactos')}</h1>
+                <h1 className="pn-title">{t('Contactos')}</h1>
                 <p className="mt-2 text-muted">{t('Dúvidas sobre um curso, formação para a tua equipa ou ajuda com a plataforma. Respondemos por email.')}</p>
             </div>
 
@@ -122,10 +123,7 @@ function ContactForm({ guest, who, setWho, courses, teamSizes, responseTime }) {
                     <input id="ct-phone" type="tel" autoComplete="tel" maxLength={30} className={inputCls} value={data.phone} onChange={(e) => setData('phone', e.target.value)} />
                 </Field>
                 <Field id="ct-course" label={t('Curso de interesse')} error={errors.course_id}>
-                    <select id="ct-course" className={inputCls} value={data.course_id} onChange={(e) => setData('course_id', e.target.value)}>
-                        <option value="">{t('Ainda não sei / vários')}</option>
-                        {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                    </select>
+                    <Select id="ct-course" value={data.course_id} onChange={(v) => setData('course_id', v)} options={[['', t('Ainda não sei / vários')], ...courses.map((c) => [c.id, c.title])]} />
                 </Field>
 
                 {company && (
@@ -134,9 +132,7 @@ function ContactForm({ guest, who, setWho, courses, teamSizes, responseTime }) {
                             <input id="ct-company" autoComplete="organization" maxLength={150} className={inputCls} value={data.company} onChange={(e) => setData('company', e.target.value)} />
                         </Field>
                         <Field id="ct-size" label={t('Nº de pessoas a formar')} error={errors.team_size}>
-                            <select id="ct-size" className={inputCls} value={data.team_size} onChange={(e) => setData('team_size', e.target.value)}>
-                                {Object.entries(teamSizes).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                            </select>
+                            <Select id="ct-size" value={data.team_size} onChange={(v) => setData('team_size', v)} options={Object.entries(teamSizes)} />
                         </Field>
                         <Field id="ct-people" className="sm:col-span-2" label={t('Alunos a incluir')} hint={t('Opcional. Um por linha: nome, email')} error={errors.participants}>
                             <textarea id="ct-people" rows={4} maxLength={6000} className={inputCls} placeholder={'Rui Silva, rui@oficina.pt\nMarta Costa, marta@oficina.pt'} value={data.participants} onChange={(e) => setData('participants', e.target.value)} />

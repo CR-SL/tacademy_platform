@@ -30,13 +30,8 @@ function CopyCode({ code }) {
 // Certificados (versão simples, 2026-11-10): os que o aluno já tem e os que estão a caminho. O PDF vem depois.
 export default function Certificates({ issued, coming, without = [] }) {
     return (
-        <StudentLayout>
+        <StudentLayout title={t('Certificados')}>
             <Head title={t('Certificados')} />
-
-            <div className="mb-6">
-                <h1 className="font-display text-[clamp(30px,3.4vw,44px)] font-bold leading-none tracking-[-0.01em]">{t('Certificados')}</h1>
-                <p className="mt-2 text-muted">{t('Os certificados dos cursos que concluíste, com o código de verificação.')}</p>
-            </div>
 
             <section className="mb-10">
                 <h2 className="pn-lab mb-3">{t('Os meus certificados')} · {issued.length}</h2>

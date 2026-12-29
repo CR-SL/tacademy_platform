@@ -307,7 +307,7 @@ class TeamService
                             'reminded' => $e?->reminded_at?->diffForHumans(),
                             'remindable' => $e && $u->email_reminders && ! $this->remindedRecently($e) && ($ids->isEmpty() || $done < $ids->count()),
                             'progress' => $ids->count() ? (int) round($done / $ids->count() * 100) : 0,
-                            'score' => $this->teamScore($c, $scores->whereIn('lesson_id', $ids)->pluck('best'), $scores->whereNull('lesson_id')->where('final_of', $c->id)->max('best')),
+                            'score' => self::doneScore($c, $scores->whereIn('lesson_id', $ids)->pluck('best'), $scores->whereNull('lesson_id')->where('final_of', $c->id)->max('best')),
                             'last' => $last ? \Illuminate\Support\Carbon::parse($last)->diffForHumans() : null,
                             'stalled' => $last && \Illuminate\Support\Carbon::parse($last)->lt(now()->subDays(self::STALLED_DAYS)) && $done < $ids->count(),
                             'notStarted' => ! $last && ! $tried && $ids->isNotEmpty() && (bool) $since?->lt(now()->subDays(self::STALLED_DAYS)),
@@ -323,7 +323,7 @@ class TeamService
      * Nota que o team leader vê: a média dos testes que a pessoa já fez e a avaliação final com perguntas, com o peso
      * do curso (final_weight), como em LearningService::courseScore. Sem nada feito: null. (Antes a avaliação final ficava de fora.)
      */
-    private function teamScore(Course $c, \Illuminate\Support\Collection $tests, $final): ?int
+    public static function doneScore(Course $c, \Illuminate\Support\Collection $tests, $final): ?int
     {
         $final = $c->finalMode() === 'questions' && $final !== null ? (int) $final : null;
         $avg = $tests->isEmpty() ? null : $tests->avg();

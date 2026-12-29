@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
-import { Chip, FlashToast, Kpi, PageHead, Progress, Tabs, Td, Th } from '@/Components/Teams/ui';
+import { Chip, FlashToast, Kpi, Progress, Tabs, Td, Th } from '@/Components/Teams/ui';
 
 import { t } from '@/i18n';
 
@@ -23,10 +23,8 @@ export default function Teams({ teams, individuals, newRequests }) {
     const used = teams.reduce((a, tx) => a + tx.members, 0);
 
     return (
-        <StudentLayout>
+        <StudentLayout title={t('Equipas')}>
             <Head title={t('Equipas')} />
-            <PageHead title={t('Equipas')} sub={t('Todas as equipas de empresas e os alunos individuais.')} />
-
             <div className="mb-5 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
                 <Kpi label={t('Equipas')} value={teams.length} />
                 <Kpi label={t('Lugares usados')} value={`${used} / ${seats}`} bar={seats ? (used / seats) * 100 : 0} />

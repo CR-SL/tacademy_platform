@@ -20,7 +20,7 @@
 /* O degrau que falta: caído no chão, por baixo do sítio dele, até ao clique */
 .er-loose { all: unset; position: absolute; left: calc(var(--c) * 25%); top: calc(var(--r) * 100% / 3); width: 25%; height: calc(100% / 3); overflow: hidden; cursor: pointer;
     transform: translate(-6%, 302%) rotate(-7deg); transition: transform .25s ease; }
-.er-loose:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 6px; }
+.er-loose:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 6px; }
 .er-loose[disabled] { cursor: default; transform: none; }
 .er-art.is-placed .er-loose .er-cell-art { opacity: 0; transition: opacity .2s ease .9s; }
 @media (hover: hover) {

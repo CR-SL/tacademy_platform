@@ -20,7 +20,7 @@ export default function Program({ slug, program }) {
                         const locked = l.status === 'locked';
                         const row = (
                             <>
-                                <span className={`rounded-full flex h-[26px] w-[26px] flex-none items-center justify-center font-mono text-[11px] font-bold ${
+                                <span className={`rounded-full flex h-[26px] w-[26px] flex-none items-center justify-center font-mono text-[12px] font-bold ${
                                     l.status === 'done' ? 'bg-success text-white' : l.current ? 'bg-accent text-on-accent' : 'bg-surface2 text-muted'
                                 }`} aria-hidden="true">
                                     {l.status === 'done' ? '✓' : locked ? '🔒' : l.current ? '▶' : ''}
@@ -29,7 +29,7 @@ export default function Program({ slug, program }) {
                                     <span className="block truncate">{l.title}</span>
                                     <small className="text-xs text-muted">{t(TYPE_LABEL[l.type] ?? l.type)}{l.sample ? t(' · amostra grátis') : ''}</small>
                                 </span>
-                                {l.minutes > 0 && <span className="font-mono text-[11px] text-muted">{l.minutes} min</span>}
+                                {l.minutes > 0 && <span className="font-mono text-[12px] text-muted">{l.minutes} min</span>}
                             </>
                         );
                         const cls = `flex items-center gap-2.5 px-2 py-2 text-sm ${l.current ? 'bg-accent/15' : ''}`;

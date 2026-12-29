@@ -1,7 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
-import { FlashToast, PageHead, Tabs } from '@/Components/Teams/ui';
+import { FlashToast, Tabs } from '@/Components/Teams/ui';
 import { useConfirm } from '@/Components/ui';
 import { Stars } from '@/Components/Opinions';
 import '../../../css/courses.css';
@@ -86,10 +86,8 @@ export default function Opinions({ opinions, replies, published }) {
     };
 
     return (
-        <StudentLayout>
+        <StudentLayout title={t('Opiniões')}>
             <Head title={t('Opiniões')} />
-            <PageHead title={t('Opiniões')} sub={t('Opiniões dos alunos sobre os cursos e respostas dos formadores. Só aparecem no catálogo depois de publicadas aqui.')} />
-
             <Tabs label={t('Ver')} value={tab} onChange={setTab} items={[['rever', t('Por rever'), waiting], ['publicadas', t('Publicadas'), published.length]]} />
 
             {tab === 'rever' ? (

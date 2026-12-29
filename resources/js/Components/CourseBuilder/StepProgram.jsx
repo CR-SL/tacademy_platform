@@ -72,7 +72,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                     <div className="flex flex-wrap items-center gap-3 bg-page px-4 py-3">
                         <span className="font-mono text-[13px] font-bold text-accent-ink">{String(mi + 1).padStart(2, '0')}</span>
                         <input
-                            className="min-w-0 flex-1 border-b border-transparent bg-transparent py-1 font-display text-[17px] font-semibold focus:border-accent focus:outline-none"
+                            className="min-w-0 flex-1 border-b border-transparent bg-transparent py-1 font-display text-[17px] font-semibold focus:border-ink focus:outline-none"
                             value={m.title}
                             maxLength={200}
                             placeholder={t('Título do módulo')}
@@ -102,7 +102,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                     </div>
                     <div className="px-4 pt-2.5">
                         <input
-                            className="w-full border-b border-dashed border-line bg-transparent py-1 text-sm text-muted focus:border-accent focus:text-ink focus:outline-none"
+                            className="w-full border-b border-dashed border-line bg-transparent py-1 text-sm text-muted focus:border-ink focus:text-ink focus:outline-none"
                             value={m.description}
                             maxLength={1000}
                             placeholder={t('Descrição do módulo (opcional)')}
@@ -151,7 +151,7 @@ export default function StepProgram({ c, update, upload, openKey, setOpenKey, ca
                                         setOpenKey(l.key);
                                     }}
                                 >
-                                    <i aria-hidden="true" className={`grid h-[18px] w-[18px] place-items-center rounded-full text-[9px] not-italic ${kx.cls}`}>{kx.short}</i>
+                                    <i aria-hidden="true" className={`grid h-[18px] w-[18px] place-items-center rounded-full text-[12px] not-italic ${kx.cls}`}>{kx.short}</i>
                                     {t('+ :kind', { kind: t(kx.label) })}
                                 </button>
                             ))}
@@ -191,7 +191,7 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
         <div className="border border-line bg-surface">
             <div data-guide={guide ? 'lesson-row' : undefined} className="grid grid-cols-[34px_1fr_auto] items-center gap-2.5 px-3 py-2.5 sm:grid-cols-[34px_1fr_auto_auto]">
                 <button type="button" onClick={onToggle} aria-expanded={open} aria-label={open ? t('Fechar a atividade :n', { n: index + 1 }) : t('Abrir a atividade :n', { n: index + 1 })}
-                    className={`rounded-full flex h-[34px] w-[34px] items-center justify-center font-mono text-[11px] font-bold ${icon.cls}`}>
+                    className={`rounded-full flex h-[34px] w-[34px] items-center justify-center font-mono text-[12px] font-bold ${icon.cls}`}>
                     {icon.short}
                 </button>
                 <button type="button" onClick={onToggle} className="min-w-0 text-left">
@@ -199,7 +199,7 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
                     <small className="block text-xs text-muted">{summary}{l.minutes ? t(' · :minutes min', { minutes: l.minutes }) : ''}
                         {activeUploads.lessons[l.key] > 0 && <b className="font-semibold text-accent-ink">{t(' · a carregar ficheiro…')}</b>}</small>
                 </button>
-                <span className={`hidden font-mono text-[11px] font-semibold uppercase tracking-[0.04em] sm:inline ${miss.length ? 'text-live-ink' : 'text-success-ink'}`}>
+                <span className={`hidden font-mono text-[12px] font-semibold uppercase tracking-[0.04em] sm:inline ${miss.length ? 'text-live-ink' : 'text-success-ink'}`}>
                     {miss.length ? t('Falta: :what', { what: miss[0] }) : <><span aria-hidden="true">✓ </span>{t('Completa')}</>}
                 </span>
                 <span className="flex gap-1">
@@ -217,7 +217,7 @@ function LessonRow({ l, index, count, open, onToggle, set, onMove, onDelete, upl
 function Hint({ children }) {
     return (
         <p className="mb-2.5 mt-1 flex gap-2 text-[12.5px] text-muted">
-            <span aria-hidden="true" className="mt-px grid h-[17px] w-[17px] flex-none place-items-center rounded-full bg-ink font-display text-[11px] font-bold text-on-ink">?</span>
+            <span aria-hidden="true" className="mt-px grid h-[17px] w-[17px] flex-none place-items-center rounded-full bg-ink font-display text-[12px] font-bold text-on-ink">?</span>
             <span>{children}</span>
         </p>
     );
@@ -412,7 +412,7 @@ const endUpload = (key, error = '') => {
 // O Bunny prepara o vídeo depois do envio (alguns minutos): mostra em que ponto está, até ficar pronto
 function BunnyStatus({ guid }) {
     const state = useContext(VideoStates)[guid];
-    if (state === 'ready') return <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Pronto a ver')}</span>;
+    if (state === 'ready') return <span className="font-mono text-[12px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Pronto a ver')}</span>;
     if (state === 'failed') return <span role="alert" className="text-xs font-semibold text-live-ink">{t('O vídeo não ficou bem. Carrega-o outra vez.')}</span>;
     if (state === 'preparing') return <span className="text-xs text-muted" role="status">{t('A preparar as várias qualidades… Podes continuar a editar, mas só publicas quando estiver pronto.')}</span>;
     return null;
@@ -524,10 +524,10 @@ function VideoUpload({ l, set }) {
             {uploaded && (
                 <div className="flex flex-wrap items-center gap-3 bg-surface p-2.5">
                     {!guid && <video src={l.url} preload="metadata" muted className="aspect-video w-[120px] bg-black object-cover" />}
-                    <span className="bg-ink px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
-                    {(canChoose || guid) && <span className="border border-line px-2 py-0.5 font-mono text-[11px] font-semibold uppercase text-muted">{guid ? t('Qualidade automática') : t('Qualidade original')}</span>}
+                    <span className="bg-ink px-2 py-0.5 font-mono text-[12px] font-semibold uppercase text-on-ink">{t('Vídeo carregado')}</span>
+                    {(canChoose || guid) && <span className="border border-line px-2 py-0.5 font-mono text-[12px] font-semibold uppercase text-muted">{guid ? t('Qualidade automática') : t('Qualidade original')}</span>}
                     {guid ? <BunnyStatus guid={guid} /> : (
-                        <span className="font-mono text-[11px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
+                        <span className="font-mono text-[12px] font-semibold uppercase text-success-ink"><span aria-hidden="true">✓ </span>{t('Leitor t.academy')}</span>
                     )}
                     <span className="ml-auto flex gap-3">
                         {canChoose ? (
@@ -668,7 +668,7 @@ const GOOGLE = { slides: 'Google Slides', forms: 'Google Forms' };
 function AttachTag({ a }) {
     const cls = a.kind === 'slides' ? 'bg-[#E8A400] text-white' : a.kind === 'forms' ? 'bg-[#6C4BC4] text-white' : 'bg-ink text-on-ink';
     const label = a.kind === 'slides' ? 'Slides' : a.kind === 'forms' ? 'Forms' : a.name.split('.').pop();
-    return <span className={`shrink-0 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${cls}`}>{label}</span>;
+    return <span className={`shrink-0 px-1.5 py-0.5 font-mono text-[12px] font-bold uppercase ${cls}`}>{label}</span>;
 }
 
 /**

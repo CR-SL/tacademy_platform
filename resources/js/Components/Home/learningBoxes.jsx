@@ -16,7 +16,9 @@ import { t } from '@/i18n';
 const KIND_SUMMARY = {
     Mensagem: ['1 mensagem por ler', ':n mensagens por ler'],
     'Curso atribuído': ['1 curso por começar', ':n cursos por começar'],
-    Presença: ['1 curso com presenças por confirmar', ':n cursos com presenças por confirmar'],
+    'Aula presencial': ['1 curso com presenças por confirmar', ':n cursos com presenças por confirmar'],
+    'Não passou': ['1 aluno que não passou', ':n alunos que não passaram'],
+    Parados: ['1 curso com alunos parados', ':n cursos com alunos parados'],
     Prazo: ['1 prazo a acabar', ':n prazos a acabar'],
     Teste: ['1 teste por fazer', ':n testes por fazer'],
     'Avaliação final': ['1 avaliação final por fazer', ':n avaliações finais por fazer'],
@@ -302,7 +304,7 @@ export function Welcome({ firstName, starter }) {
                     <h2 id="w-start" className="pn-lab mb-3">{t('Cursos mais recentes')}</h2>
                     <div className="grid gap-3 md:grid-cols-3">
                         {starter.map((c) => (
-                            <Link key={c.id} href={c.url} className="group flex flex-col bg-surface transition-colors hover:bg-surface2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                            <Link key={c.id} href={c.url} className="group flex flex-col bg-surface transition-colors hover:bg-surface2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                                 <span className="block aspect-[16/9] overflow-hidden bg-carbon">
                                     <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
                                 </span>

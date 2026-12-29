@@ -45,7 +45,7 @@
             {{-- Ajuda --}}
             <tr><td class="ta-pad" style="background:#FFFFFF;padding:0 36px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-                    <td style="border-top:1px solid #E7E4DD;padding:18px 0 24px;font-size:13px;line-height:1.5;color:#6E6A62;">
+                    <td style="border-top:1px solid #E7E4DD;padding:18px 0 24px;font-size:13px;line-height:1.5;color:#625F58;">
                         {{ __('Precisas de ajuda?') }}
                         <a href="{{ url('/contactos') }}" style="color:#111111;font-weight:600;text-decoration:underline;">{{ __('Fala connosco') }}</a>
                     </td>

@@ -74,8 +74,8 @@ export default function StepPrice({ c, update }) {
                     </div>
                 )}
                 {c.certificate_enabled && (
-                    <Toggle checked={c.requires_attendance} onChange={(v) => update((d) => { d.requires_attendance = v; })} title={t('Exigir presença')}>
-                        {t('O certificado só é emitido depois de confirmares a presença do aluno, em “Os meus cursos” › Alunos.')}
+                    <Toggle checked={c.requires_attendance} onChange={(v) => update((d) => { d.requires_attendance = v; })} title={t('Exigir presença na aula presencial')}>
+                        {t('O certificado só é emitido depois de confirmares quem esteve na aula presencial, em “Os meus cursos” › Alunos.')}
                     </Toggle>
                 )}
             </Panel>

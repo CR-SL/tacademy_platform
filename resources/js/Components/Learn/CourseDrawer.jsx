@@ -136,7 +136,7 @@ export default function CourseDrawer({ detail, onClose }) {
                                                     : t('Nota média de :min% nos testes (tens :now%; os testes por fazer contam como 0)', { min: certificate.min_score, now: certificate.score })}{certificate.score_stuck && <><br />{t('Já não tens tentativas para subir a nota. Fala com o formador.')}</>}</span></li>
                                             )}
                                             {certificate.attendance !== null && (
-                                                <li>{certificate.attendance_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Presença confirmada pelo formador')}{certificate.attendance_ok ? '' : t(' (por confirmar)')}</span></li>
+                                                <li>{certificate.attendance_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Presença na aula presencial, confirmada pelo formador')}{certificate.attendance_ok ? '' : t(' (por confirmar)')}</span></li>
                                             )}
                                         </ul>
                                     )}
@@ -157,7 +157,7 @@ export default function CourseDrawer({ detail, onClose }) {
                                     )}
                                     {course.prerequisites && <p><b>{t('Pré-requisitos:')}</b> {course.prerequisites}</p>}
                                     {course.audience && <p><b>{t('A quem se destina:')}</b> {course.audience}</p>}
-                                    {course.attendance && <p><b>{t('Presença:')}</b> {t('este curso exige presença, confirmada pelo formador.')}</p>}
+                                    {course.attendance && <p><b>{t('Aula presencial:')}</b> {t('este curso tem uma aula presencial. O formador confirma quem esteve presente.')}</p>}
                                 </div>
                             </div>
                         )}

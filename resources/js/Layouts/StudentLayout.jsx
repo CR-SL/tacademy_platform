@@ -32,7 +32,7 @@ const opinionsItem = () => ({ key: 'opinions', label: t('Opiniões'), href: '/ge
 const teamsItem = () => ({ key: 'teams', label: t('Equipas'), href: '/gestao/equipas', Icon: IconTeam });
 
 // Função: traduz quando a navegação é montada (ao nível do ficheiro ficava sempre em português)
-const builderCount = () => [t('presença por confirmar'), t('presenças por confirmar')];
+const builderCount = () => [t('presença na aula presencial por confirmar'), t('presenças na aula presencial por confirmar')];
 
 // Formador, gestor de cursos e admin: só o seu trabalho, sem a parte do aluno (opção D, 2026-11-09)
 function workNav(can = {}) {
@@ -65,8 +65,8 @@ function navFor(can = {}, role, worksOnly = false, guest = false) {
     if (can.pedidos) items.push(requestsItem());
     if (can.equipas) items.push(teamsItem());
     if (can.opinioes) items.push(opinionsItem());
-    if (can['cursos.todos']) items.push({ key: 'builder', label: t('Gerir cursos'), short: t('Gerir'), href: '/formador/cursos', Icon: IconCreate, tag: role === 'admin' ? t('Admin') : undefined, count: 'builder', countLabel: [t('presença por confirmar'), t('presenças por confirmar')] });
-    else if (can['cursos.criar']) items.push({ key: 'builder', label: t('Criar cursos'), short: t('Criar'), href: '/formador/cursos', Icon: IconCreate, tag: t('Formador'), count: 'builder', countLabel: [t('presença por confirmar'), t('presenças por confirmar')] });
+    if (can['cursos.todos']) items.push({ key: 'builder', label: t('Gerir cursos'), short: t('Gerir'), href: '/formador/cursos', Icon: IconCreate, tag: role === 'admin' ? t('Admin') : undefined, count: 'builder', countLabel: builderCount() });
+    else if (can['cursos.criar']) items.push({ key: 'builder', label: t('Criar cursos'), short: t('Criar'), href: '/formador/cursos', Icon: IconCreate, tag: t('Formador'), count: 'builder', countLabel: builderCount() });
     if (can.estatisticas || can.pessoas || can['cursos.avatar.gerir']) items.push({ key: 'admin', label: t('Administração'), short: t('Admin'), href: '/administracao', Icon: IconAdmin });
     return items;
 }
@@ -156,7 +156,25 @@ function usePlatformNav(activeKey) {
     const active = (item) => (activeKey ? item.key === activeKey : isActive(item)
         || (inCourse && item.key === (enrolled ? 'mine' : 'catalog')));
 
-    return { navItems, active, guest };
+    // No telemóvel cabem 5 opções em baixo; com mais, ficam 4 e as outras passam para "Mais" (rest)
+    const rank = (i) => (PRIMARY.includes(i.key) ? PRIMARY.indexOf(i.key) : PRIMARY.length);
+    const main = navItems.length > 5 ? [...navItems].sort((a, b) => rank(a) - rank(b)).slice(0, 4) : navItems;
+    const rest = navItems.filter((i) => !main.includes(i));
+
+    return { navItems, active, guest, rest };
+}
+
+// Atalho do teclado: escondido até receber o foco (1.º Tab), salta a navegação e leva ao conteúdo (lote 10, 2026-12-29)
+function SkipLink() {
+    const skip = (e) => {
+        e.preventDefault();
+        // Na Administração salta também o menu lateral
+        const target = document.querySelector('.bo-main') ?? document.querySelector('main');
+        if (!target) return;
+        target.tabIndex = -1;
+        target.focus();
+    };
+    return <a href="#conteudo" className="pn-skip" onClick={skip}>{t('Saltar para o conteúdo')}</a>;
 }
 
 // Barra de cima da plataforma (também na página da aula, 2026-11-16)
@@ -169,6 +187,7 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
 
     return (
             <header className={`pn-nav ${className}`}>
+                <SkipLink />
                 <Link href={auth?.home ?? '/dashboard'} className="pn-logo" aria-label={t('t.academy, início')}>
                     <Logo variant="stacked" className="pn-logo-full" label={false} />
                     {/* No telemóvel só o símbolo da escada (marca t.academy, opção A, 2026-11-29) */}
@@ -188,7 +207,7 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
                     <TopSearch />
                     {navTools}
                     {staffInbox && <Bell inbox={staffInbox} />}
-                    {/* Língua: nas Definições (2026-11-10); quem não tem conta muda-a aqui */}
+                    {/* Língua: no menu da conta e nas Definições; quem não tem conta muda-a aqui */}
                     {guest && <LanguageToggle />}
                     <button type="button" className="pn-icon" onClick={toggle} aria-label={dark ? t('Mudar para tema claro') : t('Mudar para tema escuro')} title={dark ? t('Tema claro') : t('Tema escuro')}>
                         {dark ? <IconSun /> : <IconMoon />}
@@ -207,6 +226,7 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
                                 </div>
                                 <Dropdown.Link href="/definicoes">{t('Definições')}</Dropdown.Link>
                                 <Dropdown.Link href="/plataforma/contactos">{t('Contactos')}</Dropdown.Link>
+                                <div className="pn-lang-row"><span aria-hidden="true">{t('Língua')}</span><LanguageToggle /></div>
                                 <Dropdown.Link href="/logout" method="post" as="button">{t('Terminar sessão')}</Dropdown.Link>
                             </Dropdown.Content>
                         </Dropdown>
@@ -222,11 +242,8 @@ const PRIMARY = ['home', 'admin', 'requests', 'teams', 'team', 'builder', 'mine'
 
 function BottomNav() {
     const { staffInbox, navCounts } = usePage().props;
-    const { navItems, active } = usePlatformNav();
+    const { navItems, active, rest } = usePlatformNav();
     const [open, setOpen] = useState(false);
-    const rank = (i) => (PRIMARY.includes(i.key) ? PRIMARY.indexOf(i.key) : PRIMARY.length);
-    const main = navItems.length > 5 ? [...navItems].sort((a, b) => rank(a) - rank(b)).slice(0, 4) : navItems;
-    const rest = navItems.filter((i) => !main.includes(i));
     const waiting = (i) => (i.badge ? staffInbox?.count : i.count ? navCounts?.[i.count] : 0) || 0;
     const count = (i) => <Count n={waiting(i)} label={i.badge ? [t('pedido novo'), t('pedidos novos')] : i.countLabel} />;
 
@@ -287,12 +304,18 @@ function MoreSheet({ items, active, count, onClose }) {
     );
 }
 
-export default function StudentLayout({ children, navTools }) {
+// title: nome de uma página do menu. O menu já o mostra, por isso só os leitores de ecrã o leem; no telemóvel aparece,
+// pequeno, nas páginas que estão em "Mais" (lote 10). As páginas fora do menu têm o seu próprio título (.pn-title).
+export default function StudentLayout({ children, navTools, title }) {
+    const { active, rest } = usePlatformNav();
     return (
         <div className="min-h-screen bg-page text-ink">
             <PlatformNav navTools={navTools} />
 
-            <main className="pn-main">{children}</main>
+            <main id="conteudo" className="pn-main">
+                {title && <h1 className={`pn-sr ${rest.some(active) ? 'pn-title-more' : ''}`}>{title}</h1>}
+                {children}
+            </main>
 
             <BottomNav />
         </div>

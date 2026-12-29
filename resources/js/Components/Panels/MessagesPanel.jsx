@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useEffect, useRef, useState } from 'react';
 import { initials } from '@/Layouts/StudentLayout';
 import { IconBack } from './icons';
@@ -86,10 +87,7 @@ export default function MessagesPanel({ messages, startWith, empty }) {
             {canStart.length > 0 && (
                 <form className="pn-new" onSubmit={(e) => send(e, { course_id: newCourse }, () => setNewCourse(''))}>
                     <label className="pn-sr" htmlFor="pn-new-course">{t('Curso')}</label>
-                    <select id="pn-new-course" value={newCourse} onChange={(e) => setNewCourse(e.target.value)}>
-                        <option value="">{t('Nova mensagem ao formador de…')}</option>
-                        {canStart.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
-                    </select>
+                    <Select id="pn-new-course" value={newCourse} onChange={setNewCourse} options={[['', t('Nova mensagem ao formador de…')], ...canStart.map((c) => [c.id, c.title])]} />
                     {newCourse && (
                         <>
                             <label className="pn-sr" htmlFor="pn-new-text">{t('Mensagem')}</label>

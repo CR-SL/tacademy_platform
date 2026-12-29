@@ -1,4 +1,5 @@
 import { router } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useState } from 'react';
 import { Drawer, Field, btnClass, inputCls } from '@/Components/ui';
 
@@ -68,16 +69,13 @@ export default function SoonDrawer({ categories, library, onClose }) {
                         placeholder={t('Ex.: Diagnóstico de Sistemas de Injeção')} onChange={(e) => set('title', e.target.value)} />
                 </Field>
                 <Field label={t('Área')} id="soon-area" required error={errors.category_id}>
-                    <select id="soon-area" className={inputCls} value={d.category_id} onChange={(e) => set('category_id', e.target.value)}>
-                        <option value="">{t('Escolher área…')}</option>
-                        {categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name}</option>)}
-                    </select>
+                    <Select id="soon-area" value={d.category_id} onChange={(v) => set('category_id', v)} options={[['', t('Escolher área…')], ...categories.map((cat) => [cat.id, cat.name])]} />
                 </Field>
                 <Field label={t('Imagem de capa')} required error={errors.thumbnail_url}>
                     <div className="grid gap-4 sm:grid-cols-[130px_1fr]">
                         <div className="relative aspect-[4/5] overflow-hidden bg-carbon">
                             {d.thumbnail_url && <img src={d.thumbnail_url} alt={t('Capa do curso')} className="absolute inset-0 h-full w-full object-cover" />}
-                            <span className="absolute right-[-40px] top-[18px] w-[150px] rotate-[38deg] bg-accent py-1 text-center font-mono text-[9px] font-semibold uppercase tracking-[0.14em] text-on-accent">
+                            <span className="absolute right-[-40px] top-[18px] w-[150px] rotate-[38deg] bg-accent py-1 text-center font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-on-accent">
                                 {t('Brevemente')}
                             </span>
                         </div>

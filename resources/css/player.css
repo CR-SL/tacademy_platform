@@ -24,7 +24,7 @@
 .yp-tl:focus-visible { outline: none; }
 .yp-tl:focus-visible .yp-track { height: 6px; box-shadow: 0 0 0 2px var(--color-accent); }
 .yp-tip { position: absolute; bottom: 26px; transform: translateX(-50%); padding: 3px 8px; background: rgba(17, 17, 17, .9); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; text-align: center; }
-.yp-tip small { display: block; font-weight: 500; font-size: 10.5px; color: rgba(255, 255, 255, .7); }
+.yp-tip small { display: block; font-weight: 500; font-size: 12px; color: rgba(255, 255, 255, .7); }
 
 /* Botões */
 .yp-row { display: flex; align-items: center; height: 46px; gap: 2px; }

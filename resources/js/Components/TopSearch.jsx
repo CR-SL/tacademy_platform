@@ -1,11 +1,11 @@
 import { router } from '@inertiajs/react';
+import { fold } from '@/Components/ui/ListTools';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t } from '@/i18n';
 
 // Lupa do topo (2026-11-23, desenho do colega): abre uma barra por baixo da navegação, a toda a largura.
 // Procura só em categorias e cursos (2026-11-24); os resultados aparecem numa lista por baixo do campo.
 // Atalhos: "/" ou Ctrl/⌘+K abrem; setas escolhem; Enter abre; Esc fecha.
-
 
 // O curso aberto a partir da pesquisa: ao fechá-lo, o catálogo devolve o foco à lupa
 export const lastSearch = { course: null };
@@ -28,7 +28,6 @@ function FileIcon() {
 }
 
 // Partes do título que correspondem à pesquisa, a negrito (sem contar acentos nem maiúsculas)
-const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 function Mark({ text, words }) {
     const f = fold(text);
     const marks = new Array(text.length).fill(false);

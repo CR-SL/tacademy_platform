@@ -61,7 +61,7 @@
     padding: 10px 12px;
     border: 1px solid var(--color-field);
     border-radius: 0;
-    background-color: var(--color-raised); /* só a cor: «background» apagava a seta das caixas de escolha */
+    background-color: var(--color-raised);
     color: var(--color-ink);
     font-family: 'Manrope Variable', Manrope, system-ui, sans-serif;
     font-size: 15px;
@@ -70,19 +70,19 @@
     transition: border-color .15s, box-shadow .15s;
 }
 textarea.ui-input { min-height: 96px; resize: vertical; }
-select.ui-input { padding-right: 36px; }
 .ui-input::placeholder { color: var(--color-muted); opacity: .85; }
-.ui-input:focus { outline: none; border-color: var(--color-accent-ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.ui-input:focus { outline: none; border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
 .ui-input[aria-invalid="true"] { border-color: var(--color-live); }
 .ui-input:disabled { opacity: .55; cursor: not-allowed; }
 .ui-hint { font-size: 12.5px; color: var(--color-muted); }
 .ui-err { font-size: 13px; color: var(--color-live-ink); }
 .ui-check { width: 18px; height: 18px; border-radius: 0; border-color: var(--color-field); color: var(--color-accent); }
-.ui-check:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 22%, transparent); }
+.ui-check:not(:checked) { background-color: var(--color-raised); }
+.ui-check:focus { box-shadow: 0 0 0 2px var(--color-raised), 0 0 0 4px var(--color-ink); }
 
 /* ---------- Estado ---------- */
 /* Etiqueta de estado: cápsula, fundo a ~10% da cor e texto na versão -ink */
-.ui-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-surface2); color: var(--color-muted); font-size: 11px; font-weight: 600; letter-spacing: .06em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; }
+.ui-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--color-surface2); color: var(--color-muted); font-size: 12px; font-weight: 600; letter-spacing: .03em; line-height: 1.3; text-transform: uppercase; white-space: nowrap; }
 .ui-chip-ok { background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success-ink); }
 .ui-chip-warn { background: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent-ink); }
 .ui-chip-bad { background: color-mix(in srgb, var(--color-live) 11%, transparent); color: var(--color-live-ink); }
@@ -136,3 +136,78 @@ select.ui-input { padding-right: 36px; }
 .ui-box-b { padding: 16px 18px 18px; }
 /* Aviso de problema (flash.problem, ex.: sessão expirada): o mesmo toast, com a barra de aviso à esquerda */
 .ui-toast-problem { border-left: 4px solid var(--color-accent); }
+
+/* ---------- Linha de uma lista: filtros, procura e ordem (lote 11, ListTools) ---------- */
+.ui-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px; margin-bottom: 14px; }
+.ui-tools-r { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.ui-find { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--color-muted); cursor: text; transition: color .15s; }
+.ui-find svg { flex: none; width: 18px; height: 18px; }
+.ui-find:hover, .ui-find:focus-within, .ui-find:has(input:not(:placeholder-shown)) { color: var(--color-ink); }
+/* A linha só aparece ao carregar, ou enquanto houver texto */
+.ui-find input { width: 132px; min-width: 0; height: 36px; padding: 0; border: 0; background: linear-gradient(currentColor, currentColor) left bottom 3px / 0 1px no-repeat; font-size: 14px; font-weight: 500; color: var(--color-ink); transition: width .2s ease-out, background-size .2s ease-out; }
+.ui-find input:focus, .ui-find input:not(:placeholder-shown) { width: 210px; background-size: 100% 1px; outline: none; box-shadow: none; }
+.ui-find input::placeholder { color: var(--color-muted); opacity: 1; }
+.ui-find input::-webkit-search-cancel-button { -webkit-appearance: none; width: 16px; height: 16px; margin-left: 8px; background: var(--color-muted); cursor: pointer; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ui-sort { display: inline-flex; align-items: center; gap: 6px; height: 36px; font-size: 14px; font-weight: 500; white-space: nowrap; color: var(--color-muted); transition: color .15s; }
+.ui-sort:hover, .ui-sort[aria-expanded="true"] { color: var(--color-ink); }
+.ui-sort:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+.ui-sort svg { transition: transform .15s; }
+.ui-sort[aria-expanded="true"] svg { transform: rotate(180deg); }
+@media (max-width: 620px) {
+    .ui-tools .ui-pills { flex: 0 0 calc(100% + 24px); flex-wrap: nowrap; margin: 0 -12px; padding: 3px 12px; overflow-x: auto; scrollbar-width: none; }
+    .ui-tools .ui-pills::-webkit-scrollbar { display: none; }
+    .ui-tools .ui-pills button { flex: none; height: 44px; }
+    .ui-tools-r { flex: 1 1 100%; justify-content: space-between; gap: 16px; }
+    .ui-find { flex: 1; }
+    .ui-find input, .ui-find input:focus, .ui-find input:not(:placeholder-shown) { flex: 1; width: 100%; height: 44px; background-position: left bottom 6px; font-size: 16px; }
+    .ui-sort { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) { .ui-find input, .ui-sort svg { transition: none; } }
+
+/* ---------- Alunos do formador (lote 11): lista e ficha ---------- */
+.ln-table tbody tr { cursor: pointer; }
+.ln-table tbody tr:hover { background: var(--color-surface2); }
+.ln-table tbody tr:last-child td { border-bottom: 0; }
+.ln-name { font-weight: 600; text-align: left; }
+.ln-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ln-name:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ln-att { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; white-space: nowrap; cursor: pointer; }
+.ln-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--color-line); box-shadow: 0 0 0 1px var(--color-line); }
+.ln-stats div { padding: 12px 14px; background: var(--color-surface); }
+.ln-stats dt { font-size: 12.5px; color: var(--color-muted); }
+.ln-stats dd { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.ln-stats div:last-child dd { font-size: 16px; line-height: 25px; }
+.ln-mod { padding: 11px 18px; border-top: 1px solid var(--color-line); background: var(--color-surface2); font-size: 13px; font-weight: 600; }
+.ln-act { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 11px 18px; border-top: 1px solid var(--color-line); font-size: 15px; }
+.ln-act i { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--color-field); border-radius: 50%; }
+.ln-act i.is-on { border-color: var(--color-ink); background: var(--color-ink); color: var(--color-on-ink); }
+.ln-act i.is-bad { border-color: var(--color-live-ink); }
+.ln-val { max-width: 200px; font-weight: 600; text-align: right; }
+.ln-val small { display: block; font-size: 12.5px; font-weight: 400; color: var(--color-muted); }
+.ln-act.ln-mark { box-shadow: inset 3px 0 0 var(--color-accent); }
+@media (max-width: 900px) { .ln-att { min-height: 44px; } }
+@media (max-width: 620px) { .ln-stats { grid-template-columns: 1fr 1fr; } .ln-act { padding: 11px 14px; } .ln-val { max-width: 150px; } }
+/* Uma linha que abre a ficha ou a lista de alunos (Avaliações) */
+.ln-res { display: grid; grid-template-columns: minmax(0, 1fr) auto 270px 16px; align-items: center; gap: 6px 20px; width: 100%; padding: 16px 20px; background: var(--color-surface); text-align: left; transition: background-color .15s; }
+.ln-res:not(:disabled):hover { background: var(--color-surface2); }
+.ln-res:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ln-res b { font-size: 17px; font-weight: 600; }
+.ln-res small { display: block; font-size: 13px; color: var(--color-muted); }
+.ln-res .ln-res-n { text-align: right; }
+.ln-res .ln-res-n b { font-size: 20px; font-weight: 700; }
+.ln-res:disabled .ln-res-go { visibility: hidden; }
+@media (max-width: 760px) { .ln-res { grid-template-columns: minmax(0, 1fr) auto; padding: 14px 16px; } .ln-res .ln-res-go { display: none; } .ln-res .ln-res-n { grid-column: 1 / -1; text-align: left; } }
+
+/* ---------- Lista de escolha (Select): o campo e a lista aberta ---------- */
+.ui-select { display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; cursor: pointer; }
+.ui-select.ui-input { display: flex; }
+.ui-select.rq-state { padding-right: 12px; }
+.ui-select svg { flex: none; transition: transform .15s; }
+.ui-select[aria-expanded="true"] svg { transform: rotate(180deg); }
+.ui-options { z-index: 95; min-width: var(--button-width); max-width: min(420px, calc(100vw - 24px)); --anchor-max-height: 320px; padding: 4px 0; overflow-y: auto; background: var(--color-surface); box-shadow: 0 0 0 1px var(--color-line), 0 14px 34px rgba(0, 0, 0, .16); outline: none; }
+.ui-option { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px; font-size: 14.5px; line-height: 1.35; color: var(--color-ink); cursor: pointer; }
+.ui-option[data-focus] { background: var(--color-surface2); }
+.ui-option[data-selected] { font-weight: 600; }
+.ui-option svg { flex: none; }
+@media (max-width: 620px) { .ui-option { padding: 12px 14px; } }
+@media (prefers-reduced-motion: reduce) { .ui-select svg { transition: none; } }

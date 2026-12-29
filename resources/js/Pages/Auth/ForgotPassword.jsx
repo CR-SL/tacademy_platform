@@ -19,7 +19,7 @@ export default function ForgotPassword({ status, invite = false }) {
         <GuestLayout>
             <Head title={invite ? t('Não recebeste o convite?') : t('Recuperar palavra-passe')} />
 
-            <h1 className="mb-1 font-display text-2xl font-bold uppercase text-ink">
+            <h1 className="pn-title mb-1.5 !text-[26px]">
                 {invite ? t('Não recebeste o convite?') : t('Recuperar palavra-passe')}
             </h1>
             <p className="mb-6 text-sm text-muted">

@@ -79,21 +79,30 @@ class Tasks
             }
         }
 
-        // Formador: presenças por confirmar (alunos que já fizeram as aulas e só esperam a presença para o certificado)
-        if ($user->canDo('cursos.criar') || $user->canDo('cursos.todos')) {
+        // Formador: quem não passou, quem espera a presença e quem está parado ("Precisa de ti", lote 11).
+        // Quem gere todos os cursos vê só as presenças dos seus.
+        if ($user->canDo('cursos.criar') && ! $user->canDo('cursos.todos')) {
+            $tasks = [...$tasks, ...app(InstructorArea::class)->tasks($user)];
+        } elseif ($user->canDo('cursos.todos')) {
             foreach ($this->attendanceWaiting($user) as $row) {
-                $tasks[] = [
-                    'kind' => 'Presença',
-                    'title' => $row['course']->title,
-                    'course' => trans_choice('{1} 1 aluno|[2,*] :count alunos', $row['count']),
-                    'text' => trans_choice('{1} Um aluno já fez as aulas e espera que confirmes a presença para receber o certificado.|[2,*] :count alunos já fizeram as aulas e esperam que confirmes a presença para receberem o certificado.', $row['count']),
-                    'cta' => __('Confirmar presença'),
-                    'url' => '/formador/cursos?presenca='.$row['course']->ulid,
-                ];
+                $tasks[] = $this->attendanceTask($row);
             }
         }
 
         return $tasks;
+    }
+
+    /** Tarefa "Aula presencial": alunos que já fizeram tudo e só esperam a presença ($row vem de attendanceWaiting). */
+    public function attendanceTask(array $row): array
+    {
+        return [
+            'kind' => 'Aula presencial',
+            'title' => trans_choice('{1} 1 aluno à espera|[2,*] :count alunos à espera', $row['count']),
+            'course' => $row['course']->title,
+            'text' => trans_choice('{1} Já fez tudo; só falta confirmares a presença na aula presencial|[2,*] Já fizeram tudo; só falta confirmares a presença na aula presencial', $row['count']),
+            'cta' => __('Ver os alunos'),
+            'url' => "/formador/cursos/{$row['course']->ulid}/alunos?mostrar=presenca",
+        ];
     }
 
     /** Números da navegação. Só conta o que pede ação. */

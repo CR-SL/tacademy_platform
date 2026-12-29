@@ -76,7 +76,7 @@ export default function EditorGuide({ steps: all, onClose }) {
                     <button type="button" onClick={onClose} className="font-display text-[13px] font-bold opacity-70 hover:opacity-100">{t('Saltar')}</button>
                     {i > 0 && <button type="button" onClick={() => setI(i - 1)} className="font-display text-[13px] font-bold">{t('← Anterior')}</button>}
                     <button ref={next} type="button" onClick={() => (last ? onClose() : setI(i + 1))}
-                        className="ml-auto bg-accent px-3.5 py-2 font-display text-[13px] font-bold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                        className="ml-auto bg-accent px-3.5 py-2 font-display text-[13px] font-bold text-on-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                         {last ? t('Concluir') : t('Seguinte →')}
                     </button>
                 </div>

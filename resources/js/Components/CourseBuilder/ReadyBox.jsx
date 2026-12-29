@@ -72,12 +72,12 @@ export default function ReadyBox({ items, onDo }) {
                     const current = i === next;
                     return (
                         <li key={i.id} className="flex items-center gap-2.5 border-t border-line py-2.5 text-[13.5px] first:border-t-0">
-                            <span aria-hidden="true" className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[11px] font-bold ${
+                            <span aria-hidden="true" className={`grid h-5 w-5 flex-none place-items-center rounded-full text-[12px] font-bold ${
                                 i.ok ? 'bg-success text-white' : current ? 'border-2 border-accent bg-accent/15' : 'border border-line'
                             }`}>{i.ok ? '✓' : ''}</span>
                             <span className={`min-w-0 flex-1 ${i.ok ? 'text-muted line-through' : current ? 'font-semibold' : ''}`}>
                                 {i.label}
-                                {i.optional && <small className="ml-1 text-[11.5px] font-normal text-muted">{t('(opcional)')}</small>}
+                                {i.optional && <small className="ml-1 text-[12px] font-normal text-muted">{t('(opcional)')}</small>}
                                 {i.ok && <span className="sr-only">{t(' (feito)')}</span>}
                             </span>
                             {!i.ok && (

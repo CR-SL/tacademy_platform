@@ -35,6 +35,7 @@ O que protege a plataforma, onde está, e o que não se pode desligar sem pensar
 - **No Railway** a pasta privada não sobrevive aos deploys, por isso lá os ficheiros ficam na pasta pública e quem protege é o nginx (`servidor/nginx-regras.conf`), que manda sempre esses pedidos à plataforma. No servidor final ficam na pasta privada.
 - **Envio de ficheiros:** o tipo real do ficheiro é confirmado (não só a extensão); os anexos novos ficam na pasta de quem os carrega e só esses são aceites ao gravar; um ficheiro só se apaga se nenhuma outra aula o usar.
 - **Progresso verdadeiro:** o servidor não confia no browser (ver [Regras](04-regras-do-negocio.md#progresso)): segundos vistos limitados pelo tempo real, duração do formador obrigatória, linha da pessoa bloqueada para não haver tentativas ou certificados a mais.
+- **O que o formador vê dos alunos:** nome, empresa, progresso, % de vídeo, notas e última atividade, só nos seus cursos. Não vê o email. A política de privacidade tem de o dizer.
 - **Compras:** o acesso só se dá com a referência do pagamento, e uma só vez por pedido.
 
 ## Avatar

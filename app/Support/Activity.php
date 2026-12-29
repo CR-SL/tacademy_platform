@@ -92,8 +92,8 @@ class Activity
         'area.apagada' => ['administracao', 'apagou a área'],
         'teste.feito' => ['aprendizagem', 'fez um teste de'],
         'curso.concluido' => ['aprendizagem', 'concluiu o curso'],
-        'curso.presenca_confirmada' => ['aprendizagem', 'confirmou a presença de'],
-        'curso.presenca_retirada' => ['aprendizagem', 'retirou a presença de'],
+        'curso.presenca_confirmada' => ['aprendizagem', 'confirmou a presença na aula presencial de'],
+        'curso.presenca_retirada' => ['aprendizagem', 'retirou a presença na aula presencial de'],
         'certificado.emitido' => ['aprendizagem', 'recebeu o certificado'],
         'registo.exportado' => ['administracao', 'exportou o registo de atividade'],
     ];

@@ -29,9 +29,9 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
             <div className="grid items-start gap-7 md:grid-cols-[300px_1fr]">
                 <div data-guide="review-card" className="relative aspect-[4/5] max-w-[300px] overflow-hidden bg-carbon text-white">
                     {c.thumbnail_url && <img src={c.thumbnail_url} alt="" className="absolute inset-0 h-full w-full object-cover" />}
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent from-35% to-black/85" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-transparent from-[26%] via-black/70 via-[56%] to-black/90" />
                     {soon ? (
-                        <span className="absolute right-[-46px] top-[26px] w-[190px] rotate-[38deg] bg-accent py-1.5 text-center font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-on-accent shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]">
+                        <span className="absolute right-[-46px] top-[26px] w-[190px] rotate-[38deg] bg-accent py-1.5 text-center font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-on-accent shadow-[0_6px_16px_-6px_rgba(0,0,0,.45)]">
                             {t('Brevemente')}
                         </span>
                     ) : (
@@ -40,7 +40,7 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                         </span>
                     )}
                     <div className="absolute inset-x-[18px] bottom-[18px]">
-                        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/75">
+                        <span className="font-mono text-[12px] uppercase tracking-[0.08em] text-white/90">
                             {area ?? t('Área')} · {levelLabels[c.level] ?? t('Nível')}
                         </span>
                         <h3 className="mb-1 mt-1.5 font-display text-[21px] font-semibold leading-[1.15]">{c.title || t('Título do curso')}</h3>
@@ -54,11 +54,11 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                         <Fact label={t('Módulos')} value={c.modules.length} />
                         <Fact label={t('Acesso')} value={c.access_months ? t(':n meses', { n: c.access_months }) : t('Vitalício')} />
                         <Fact label={t('Prazo')} value={c.deadline_days ? (c.deadline_days === 180 ? t('6 meses') : t(':n dias', { n: c.deadline_days })) : t('Sem prazo')} />
-                        <Fact label={t('Certificado')} value={c.certificate_enabled ? (c.requires_attendance ? 'Sim · com presença' : 'Sim') : 'Não'} />
+                        <Fact label={t('Certificado')} value={c.certificate_enabled ? (c.requires_attendance ? t('Sim · com aula presencial') : t('Sim')) : t('Não')} />
                     </div>
                     {ai && (
                         <p className="mb-4">
-                            <span className="rounded-full bg-accent px-2 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-on-accent">{t('✦ Inclui aula com IA')}</span>
+                            <span className="rounded-full bg-accent px-2 py-1 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] text-on-accent">{t('✦ Inclui aula com IA')}</span>
                         </p>
                     )}
 
@@ -139,7 +139,7 @@ function SoonBox({ c, update, onUnpublish }) {
     return (
         <section className="mt-7 grid gap-5 border-t border-line pt-6 md:grid-cols-[1fr_auto]" aria-labelledby="soon-title">
             <div>
-                <span className="inline-block -rotate-3 bg-accent px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-on-accent">{t('Brevemente')}</span>
+                <span className="inline-block -rotate-3 bg-accent px-2.5 py-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.14em] text-on-accent">{t('Brevemente')}</span>
                 <h3 id="soon-title" className="mt-2.5 font-display text-[18px] font-semibold">{t('Este curso está no catálogo como Brevemente')}</h3>
                 <p className="mt-1 max-w-[60ch] text-[14px] text-muted">
                     {c.waiting === 1 ? t('1 pessoa pediu aviso. Recebe um email quando publicares o curso.') : t(':n pessoas pediram aviso. Recebem um email quando publicares o curso.', { n: c.waiting ?? 0 })}
@@ -160,7 +160,7 @@ function SoonBox({ c, update, onUnpublish }) {
 function Fact({ label, value }) {
     return (
         <div className="bg-page p-3">
-            <small className="block font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{label}</small>
+            <small className="block font-mono text-[12px] uppercase tracking-[0.08em] text-muted">{label}</small>
             <b className="font-display text-[17px]">{value}</b>
         </div>
     );

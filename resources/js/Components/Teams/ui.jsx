@@ -9,13 +9,13 @@ export { Box, Chip, Drawer, FlashToast, Kpi, Progress, btn, inputCls };
 /** Separadores de filtro (o mesmo componente que a área do aluno usa). */
 export const Tabs = (props) => <Pills className="mb-4" {...props} />;
 
-/** Cabeçalho das páginas de gestão. back = { href, label } para voltar à lista (sem etiqueta por cima do título). */
+/** Cabeçalho das páginas que não estão no menu (ex.: uma equipa). back = { href, label } para voltar à lista (sem etiqueta por cima do título). */
 export function PageHead({ back, title, sub, children }) {
     return (
         <div className="mb-6 flex flex-wrap items-end justify-between gap-5">
             <div>
                 {back && <Link href={back.href} className="ui-link mb-3 inline-block text-[13px]">{back.label}</Link>}
-                <h1 className="font-display text-[clamp(28px,3.2vw,42px)] font-bold leading-none tracking-[-0.01em]">{title}</h1>
+                <h1 className="pn-title">{title}</h1>
                 {sub && <p className="mt-2 text-muted">{sub}</p>}
             </div>
             {children && <div className="flex flex-wrap gap-2.5">{children}</div>}
@@ -24,7 +24,7 @@ export function PageHead({ back, title, sub, children }) {
 }
 
 export const Th = ({ children, className = '' }) => (
-    <th className={`whitespace-nowrap border-b border-line px-3 py-2.5 text-left font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted ${className}`}>{children}</th>
+    <th className={`whitespace-nowrap border-b border-line px-3 py-2.5 text-left font-mono text-[12px] font-medium uppercase tracking-[0.08em] text-muted ${className}`}>{children}</th>
 );
 // l: o nome da coluna, que aparece por cima do valor quando a tabela passa a cartões (.bo-cards, abaixo de 900px)
 export const Td = ({ children, className = '', l }) => <td data-l={l} className={`border-b border-line px-3 py-3 align-middle ${className}`}>{children}</td>;

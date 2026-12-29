@@ -46,7 +46,7 @@ export default function TemplatePicker({ onStart }) {
                 <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label={t('Modelos de curso')}>
                     {MODELS.map((m) => (
                         <button key={m.id} type="button" aria-pressed={pick === m.id} onClick={() => setPick(m.id)} className={card(pick === m.id)}>
-                            {m.tag && <span className="absolute right-3.5 top-3.5 bg-ink px-2 py-0.5 font-display text-[11px] font-bold text-on-ink">{t(m.tag)}</span>}
+                            {m.tag && <span className="absolute right-3.5 top-3.5 bg-ink px-2 py-0.5 font-display text-[12px] font-bold text-on-ink">{t(m.tag)}</span>}
                             <span className="flex items-center gap-3 pr-16">
                                 <span aria-hidden="true" className={`grid h-[42px] w-[42px] flex-none place-items-center font-display text-[13px] font-extrabold ${pick === m.id ? 'bg-accent text-on-accent' : 'bg-surface2'}`}>{m.icon}</span>
                                 <span>
@@ -55,8 +55,8 @@ export default function TemplatePicker({ onStart }) {
                                 </span>
                             </span>
                             <span className="flex flex-wrap gap-1.5">
-                                {m.parts.map((p) => <span key={p} className="bg-page px-2 py-0.5 text-[11.5px] font-semibold">{t(PART_LABELS[p])}</span>)}
-                                <span className="bg-accent/20 px-2 py-0.5 text-[11.5px] font-semibold text-accent-ink">{t(m.evaluation)}</span>
+                                {m.parts.map((p) => <span key={p} className="bg-page px-2 py-0.5 text-[12px] font-semibold">{t(PART_LABELS[p])}</span>)}
+                                <span className="bg-accent/20 px-2 py-0.5 text-[12px] font-semibold text-accent-ink">{t(m.evaluation)}</span>
                             </span>
                             <span className="border-t border-line pt-2 text-[12.5px] text-muted">{t(m.example)}</span>
                         </button>
@@ -90,11 +90,11 @@ export default function TemplatePicker({ onStart }) {
                                         </div>
                                         {m.lessons.map((l, li) => (
                                             <div key={li} className="flex items-center gap-2 border-t border-line px-3 py-1.5 text-[12.5px]">
-                                                <span aria-hidden="true" className={`grid h-[22px] w-[22px] flex-none place-items-center rounded-full text-[9px] font-extrabold ${l.kind === 'aula' ? 'bg-ink text-on-ink' : 'bg-accent text-on-accent'}`}>
+                                                <span aria-hidden="true" className={`grid h-[22px] w-[22px] flex-none place-items-center rounded-full text-[12px] font-extrabold ${l.kind === 'aula' ? 'bg-ink text-on-ink' : 'bg-accent text-on-accent'}`}>
                                                     {ICON[l.kind]}
                                                 </span>
                                                 {t(KIND_LABELS[l.kind])}
-                                                <em className="ml-auto truncate pl-2 text-[11.5px] not-italic text-muted">
+                                                <em className="ml-auto truncate pl-2 text-[12px] not-italic text-muted">
                                                     {l.kind === 'aula' ? l.parts.map((p) => t(PART_LABELS[p])).join(' · ') : l.kind === 'teste' ? (l.evaluation === 'avatar' ? t('com o avatar') : t('escrito')) : t('com o avatar')}
                                                 </em>
                                             </div>

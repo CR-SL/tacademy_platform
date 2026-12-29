@@ -10,7 +10,7 @@ export const blankQuestion = (options = ['', ''], points = 1) => ({ key: newKey(
 export function Hint({ children }) {
     return (
         <p className="mb-2.5 mt-1 flex gap-2 text-[12.5px] text-muted">
-            <span aria-hidden="true" className="mt-px grid h-[17px] w-[17px] flex-none place-items-center rounded-full bg-ink font-display text-[11px] font-bold text-on-ink">?</span>
+            <span aria-hidden="true" className="mt-px grid h-[17px] w-[17px] flex-none place-items-center rounded-full bg-ink font-display text-[12px] font-bold text-on-ink">?</span>
             <span>{children}</span>
         </p>
     );

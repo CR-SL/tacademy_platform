@@ -10,7 +10,7 @@ Tudo isto está em `app/Support/Permissions.php`.
 |---|---|---|
 | `aluno` | Técnico que faz cursos. Quem se regista sozinho é sempre aluno | `aprender` |
 | `team_leader` | Aluno que também acompanha a equipa da sua empresa | `aprender`, `equipa` |
-| `formador` | Cria, publica e vende os seus cursos; confirma presenças | `cursos.criar`, `cursos.publicar`, `cursos.avatar` |
+| `formador` | Cria, publica e vende os seus cursos; acompanha os seus alunos (progresso, vídeo visto, notas, última atividade) e confirma presenças | `cursos.criar`, `cursos.publicar`, `cursos.avatar` |
 | `gestor_cursos` | Equipa t.academy: pedidos, equipas, compras, opiniões | `pedidos`, `equipas`, `cursos.avatar.gerir`, `opinioes` |
 | `admin` | Tem acesso a tudo | todas, sempre |
 

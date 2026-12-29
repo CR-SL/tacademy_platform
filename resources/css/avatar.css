@@ -90,13 +90,13 @@ video.ax-avatar { object-fit: contain; object-position: center; }
 .ax-facts span { padding: 4px 10px; font-size: 12.5px; font-weight: 600; background: rgba(255, 255, 255, .1); }
 .ax-facts .ok { background: var(--color-success); color: #fff; }
 .ax-brief { margin: 0; padding: 12px 14px; background: rgba(255, 255, 255, .07); font-size: 14px; line-height: 1.5; white-space: pre-line; }
-.ax-brief b { display: block; margin-bottom: 3px; font-size: 11.5px; letter-spacing: .05em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
+.ax-brief b { display: block; margin-bottom: 3px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; color: rgba(255, 255, 255, .65); }
 .ax-activity .ui-btn { justify-self: start; }
 
 /* Lista das avaliações (opção C «Percurso», 2026-12-03): testes com avatar numa linha do tempo e a avaliação final num bilhete */
 .ax-tests { container-type: inline-size; flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: auto; background: var(--color-raised); color: var(--color-ink); }
 .ax-path-in { flex: none; width: 100%; max-width: 640px; margin: auto; padding: 48px 24px 28px; display: grid; gap: 18px; }
-.ax-tag { font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-ink); }
+.ax-tag { font-size: 12px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--color-accent-ink); }
 .ax-path-in header h2 { margin: 2px 0 0; font: 800 26px/1.1 'Manrope Variable', Manrope, sans-serif; letter-spacing: -.02em; }
 .ax-path-in header p { margin: 4px 0 0; font-size: 13.5px; color: var(--color-muted); }
 .ax-path { position: relative; margin: 0; padding: 0 0 0 36px; list-style: none; display: grid; gap: 4px; }
@@ -108,10 +108,11 @@ video.ax-avatar { object-fit: contain; object-position: center; }
 .ax-step.fin .ax-node { background: #111; color: var(--color-accent); box-shadow: none; font-size: 14px; }
 .ax-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 700; line-height: 1.3; text-align: left; color: inherit; cursor: pointer; transition: background .15s; }
 .ax-row:hover { background: var(--color-bg); }
-.ax-row:focus-visible, .ax-ticket .ui-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-.ax-row small, .ax-open small, .ax-ticket small { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.ax-row:focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+.ax-ticket .ui-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.ax-row small, .ax-open small, .ax-ticket small { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
 .ax-row .st { font-size: 12.5px; font-weight: 600; color: var(--color-muted); white-space: nowrap; }
-.ax-row .st b { color: var(--color-success); }
+.ax-row .st b { color: var(--color-success-ink); }
 .ax-open { display: grid; gap: 12px; padding: 16px; background: var(--color-bg); box-shadow: inset 3px 0 0 var(--color-accent); }
 .ax-open small { color: var(--color-accent-ink); }
 .ax-open h3 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -.01em; line-height: 1.25; }
@@ -132,7 +133,7 @@ video.ax-avatar { object-fit: contain; object-position: center; }
 .ax-score::before { top: -8px; }
 .ax-score::after { bottom: -8px; }
 .ax-score strong { font-size: 34px; font-weight: 800; letter-spacing: -.04em; line-height: 1; color: var(--color-accent); }
-.ax-score small { margin: 0; font-size: 11.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .65); }
+.ax-score small { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255, 255, 255, .65); }
 .ax-tries { display: flex; gap: 4px; margin-top: 8px; }
 .ax-tries i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .5); }
 .ax-tries i.used { background: rgba(255, 255, 255, .5); box-shadow: none; }

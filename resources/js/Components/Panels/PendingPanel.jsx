@@ -29,17 +29,18 @@ export default function PendingPanel({ pending }) {
 // Caixa "Pendentes" do Início do aluno (lote 8): os três primeiros lado a lado, que passam para baixo conforme a
 // largura da caixa. "Ver todos", no cabeçalho, mostra os restantes com os pormenores.
 export const PENDING_FIRST = 3;
-export function PendingCards({ pending, all }) {
+// details: o pormenor de cada um está sempre à vista (Início do formador)
+export function PendingCards({ pending, all, details = false }) {
     if (!pending.length) return <p className="pn-empty">{t('Não tens nada por fazer agora.')}</p>;
 
     return (
         <ul className="pn-todo" id="pn-todo">
             {(all ? pending : pending.slice(0, PENDING_FIRST)).map((p) => (
-                <li key={`${p.kind}-${p.url}`}>
+                <li key={`${p.kind}-${p.title}-${p.url}`}>
                     <span className="pn-lab">{t(p.kind)}</span>
                     <b>{p.title}</b>
                     <span>{p.course}</span>
-                    {all && <span>{p.text}</span>}
+                    {(all || details) && <span>{p.text}</span>}
                     <Link href={p.url} className="ui-btn ui-btn-sm">{p.cta}</Link>
                 </li>
             ))}

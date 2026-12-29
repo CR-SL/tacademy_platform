@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import Select from '@/Components/ui/Select';
 import { useEffect, useRef, useState } from 'react';
 import { IconArrow, IconBack, IconCorner, IconDown, IconFold, IconGrip, IconPanels, IconUp, IconX } from './icons';
 import { Bar as UiBar, Toast } from '@/Components/ui';
@@ -197,17 +198,15 @@ export function Crumb({ label, children }) {
 // Aluno com mais do que um curso com avatar (lote 7): escolhe sobre qual quer falar; os minutos são os desse curso
 function AvatarCourse({ avatar }) {
     const [busy, setBusy] = useState(false);
-    const change = (e) => router.post('/plataforma/avatar/curso', { course: e.target.value }, {
+    const change = (course) => router.post('/plataforma/avatar/curso', { course }, {
         preserveScroll: true, preserveState: true,
         onStart: () => setBusy(true), onSuccess: forgetMinutes, onFinish: () => setBusy(false),
     });
     return (
-        <label className="pn-avatar-note">
-            {t(':name tira-te dúvidas sobre o curso:', { name: avatar.name })}
-            <select className="ui-input mt-2" value={avatar.courseSlug} disabled={busy} onChange={change}>
-                {avatar.courses.map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}
-            </select>
-        </label>
+        <div className="pn-avatar-note">
+            <label htmlFor="pn-avatar-course">{t(':name tira-te dúvidas sobre o curso:', { name: avatar.name })}</label>
+            <Select id="pn-avatar-course" className="ui-input mt-2" value={avatar.courseSlug} disabled={busy} onChange={change} options={avatar.courses.map((c) => [c.slug, c.title])} />
+        </div>
     );
 }
 

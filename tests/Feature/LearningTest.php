@@ -347,7 +347,7 @@ class LearningTest extends TestCase
         // Outro formador não mexe nas presenças deste curso
         $this->actingAs($this->user('formador'))->postJson("/formador/cursos/{$this->course->ulid}/alunos/{$u->ulid}/presenca", ['attended' => true])->assertForbidden();
 
-        $this->actingAs($formador)->getJson("/formador/cursos/{$this->course->ulid}/alunos")->assertOk()->assertJsonPath('students.0.attended', null);
+        $this->actingAs($formador)->get("/formador/cursos/{$this->course->ulid}/alunos")->assertOk()->assertInertia(fn ($p) => $p->component('Instructor/Learners')->where('students.0.attended', null)->where('students.0.waiting', true));
         $this->actingAs($formador)->postJson("/formador/cursos/{$this->course->ulid}/alunos/{$u->ulid}/presenca", ['attended' => true])
             ->assertOk()->assertJsonPath('student.certificate', true);
         $this->assertNotNull(Certificate::where('user_id', $u->id)->first());
