@@ -33,7 +33,7 @@ function CoursePresentation({ course, access, progress, program, next, sample, c
         cta = (
             <div className="flex flex-wrap items-center gap-3">
                 <button type="button" onClick={buy} disabled={buying} className="ui-btn ui-btn-accent">
-                    {buying ? t('A registar…') : t('Comprar · :v1', { v1: course.is_free ? t('Grátis') : formatEuro(course.price) })}
+                    {buying ? t('A registar…') : course.is_free ? t('Inscrever-me grátis') : t('Comprar · :v1', { v1: formatEuro(course.price) })}
                 </button>
                 {sample && <Link href={`/plataforma/cursos/${course.slug}/aulas/${sample.ulid}`} className="font-display text-sm font-semibold text-accent underline underline-offset-4">{t('Ver aula de amostra grátis')}</Link>}
             </div>

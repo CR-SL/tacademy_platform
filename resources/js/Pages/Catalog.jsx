@@ -158,16 +158,16 @@ function SoonDetail({ c, guest, onClose }) {
 }
 
 // Botão do rodapé do detalhe: ir para o curso, compra pendente ou comprar (simulado)
-function FootAction({ c, owned, pending, guest }) {
+function FootAction({ c, owned, pending, paying = {}, guest }) {
     const [busy, setBusy] = useState(false);
     const [nif, setNif] = useState('');
-    const { auth: { user } = {}, errors = {} } = usePage().props;
+    const { auth: { user } = {}, errors = {}, payOnline } = usePage().props;
     // Sem sessão: entrar (ou criar conta) e voltar a este curso para comprar
     if (guest) {
         const to = (extra = '') => `/plataforma/cursos?curso=${encodeURIComponent(c.slug)}&entrar=1${extra}`;
         return (
             <span className="cc-guest">
-                <a className="cc-cta" href={to()}>{t('Entrar para comprar')}<span aria-hidden="true">→</span></a>
+                <a className="cc-cta" href={to()}>{c.price > 0 ? t('Entrar para comprar') : t('Entrar para me inscrever')}<span aria-hidden="true">→</span></a>
                 <a className="cc-guest-new" href={to('&conta=nova')}>{t('Ainda não tenho conta')}</a>
             </span>
         );
@@ -176,8 +176,9 @@ function FootAction({ c, owned, pending, guest }) {
         return <Link className="cc-cta" href={`/plataforma/meus-cursos?curso=${encodeURIComponent(c.slug)}`}>{t('Ir para o curso')}<span aria-hidden="true">→</span></Link>;
     }
     if (pending.includes(c.id)) return <span className="cc-cta cc-wait">{t('A aguardar autorização')}</span>;
+    if (paying[c.id]) return <Link className="cc-cta" href={`/compra/${paying[c.id]}`}>{t('Ver a referência')}<span aria-hidden="true">→</span></Link>;
     // Comprar com valor pede o NIF (para a fatura) a quem ainda não o tem no perfil; fica guardado
-    const askNif = c.price > 0 && !user?.nif;
+    const askNif = c.price > 0 && !user?.nif && !payOnline; // a pagar na plataforma, pede-se na página de compra
     const buy = (e) => {
         e?.preventDefault();
         router.post(`/cursos/${encodeURIComponent(c.slug)}/comprar`, askNif ? { nif } : {}, {
@@ -189,7 +190,7 @@ function FootAction({ c, owned, pending, guest }) {
     };
     const button = (
         <button className="cc-cta" type={askNif ? 'submit' : 'button'} onClick={askNif ? undefined : buy} disabled={busy}>
-            {busy ? t('A registar…') : t('Comprar curso')}<span aria-hidden="true">→</span>
+            {busy ? t('A registar…') : c.price > 0 ? t('Comprar curso') : t('Inscrever-me grátis')}<span aria-hidden="true">→</span>
         </button>
     );
     if (!askNif) return button;
@@ -204,7 +205,7 @@ function FootAction({ c, owned, pending, guest }) {
     );
 }
 
-function Detail({ c, owned, pending, guest, onClose }) {
+function Detail({ c, owned, pending, paying, guest, onClose }) {
     const closeRef = useRef(null);
     const box = useRef(null);
     useFocusTrap(box); // o Tab fica dentro do detalhe (Esc fecha-o: ver Catalog)
@@ -265,14 +266,14 @@ function Detail({ c, owned, pending, guest, onClose }) {
                     {owned[c.id] !== undefined
                         ? <span><small>{t('Progresso')}</small><b>{owned[c.id]}%</b></span>
                         : <span><small>{c.price > 0 ? t('Preço com IVA') : t('Preço')}</small><b>{euro(c.price)}</b></span>}
-                    <FootAction c={c} owned={owned} pending={pending} guest={guest} />
+                    <FootAction c={c} owned={owned} pending={pending} paying={paying} guest={guest} />
                 </div>
             </aside>
         </>
     );
 }
 
-export default function Catalog({ courses, areas, owned, pending }) {
+export default function Catalog({ courses, areas, owned, pending, paying }) {
     const { flash, auth } = usePage().props;
     const guest = !auth?.user;
     const [area, setArea] = useState('all');
@@ -405,7 +406,7 @@ export default function Catalog({ courses, areas, owned, pending }) {
                 </div>
 
                 {current?.soon && <SoonDetail c={current} guest={guest} onClose={close} />}
-                {current && !current.soon && <Detail c={current} owned={owned} pending={pending} guest={guest} onClose={close} />}
+                {current && !current.soon && <Detail c={current} owned={owned} pending={pending} paying={paying} guest={guest} onClose={close} />}
                 {notice && <div className="cc-notice" role="status">{notice}</div>}
             </div>
         </StudentLayout>

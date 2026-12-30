@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\ContactRequest;
 use App\Models\Course;
+use App\Models\Payment;
 use App\Services\ComingSoon;
 use App\Services\Opinions;
 use App\Services\StudentArea;
@@ -133,6 +134,8 @@ class CatalogController extends Controller
             'areas' => $areas,
             'owned' => (object) $owned->all(), // { id do curso: progresso em % }
             'pending' => $pending->filter()->values(),
+            // Referências Multibanco por pagar: { id do curso: pagamento }
+            'paying' => (object) ($user ? Payment::waiting($user->id, 'compra')->all() : []),
         ];
     }
 }

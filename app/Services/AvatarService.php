@@ -157,6 +157,7 @@ class AvatarService
             'shop' => $course?->slug,
             'packs' => self::packs(),
             'pending' => $course ? $this->pendingMinutes($user, $course) : null,
+            'paying' => $course ? \App\Models\Payment::waiting($user->id, 'minutos')->get($course->id) : null, // referência Multibanco por pagar
         ];
     }
 

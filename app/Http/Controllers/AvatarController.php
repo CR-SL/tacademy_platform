@@ -9,6 +9,7 @@ use App\Services\AvatarAttemptsUsed;
 use App\Services\AvatarEvaluationDone;
 use App\Services\AvatarLimitReached;
 use App\Services\AvatarService;
+use App\Services\EasypayPayments;
 use App\Services\TeamService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +64,7 @@ class AvatarController extends Controller
      * cursos: fica um pedido "A aguardar pagamento"; confirmado o pagamento (hoje pelo gestor em Pedidos, depois pelo
      * fornecedor de pagamentos), os minutos entram (Purchases::confirm).
      */
-    public function buy(Request $request, Course $course, TeamService $teams): RedirectResponse
+    public function buy(Request $request, Course $course, TeamService $teams, EasypayPayments $easypay): RedirectResponse
     {
         $packs = collect(AvatarService::packs())->keyBy('minutes');
         $minutes = (int) $request->validate(['minutes' => ['required', 'integer', Rule::in($packs->keys()->all())]])['minutes'];
@@ -72,6 +73,9 @@ class AvatarController extends Controller
 
         if ($this->avatar->pendingMinutes($user, $course)) {
             return back()->with('status', __('Já tens uma compra de minutos deste curso à espera do pagamento.'));
+        }
+        if (EasypayPayments::enabledFor($user)) {
+            return to_route('payment.show', $easypay->start($user, $course, (float) $packs[$minutes]['price'], $minutes));
         }
         $user->ensureNif($request); // como nos cursos: o NIF, para a fatura
 

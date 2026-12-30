@@ -23,6 +23,7 @@ use App\Http\Controllers\OpinionController;
 use App\Http\Controllers\PanelLayoutController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicCourseController;
+use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\Staff\RequestController;
 use App\Http\Controllers\Staff\TeamController as StaffTeamController;
@@ -86,6 +87,15 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function ()
 
 // Avisos do Tavus sobre as conversas do avatar (assinados; sem sessão nem CSRF)
 Route::post('/webhooks/tavus', [AvatarController::class, 'webhook'])->middleware('throttle:120,1')->name('avatar.webhook');
+
+// Pagamentos na plataforma (easypay): a página de compra e os avisos de pagamento (sem sessão nem CSRF; com o código da easypay)
+Route::middleware(['auth', 'verified'])->prefix('compra/{payment}')->name('payment.')->controller(PaymentController::class)->group(function () {
+    Route::get('/', 'show')->middleware('throttle:60,1')->name('show');
+    Route::put('/nif', 'nif')->middleware('throttle:20,1')->name('nif');
+    Route::post('/sessao', 'session')->middleware('throttle:15,1')->name('session');
+    Route::get('/estado', 'status')->middleware('throttle:60,1')->name('status');
+});
+Route::post('/webhooks/easypay', [PaymentController::class, 'webhook'])->middleware('throttle:240,1')->name('payment.webhook');
 
 // Avisos do browser sobre o que a política de conteúdo (CSP) bloquearia: ficam no registo (ver SecurityHeaders)
 Route::post('/csp-report', function (\Illuminate\Http\Request $request) {

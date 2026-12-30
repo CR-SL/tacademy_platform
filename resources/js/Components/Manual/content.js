@@ -3,6 +3,7 @@
 //   que é carregado em todas as páginas.
 // - [[Nome do botão]] é um nome que aparece no ecrã: escreve-se em português e sai traduzido pelo lang/en.json.
 //   Se o botão mudar de nome, o teste ManualTest avisa.
+// - Compras: descritas já com o pagamento na plataforma (easypay), que ainda falta ligar (ENTREGA.md, "Compras na aplicação").
 // - need: a permissão que abre o capítulo ("admin" = só o admin). Sem need, vê quem vê o grupo.
 
 const link = (href, label) => ({ href, label });
@@ -55,8 +56,14 @@ const ALUNO = {
             steps: [
                 ['Abre o [[Catálogo]] e carrega num curso para veres o programa, o formador e o preço.', 'Open the [[Catálogo]] and choose a course to see its programme, trainer and price.'],
                 ['Carrega em [[Comprar curso]]. Se ainda não tiveres o NIF na conta, pedimos-to para a fatura.', 'Choose [[Comprar curso]]. If your account has no tax number (NIF) yet, we ask for it for the invoice.'],
-                ['Enviamos-te por email os dados para o pagamento.', 'We email you the payment details.'],
-                ['Quando confirmarmos o pagamento, recebes outro email e o curso aparece em [[Os meus cursos]].', 'Once we confirm the payment, you get another email and the course appears in [[Os meus cursos]].'],
+                ['Escolhe como queres pagar: MB Way, Multibanco ou cartão. Pagas aqui mesmo, sem sair da plataforma.', 'Choose how to pay: MB Way, Multibanco or card. You pay right here, without leaving the platform.'],
+                ['Quando o pagamento for confirmado, o curso aparece logo em [[Os meus cursos]] e recebes um email com o resumo da compra.', 'Once the payment is confirmed, the course appears straight away in [[Os meus cursos]] and you get an email with your purchase summary.'],
+            ],
+            points: [
+                ['Com MB Way, aceita o pedido na app do telemóvel. Com Multibanco, paga a referência no homebanking ou numa caixa: o acesso só abre depois disso.', 'With MB Way, accept the request in the app on your phone. With Multibanco, pay the reference through your bank’s website or at a cash machine: access only opens after that.'],
+                ['Se o pagamento falhar ou ficar a meio, não ficas com o curso. Volta a abri-lo no [[Catálogo]] e tenta outra vez.', 'If the payment fails or you leave it halfway, you don’t get the course. Open it again in the [[Catálogo]] and retry.'],
+                ['Pagaste e o curso não apareceu, ou precisas de um reembolso? Escreve-nos em [[Contactos]].', 'You paid but the course did not appear, or you need a refund? Write to us in [[Contactos]].'],
+                ['Num curso grátis, carrega em [[Inscrever-me grátis]]. O curso abre logo.', 'For a free course, choose [[Inscrever-me grátis]]. The course opens straight away.'],
             ],
             note: ['Se a tua empresa te atribuiu um curso, não tens de comprar nada: já está em [[Os meus cursos]]. Nos cursos marcados [[Brevemente]], carrega em [[Avisa-me quando abrir]] para receberes um email.', 'If your company assigned you a course, there is nothing to buy: it is already in [[Os meus cursos]]. On courses marked [[Brevemente]], choose [[Avisa-me quando abrir]] to get an email.'],
         },
@@ -95,7 +102,7 @@ const ALUNO = {
                 ['Autoriza o microfone quando o browser perguntar.', 'Allow the microphone when your browser asks.'],
                 ['Fala normalmente. Para acabar, carrega em [[Terminar]].', 'Talk as you normally would. To finish, choose [[Terminar]].'],
             ],
-            note: ['Cada curso inclui alguns minutos para dúvidas e treinos. Quando acabarem, podes [[Comprar minutos]], que servem só nesse curso. Os testes com o avatar não gastam estes minutos.', 'Each course includes some minutes for questions and practice. When they run out you can [[Comprar minutos]], which only work in that course. Tests with the avatar do not use these minutes.'],
+            note: ['Cada curso inclui alguns minutos para dúvidas e treinos. Quando acabarem, podes [[Comprar minutos]]: pagas como num curso, ficam logo disponíveis e servem só nesse curso. Os testes com o avatar não gastam estes minutos.', 'Each course includes some minutes for questions and practice. When they run out you can [[Comprar minutos]]: you pay as you do for a course, they are ready straight away and only work in that course. Tests with the avatar do not use these minutes.'],
         },
         {
             id: 'mensagens',
@@ -254,20 +261,22 @@ const GESTAO = {
         },
         {
             id: 'compra-pessoal', need: 'pedidos',
-            title: ['Confirmar a compra de um aluno', 'Confirming a learner’s purchase'],
-            intro: ['O pagamento ainda é feito fora da plataforma. A compra fica em [[A aguardar pagamento]] até a confirmares.', 'Payment still happens outside the platform. The purchase stays in [[A aguardar pagamento]] until you confirm it.'],
-            steps: [
-                ['Responde no pedido com os dados para o pagamento.', 'Reply in the request with the payment details.'],
-                ['Quando o dinheiro chegar, abre o pedido e carrega em [[Autorizar acesso ▶]].', 'When the money arrives, open the request and choose [[Autorizar acesso ▶]].'],
-                ['Escreve a referência do pagamento e confirma. O aluno recebe logo o acesso e um email.', 'Enter the payment reference and confirm. The learner gets access and an email straight away.'],
+            title: ['Acompanhar as compras dos alunos', 'Following learners’ purchases'],
+            intro: ['O aluno paga na plataforma, com MB Way, Multibanco ou cartão. Quando o pagamento é confirmado, o acesso ou os minutos de avatar abrem sozinhos e o pedido passa a [[Concluído]]. Não tens de fazer nada.', 'Learners pay on the platform with MB Way, Multibanco or card. Once the payment is confirmed, the course or avatar minutes open automatically and the request changes to [[Concluído]]. You don’t need to do anything.'],
+            points: [
+                ['[[A aguardar pagamento]] quer dizer que o aluno ainda não pagou, por exemplo uma referência Multibanco por pagar.', '[[A aguardar pagamento]] means the learner has not paid yet, for example an unpaid Multibanco reference.'],
+                ['A referência do pagamento fica guardada no pedido.', 'The payment reference is kept in the request.'],
+                ['Se um aluno disser que pagou e não tem acesso, procura primeiro o pagamento na easypay. Não peças que pague outra vez.', 'If a learner says they paid but has no access, look for the payment in easypay first. Don’t ask them to pay again.'],
+                ['Só precisas de [[Autorizar acesso ▶]] nos pagamentos feitos por fora, como uma transferência. Escreve a referência do pagamento.', 'You only need [[Autorizar acesso ▶]] for payments made another way, such as a bank transfer. Enter the payment reference.'],
+                ['Os cursos grátis abrem logo, sem autorização. O pedido fica já como [[Concluído]].', 'Free courses open straight away, with no authorisation. The request is already [[Concluído]].'],
             ],
-            note: ['Confirma primeiro que o dinheiro entrou: não há botão para anular. Os cursos grátis não pedem referência. A compra de minutos de avatar confirma-se da mesma maneira.', 'Check first that the money has arrived: there is no undo button. Free courses don’t need a reference. Avatar minutes are confirmed in the same way.'],
+            note: ['Antes de autorizares à mão, confirma que o dinheiro entrou: não há botão para anular.', 'Before authorising by hand, check that the money has arrived: there is no undo button.'],
         },
         {
             id: 'criar-equipa', need: 'pedidos',
             title: ['Criar a equipa de uma empresa', 'Creating a company’s team'],
             steps: [
-                ['Combina o pagamento com a empresa e passa o pedido a [[Pago]].', 'Agree the payment with the company and set the request to [[Pago]].'],
+                ['As empresas não pagam na plataforma. Combina o pagamento com a empresa e, quando estiver pago, passa o pedido a [[Pago]].', 'Companies don’t pay on the platform. Agree the payment with the company and, once paid, set the request to [[Pago]].'],
                 ['Carrega em [[Criar equipa ▶]] e preenche a empresa, os packs de 10 lugares, os cursos e as pessoas.', 'Choose [[Criar equipa ▶]] and fill in the company, packs of 10 seats, courses and people.'],
                 ['Escolhe uma das pessoas para responsável de equipa.', 'Choose one of the people as team leader.'],
                 ['Confirma. As contas são criadas e cada pessoa recebe o convite por email.', 'Confirm. The accounts are created and each person gets an email invitation.'],

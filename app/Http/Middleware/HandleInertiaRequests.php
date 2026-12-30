@@ -52,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             'can' => fn () => $request->user()
                 ? collect(\App\Support\Permissions::keys())->mapWithKeys(fn ($p) => [$p => $request->user()->canDo($p)])
                 : [],
+            // Paga na plataforma (easypay)? Então o NIF pede-se na página de compra
+            'payOnline' => fn () => \App\Services\EasypayPayments::enabledFor($request->user()),
             // Língua da plataforma (pt | en); as traduções estão em lang/en.json
             'locale' => fn () => app()->getLocale(),
             'flash' => [

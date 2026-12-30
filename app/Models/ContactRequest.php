@@ -67,6 +67,7 @@ class ContactRequest extends Model
         'minutes', // minutos de avatar de uma compra "minutos" (servem só no curso do pedido)
         'amount', // preço pago (compra pessoal), para a receita não mudar quando o preço do curso muda
         'payment_ref', // referência do pagamento, escrita pelo gestor ao autorizar
+        'is_test', // compra fictícia (easypay em modo de teste): não conta para a receita
         'type',
         'name',
         'email',
@@ -94,6 +95,7 @@ class ContactRequest extends Model
             'people' => 'array',
             'packs' => 'integer',
             'minutes' => 'integer',
+            'is_test' => 'boolean',
         ];
     }
 

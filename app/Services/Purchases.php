@@ -67,18 +67,20 @@ class Purchases
     {
         $course = $r->course;
         $amount = $r->amount ?? $course->price;
+        $free = $r->amount !== null && (float) $r->amount <= 0; // curso gratuito: é uma inscrição, não uma compra
         PlatformMail::inLocaleOf($student, fn () => PlatformMail::deliver($student->email, new PlatformMail(
             subjectLine: __('Já tens acesso ao curso :course', ['course' => $course->title]),
             heading: __('Olá :name, o teu curso está pronto', ['name' => Str::before($student->name, ' ')]),
-            lines: [__('A tua compra foi confirmada e o curso já está na tua conta. Podes começar quando quiseres.')],
+            lines: [$free ? __('A tua inscrição está feita e o curso já está na tua conta. Podes começar quando quiseres.') : __('A tua compra foi confirmada e o curso já está na tua conta. Podes começar quando quiseres.')],
             actionText: __('Começar o curso'),
             actionUrl: url('/plataforma/cursos'),
-            badge: __('Compra confirmada'),
+            badge: $free ? __('Inscrição confirmada') : __('Compra confirmada'),
             card: PlatformMail::courseCard($course),
-            summaryTitle: __('Resumo da compra'),
+            summaryTitle: $free ? __('Resumo da inscrição') : __('Resumo da compra'),
             summary: array_values(array_filter([
                 [__('Curso'), $course->title],
-                $amount !== null ? [__('Valor pago'), number_format((float) $amount, 2, ',', ' ').' €'] : null,
+                $free ? [__('Preço'), __('Grátis')] : null,
+                ! $free && $amount !== null ? [__('Valor pago'), number_format((float) $amount, 2, ',', ' ').' €'] : null,
                 $r->payment_ref ? [__('Referência do pagamento'), $r->payment_ref] : null,
                 [__('Data'), now()->format('d/m/Y')],
                 [__('Acesso'), $course->access_months ? __('Durante :n meses', ['n' => $course->access_months]) : __('Sem fim')],

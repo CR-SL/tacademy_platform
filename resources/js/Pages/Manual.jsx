@@ -7,8 +7,8 @@ import { getLocale, t } from '@/i18n';
 // Manual da plataforma (menu da conta, 2026-12-30). Cada pessoa vê só os capítulos do que pode fazer.
 const say = (pair) => pair[getLocale() === 'en' ? 1 : 0];
 
-// [[Nome]] = um nome que está no ecrã, na língua da pessoa
-const Text = ({ of }) => say(of).split(/\[\[(.+?)\]\]/).map((part, i) => (i % 2 ? <b key={i}>{t(part)}</b> : part));
+// [[Nome]] = um nome que está no ecrã, na língua da pessoa (sem a seta dos botões, que aqui sairia como emoji)
+const Text = ({ of }) => say(of).split(/\[\[(.+?)\]\]/).map((part, i) => (i % 2 ? <b key={i}>{t(part).replace(' ▶', '')}</b> : part));
 
 export default function Manual() {
     const { can, auth } = usePage().props;

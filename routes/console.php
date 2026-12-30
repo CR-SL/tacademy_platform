@@ -45,3 +45,19 @@ Artisan::command('files:make-private {--force : Passar mesmo (sem isto, só most
         ? "Passados para a pasta privada: $n ficheiros.".($result['failed'] ? ' Falharam: '.count($result['failed']).'.' : '')
         : "$n ficheiros ainda na pasta pública. Nada foi mexido: corre com --force para os passar.");
 })->purpose('Passa os vídeos e anexos das aulas para a pasta privada (com --force)');
+
+// Pagamentos por confirmar (easypay): rede de segurança para um aviso que não chegou. Cada página de compra também confirma ao abrir.
+Artisan::command('payments:sync', function (\App\Services\EasypayPayments $easypay) {
+    $n = 0;
+    \App\Models\Payment::whereIn('status', ['aberto', 'referencia'])->whereNotNull('checkout_id')->where('updated_at', '>=', now()->subDays(10))
+        ->each(function ($p) use ($easypay, &$n) {
+            try {
+                if ($easypay->sync($p)->paid_at) $n++;
+            } catch (\Throwable $e) {
+                $this->error($p->ulid.': '.$e->getMessage());
+            }
+        });
+    $this->info("Pagamentos confirmados: $n");
+})->purpose('Pergunta à easypay pelos pagamentos por confirmar');
+
+\Illuminate\Support\Facades\Schedule::command('payments:sync')->hourly();

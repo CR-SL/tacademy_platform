@@ -38,6 +38,7 @@ class AdminStats
             ->where('contact_requests.kind', 'compra')->where('contact_requests.type', 'particular')
             ->whereIn('contact_requests.status', self::PAID_PERSONAL)
             ->whereNotNull('contact_requests.course_id')
+            ->where('contact_requests.is_test', false)
             ->when($courseId, fn ($q) => $q->where('contact_requests.course_id', $courseId))
             ->when($since, fn ($q) => $q->where('contact_requests.created_at', '>=', $since));
     }

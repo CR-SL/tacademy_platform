@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@/i18n';
@@ -310,8 +310,8 @@ export function AvatarBuy({ avatar, lead, soft = false }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [nif, setNif] = useState('');
-    const { auth: { user } = {}, errors = {} } = usePage().props;
-    const askNif = !user?.nif;
+    const { auth: { user } = {}, errors = {}, payOnline } = usePage().props;
+    const askNif = !user?.nif && !payOnline; // a pagar na plataforma, pede-se na página de compra
     const buy = (minutes) => router.post(`/plataforma/avatar/minutos/${encodeURIComponent(avatar.shop)}`, askNif ? { minutes, nif } : { minutes }, {
         preserveScroll: true,
         onStart: () => setBusy(true),
@@ -320,6 +320,9 @@ export function AvatarBuy({ avatar, lead, soft = false }) {
     });
 
     if (!avatar.shop) return lead ? <p className="ax-hint">{lead}</p> : null;
+    if (avatar.paying) {
+        return <p className="ax-hint">{t('Tens uma referência Multibanco por pagar.')} <Link className="ui-link" href={`/compra/${avatar.paying}`}>{t('Ver a referência')}</Link></p>;
+    }
     if (avatar.pending) {
         return <p className="ax-hint">{t('A tua compra de :n minutos de avatar aguarda a confirmação do pagamento.', { n: avatar.pending })}</p>;
     }

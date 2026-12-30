@@ -23,7 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->encryptCookies(except: ['lang']);
 
         // Os avisos do Tavus chegam sem sessão: a assinatura X-Tavus-Signature substitui o CSRF
-        $middleware->validateCsrfTokens(except: ['webhooks/tavus', 'csp-report']);
+        $middleware->validateCsrfTokens(except: ['webhooks/tavus', 'webhooks/easypay', 'csp-report']);
 
         // Os proxies em que se confia (HTTPS e IP real do visitante) vêm de config/trustedproxy.php (TRUSTED_PROXIES).
 

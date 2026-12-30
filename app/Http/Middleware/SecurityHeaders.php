@@ -62,7 +62,9 @@ class SecurityHeaders
     {
         $avatar = collect(config('tacademy.avatar_hosts', []))->flatMap(fn ($h) => ["https://$h", "https://*.$h"])->implode(' ');
 
-        return trim("'self' blob: ".\App\Support\GoogleLink::HOST." $avatar");
+        $mode = \App\Services\EasypayPayments::mode(); // o formulário de pagamento, só com a easypay ligada
+
+        return trim("'self' blob: ".\App\Support\GoogleLink::HOST." $avatar ".($mode ? config("easypay.frame.$mode") : ''));
     }
 
     public static function basePolicy(): string
