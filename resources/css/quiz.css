@@ -80,6 +80,15 @@
 .qz-marks small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: var(--color-muted); }
 .qz-marks .v { font-size: 12px; font-weight: 700; color: var(--color-muted); }
 
+.qz-why { display: block; margin-top: 5px; font-weight: 400; line-height: 1.5; color: var(--color-text); }
+.qz-review { padding: 16px 18px; background: var(--color-bg); }
+.qz-review h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.qz-review ul { margin: 0; padding: 0; list-style: none; }
+.qz-review li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; padding: 9px 0; border-top: 1px solid var(--color-line); font-size: 15px; }
+.qz-review li:first-child { border-top: 0; }
+.qz-review a { padding: 4px 0; font-size: 14px; font-weight: 600; color: var(--color-accent-ink); }
+.qz-review a:hover { color: var(--color-ink); }
+
 @container (max-width: 560px) {
     .qz-cover { grid-template-columns: 1fr; }
     .qz-side { padding: 18px 0 22px; border-left: 0; border-top: 2px dashed rgba(255, 255, 255, .22); }

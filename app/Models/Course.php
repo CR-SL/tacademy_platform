@@ -30,6 +30,7 @@ class Course extends Model
         'audience',
         'level',
         'duration_minutes',
+        'study_hours',
         'thumbnail_url',
         'status',
         'expected_on',
@@ -47,6 +48,7 @@ class Course extends Model
         'final_mode',
         'final_pass',
         'final_minutes',
+        'final_attempts',
         'final_prompt',
         'final_pal_id',
         'final_weight',
@@ -63,6 +65,7 @@ class Course extends Model
             'expected_on' => 'date',
             'soon_at' => 'datetime',
             'duration_minutes' => 'integer',
+            'study_hours' => 'integer',
             'learning_outcomes' => 'array',
             'is_free' => 'boolean',
             'access_months' => 'integer',
@@ -75,8 +78,15 @@ class Course extends Model
             'certificate_min_score' => 'integer',
             'final_pass' => 'integer',
             'final_minutes' => 'integer',
+            'final_attempts' => 'integer',
             'final_weight' => 'integer',
         ];
+    }
+
+    /** Tempo a mostrar nos cartões: o tempo de estudo indicado pelo formador ou, sem ele, a soma das atividades. */
+    public function shownMinutes(): int
+    {
+        return $this->study_hours ? $this->study_hours * 60 : (int) $this->duration_minutes;
     }
 
     /** Quem pediu aviso para quando um curso «Brevemente» abrir. */

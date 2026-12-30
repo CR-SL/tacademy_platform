@@ -320,7 +320,7 @@ Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referênc
 - [ ] Escolher o fornecedor de pagamentos (cartão, MB Way, Multibanco). Na compra, em vez de (ou além de) esperar pelo gestor, mandar o aluno para o pagamento do fornecedor com o id do pedido (`contact_requests.id`) e o valor (`amount`).
 - [ ] Criar a rota do aviso do fornecedor (webhook, com a assinatura verificada): pagamento confirmado → `app(Purchases::class)->confirm($pedido, $referenciaDoFornecedor)`. Não é preciso mexer em mais nada para o aluno receber o curso ou os minutos.
 - [ ] Na compra, caixa de consentimento para a exceção dos 14 dias (o curso começado perde a devolução), conforme os documentos legais.
-- [ ] Preços dos pacotes de minutos ainda provisórios (30 min 10 €, 60 min 18 €, 120 min 32 €): `config/services.php`, `tavus.packs`.
+- [ ] Preços dos pacotes de minutos ainda provisórios (15 min 8 €, 30 min 15 €, 60 min 28 €): mudam-se em Administração > Formador IA.
 
 **Entrar com Google e Microsoft**
 - [ ] Ainda não existe: instalar o Laravel Socialite (+ fornecedor Microsoft), criar as apps na Google Cloud e no Microsoft Entra com o endereço de retorno no domínio final, e pôr os botões na entrada (`resources/js/Pages/Auth/Entrada.jsx`).

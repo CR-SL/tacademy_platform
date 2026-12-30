@@ -88,6 +88,8 @@
 }
 @container (max-width: 430px) {
     .yp-vol { display: none; }
+    /* Com o botão das legendas não cabe tudo; o que falta para concluir já aparece por baixo do vídeo */
+    :has(> .yp-cc) > .yp-chip { display: none; }
     .yp-b { height: 44px; }
     .yp-time { font-size: 12.5px; }
 }
@@ -100,3 +102,12 @@
     .yp-pulse, .yp-skip, .yp-menu { animation: none; }
     .yp-pulse { opacity: 0; }
 }
+
+/* Legendas (lote 13, 2026-12-30): por cima dos comandos; descem quando eles se escondem */
+.yp-cap { position: absolute; left: 6%; right: 6%; bottom: 74px; z-index: 2; margin: 0; text-align: center; white-space: pre-line; font-size: clamp(14px, 2.4cqw, 26px); font-weight: 500; line-height: 1.45; pointer-events: none; transition: bottom .2s; }
+.yp-cap span { padding: 2px 9px; background: rgba(0, 0, 0, .78); color: #fff; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.yp-idle .yp-cap { bottom: 24px; }
+.yp-cc { position: relative; }
+.yp-cc svg { opacity: .6; }
+.yp-cc.yp-on svg { opacity: 1; }
+.yp-cc.yp-on::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 5px; height: 3px; background: var(--color-accent); }

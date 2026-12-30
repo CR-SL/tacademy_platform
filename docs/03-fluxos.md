@@ -22,7 +22,7 @@ Há duas maneiras de ter conta: registar-se sozinho (fica **aluno**) ou ser **co
 ```mermaid
 flowchart TD
     A["Entrada (/)"] --> B{"Tem conta?"}
-    B -->|"Não"| C["Criar conta: nome, email, telefone, NIF opcional, palavra-passe"]
+    B -->|"Não"| C["Criar conta: nome, email, telefone e NIF opcionais, palavra-passe"]
     C --> D["Conta de aluno + email para validar"]
     D --> E["Valida o email"]
     B -->|"Sim"| F["Entrar"]
@@ -34,7 +34,7 @@ flowchart TD
     K --> G
 ```
 
-- **Registo:** `Auth/RegisteredUserController::store`. Quem se regista é sempre `aluno`. Há um campo escondido `website` que trava robôs. O telefone é obrigatório e o NIF opcional (`User::contactRules`).
+- **Registo:** `Auth/RegisteredUserController::store`. Quem se regista é sempre `aluno`. Há um campo escondido `website` que trava robôs. O telefone e o NIF são opcionais (`User::contactRules`).
 - **Validar o email:** quase todas as páginas com sessão pedem o email validado (middleware `verified`).
 - **Convite:** `TeamService::syncMembers` cria a conta e `TeamService::invite` envia o email com `InviteLink::url` (broker de palavras-passe `invites`, 3 dias). Definir a palavra-passe pelo convite valida o email.
 - **Mudar ou repor a palavra-passe** termina as outras sessões da pessoa (`InviteLink::endOtherSessions`).
@@ -167,7 +167,7 @@ Os passos do editor:
 
 | Passo | O quê |
 |---|---|
-| 0. Informação | Título, área, nível, capa, descrições, o que se aprende |
+| 0. Informação | Título, área, nível, capa, descrições, o que se aprende, pré-requisitos, tempo de estudo |
 | 1. Programa | Módulos e atividades (ver abaixo) |
 | 2. Avatar de ajuda | Ligar o avatar das dúvidas: nome, código do avatar (o PAL ID do Tavus) e código do rosto (FACE ID) |
 | 3. Avaliação final | Nenhuma, perguntas, ou conversa com o avatar; nota mínima e peso na nota |
@@ -180,7 +180,11 @@ Os passos do editor:
 - `teste`: perguntas, ou uma conversa de avaliação com o avatar;
 - `roleplay`: o avatar faz uma personagem e o aluno treina uma situação real.
 
-**Ficheiros:** os vídeos vão aos pedaços de 1,5 MB (até 1 GB). Os anexos aceites são PDF, imagens e PowerPoint (só para descarregar), e links do Google Slides e Forms. Não se aceitam links do YouTube nem do Vimeo.
+**Ficheiros:** os vídeos vão aos pedaços de 1,5 MB (até 1 GB). Os anexos aceites são PDF, imagens e PowerPoint (só para descarregar), e links do Google Slides e Forms. Não se aceitam links do YouTube nem do Vimeo. O guia para fazer PDFs acessíveis está em `/formador/guia-pdf`.
+
+**Legendas:** o formador junta ao vídeo um ficheiro `.srt` ou `.vtt` por língua (português e inglês, até 1 MB). O servidor converte-o para WebVTT simples (`App\Support\Captions`) e guarda-o com os anexos (`POST /formador/legendas`). O leitor desenha as legendas (`Components/Learn/captions.js`), desligadas até o aluno as ligar.
+
+**Perguntas dos testes:** cada uma pode ter uma explicação e uma aula a rever.
 
 ### Publicar
 
@@ -196,7 +200,9 @@ flowchart LR
 - **O que falta para publicar** está em `CourseBuilder::publishProblems`: título, área e nível, capa, descrição curta (até 160 caracteres), pelo menos um módulo com uma aula, todas as aulas completas, minutos em todas as aulas de vídeo, perguntas da avaliação final, nome e PAL ID do avatar se estiver ligado, e o preço se não for gratuito.
 - **Publicar** pede a permissão `cursos.publicar` (no próprio curso) ou `cursos.todos`.
 - **Brevemente:** o curso aparece no catálogo com a fita «Brevemente» antes de estar pronto, com o mês previsto. O aluno carrega em «Avisa-me». Ao publicar, cada pessoa que pediu recebe um email, uma só vez, depois de a página responder (`ComingSoon::notifyOpened`). O endereço (`slug`) não muda depois de publicado ou Brevemente.
-- **Voltar a rascunho:** sai do catálogo, mas quem está inscrito continua a ter acesso. Os pedidos de aviso ficam guardados.
+- **Recomendado:** o último passo mostra também o que melhora o curso (objetivos, pré-requisitos, legendas, explicações), sem impedir de publicar (`recommendations` em `CourseBuilder/model.js`).
+- **Alterar um curso com inscritos:** as alterações não se gravam sozinhas. Ficam no computador do formador até «Publicar alterações», que mostra antes o que muda para os inscritos (`CourseBuilder/impact.js`, com os números de `GET /formador/cursos/{curso}/impacto`).
+- **Voltar a rascunho:** sai do catálogo, mas quem está inscrito continua a ter acesso. Com inscritos, funciona como publicado: as alterações só lhes chegam com «Enviar aos inscritos», e o servidor recusa um curso incompleto. Os pedidos de aviso ficam guardados.
 - **Apagar:** só em rascunho (soft delete).
 
 Ficheiros: `Instructor/CourseBuilderController`, `Services/CourseBuilder.php`, `Services/ComingSoon.php`, `Policies/CoursePolicy.php`.
@@ -238,6 +244,7 @@ flowchart TD
 
 **Testes** (`LearningService::submitQuiz`, `submitFinal`):
 - 3 tentativas por omissão (`quizzes.max_attempts`). Conta a melhor nota.
+- Entre tentativas, o aluno vê o que acertou e errou e as aulas a rever das perguntas erradas. As respostas certas e as explicações só chegam ao browser quando passa ou esgota as tentativas.
 - Cada pergunta pode ter um peso em % (a soma tem de dar 100).
 - Os pedidos da mesma pessoa passam um de cada vez (a linha da pessoa fica bloqueada): um duplo clique não dá 4 tentativas nem 2 certificados.
 
@@ -273,7 +280,7 @@ O avatar é um formador virtual em vídeo, do Tavus. A plataforma cria uma sala 
 | `teste` | Teste oral de uma atividade | À parte |
 | `avaliacao` | Avaliação final com o avatar | À parte (`final_minutes`) |
 
-**Minutos** (`AvatarService::minutesLeft`): cada aluno tem **30 minutos por curso** (`TAVUS_COURSE_MINUTES`), mais os que comprar para esse curso (pacotes em `config/services.php`, `tavus.packs`; a compra é um pedido `minutos`, confirmado como uma compra de curso). Conta o tempo real das conversas, em minutos completos.
+**Minutos** (`AvatarService::minutesLeft`): cada aluno tem **30 minutos por curso** (`TAVUS_COURSE_MINUTES`), mais os que comprar para esse curso (limites e pacotes em Administração > Formador IA, `App\Support\AvatarRules`; a compra é um pedido `minutos`, confirmado como uma compra de curso). Conta o tempo real das conversas, em minutos completos.
 
 ```mermaid
 sequenceDiagram

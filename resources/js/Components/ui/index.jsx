@@ -268,16 +268,17 @@ export function useConfirm() {
             {opts && (
                 <div className="p-6">
                     <h2 className="font-display text-xl font-extrabold leading-tight">{opts.title}</h2>
-                    {/* list: o que muda, linha a linha ({ key, title, note }) */}
+                    {opts.intro && <p className="mt-2 text-text">{opts.intro}</p>}
+                    {/* list: o que muda, linha a linha ({ key, title, note, warn }) */}
                     {opts.list && (
                         <ul className="mt-3 max-h-[42vh] overflow-y-auto">
-                            {opts.list.map((l) => <li key={l.key} className="border-b border-line py-2.5 text-[15px] leading-snug">{l.title}<small className="mt-0.5 block text-[13px] text-muted">{l.note}</small></li>)}
+                            {opts.list.map((l) => <li key={l.key} className="border-b border-line py-2.5 text-[15px] leading-snug"><span className={l.warn ? 'font-semibold text-live-ink' : ''}>{l.title}</span><small className="mt-0.5 block text-[13px] text-muted">{l.note}</small></li>)}
                         </ul>
                     )}
                     {opts.body && <p className={opts.list ? 'mt-3 text-sm text-muted' : 'mt-2 text-text'}>{opts.body}</p>}
                     <div className="mt-6 flex flex-wrap gap-2.5">
                         <Button variant={opts.danger ? 'danger' : 'primary'} onClick={() => answer(true)}>{opts.action}</Button>
-                        <Button variant="soft" onClick={() => answer(false)}>{t('Cancelar')}</Button>
+                        <Button variant="soft" onClick={() => answer(false)}>{opts.cancel ?? t('Cancelar')}</Button>
                     </div>
                 </div>
             )}

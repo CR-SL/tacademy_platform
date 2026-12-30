@@ -25,8 +25,8 @@ export function formatMinutes(m) {
 export function draftNotice(students = 0) {
     if (!students) return t('Sai do catálogo até voltar a publicar. Não tem alunos inscritos.');
     return students === 1
-        ? t('Sai do catálogo até voltar a publicar. O aluno inscrito continua a ter acesso.')
-        : t('Sai do catálogo até voltar a publicar. Os :n alunos inscritos continuam a ter acesso.', { n: students });
+        ? t('Sai do catálogo até voltar a publicar. O aluno inscrito continua a ter acesso. O que mudares só lhe chega quando carregares em «Enviar aos inscritos».')
+        : t('Sai do catálogo até voltar a publicar. Os :n alunos inscritos continuam a ter acesso. O que mudares só lhes chega quando carregares em «Enviar aos inscritos».', { n: students });
 }
 
 /** Preço como se escreve em Portugal: "125,00". */

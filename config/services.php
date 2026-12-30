@@ -32,9 +32,13 @@ return [
         // Avaliação com o avatar (botão Avaliação da aula): 15 minutos, à parte das conversas do dia
         'evaluation_minutes' => (int) env('TAVUS_EVALUATION_MINUTES', 15),
         'evaluation_pass' => 70,
+        // Os minutos do curso, o aviso, as tentativas e os pacotes mudam-se em Administração > Formador IA
+        // (App\Support\AvatarRules); aqui ficam os valores de partida.
+        'warn_minutes' => 5,    // avisar o aluno quando faltarem estes minutos
+        'test_attempts' => 3,   // tentativas de cada teste e da avaliação final com avatar (de 1 a 3)
         // Pacotes de minutos de avatar à venda (servem só no curso onde se compram): minutos => preço em euros, IVA
-        // incluído. Preços provisórios (2026-12-05), ainda por decidir.
-        'packs' => [30 => 10, 60 => 18, 120 => 32],
+        // incluído. Provisórios (2026-12-30, acima do custo do Tavus): a equipa ainda decide.
+        'packs' => [15 => 8, 30 => 15, 60 => 28],
     ],
 
     // Vídeos das aulas no Bunny Stream (só com VIDEO_STORAGE=bunny). Ver App\Services\BunnyStream.

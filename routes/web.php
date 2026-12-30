@@ -141,6 +141,9 @@ Route::middleware(['auth', 'verified', 'can:viewAny,App\Models\Course'])
         Route::get('/cursos/{course}/alunos', 'students')->name('courses.students');
         Route::get('/cursos/{course}/alunos/{student}', 'student')->name('courses.student');
         Route::post('/cursos/{course}/alunos/{student}/presenca', 'attendance')->middleware('throttle:120,1')->name('courses.attendance');
+        Route::get('/cursos/{course}/impacto', 'impact')->middleware('throttle:60,1')->name('courses.impact');
+        Route::get('/guia-pdf', 'pdfGuide')->name('pdf-guide');
+        Route::post('/legendas', 'uploadCaptions')->middleware('throttle:60,1')->name('captions');
         Route::post('/uploads', 'upload')->middleware('throttle:60,1')->name('uploads');
         // Vídeo da aula, enviado aos pedaços (cada pedido fica abaixo dos limites do PHP e do proxy)
         Route::post('/videos', 'uploadVideo')->middleware('throttle:1200,1')->name('videos');
@@ -210,6 +213,8 @@ Route::middleware(['auth', 'verified'])->prefix('administracao')->name('admin.')
         Route::delete('/{certificate}', 'destroy')->middleware('throttle:30,1')->name('destroy');
     });
     Route::put('/permissoes', [AdminPeopleController::class, 'permissions'])->middleware('can:pessoas')->name('permissions');
+    Route::put('/formador-ia-preco', [AdminController::class, 'avatarCost'])->middleware(['can:cursos.avatar.gerir', 'can:estatisticas'])->name('avatar.cost');
+    Route::put('/formador-ia-regras', [AdminController::class, 'avatarRules'])->middleware(['can:cursos.avatar.gerir', 'can:estatisticas'])->name('avatar.rules');
     Route::put('/formador-ia/{course}', [AdminController::class, 'avatar'])->middleware('can:cursos.avatar.gerir')->name('avatar');
     Route::middleware('can:cursos.todos')->group(function () {
         Route::post('/areas', [AreaController::class, 'store'])->name('areas.store');

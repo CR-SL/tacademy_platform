@@ -31,13 +31,14 @@ As regras todas juntas, com o sítio do código onde vivem. Quando mudar uma reg
 
 | Regra | Valor | Onde |
 |---|---|---|
-| Tentativas | 3 por omissão (`quizzes.max_attempts`) | `LearningService::maxAttempts` |
-| Respostas certas | Só aparecem quando o teste fecha (passou ou esgotou as tentativas) | `Learn/LessonController` |
+| Tentativas | 3 por omissão; o formador escolhe de 1 a 10 no editor (`lessons.max_attempts`, `courses.final_attempts` → `quizzes.max_attempts`) | `LearningService::maxAttempts` |
+| Aulas a rever | Entre tentativas, as das perguntas erradas, se o formador as escolheu | `Learn/LessonController` |
+| Respostas certas e explicações | Só aparecem quando o teste fecha (passou ou esgotou as tentativas) | `Learn/LessonController` |
 | Pontos | Repartidos por igual entre as perguntas; o formador pode dar pesos (a soma tem de dar 100) | `CourseBuilder::quizReady` |
 | Exercício | Não conta para a nota (`graded = false`) | `quizzes.graded` |
 | Nota do curso | Média da melhor tentativa de cada teste com nota. Com avaliação final por perguntas, entra com `final_weight` % e os testes com o resto | `LearningService::courseScore` |
 | Nota que o team leader vê | A mesma conta, só com o que a pessoa já fez | `TeamService::teamScore` |
-| Avaliação final com avatar | Ainda não dá nota nem fecha: sem limite de tentativas, só o tempo de cada conversa | `AvatarService::evaluationDone` (devolve sempre `false`) |
+| Avaliação final com avatar | Ainda não dá nota nem fecha: o que a limita são as tentativas e o tempo de cada conversa | `AvatarService::evaluationDone` (devolve sempre `false`) |
 
 ## Certificado
 
@@ -54,7 +55,9 @@ As regras todas juntas, com o sítio do código onde vivem. Quando mudar uma reg
 
 ## Publicar um curso
 
-Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; descrição curta até 160 caracteres; pelo menos um módulo com uma aula; módulos com título; todas as aulas completas; minutos em todas as aulas de vídeo; perguntas prontas na avaliação final (se for por perguntas); nome e PAL ID do avatar (se estiver ligado); PAL ID da avaliação final (se for com o avatar); preço (se não for gratuito).
+Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; descrição curta até 160 caracteres; pelo menos um módulo com uma aula; módulos com título; todas as aulas completas; minutos em todas as aulas de vídeo; perguntas prontas na avaliação final (se for por perguntas); nome e PAL ID do avatar (se estiver ligado); PAL ID da avaliação final (se for com o avatar); preço (se não for gratuito). As mesmas regras valem ao enviar alterações de um rascunho com inscritos.
+
+A duração mostrada é o tempo de estudo do formador (`courses.study_hours`), ou a soma das atividades se não o indicar (`Course::shownMinutes`).
 
 | Regra | Valor |
 |---|---|
@@ -99,10 +102,12 @@ Tem de ter (`CourseBuilder::publishProblems`): título; área e nível; capa; de
 
 | Regra | Valor | Onde |
 |---|---|---|
-| Minutos incluídos | 30 por aluno e por curso (dúvidas e roleplays) | `TAVUS_COURSE_MINUTES` |
-| Minutos comprados | Servem só no curso onde se compram. Pacotes: 30 min 10 €, 60 min 18 €, 120 min 32 € (provisórios) | `config/services.php` › `tavus.packs` |
+| Minutos incluídos | 30 por aluno e por curso (dúvidas e roleplays) | Administração > Formador IA (`AvatarRules`) |
+| Minutos comprados | Servem só no curso onde se compram. Pacotes: 15 min 8 €, 30 min 15 €, 60 min 28 €, com IVA (provisórios) | Administração > Formador IA (`AvatarRules`) |
+| Aviso ao aluno | Quando faltam 5 minutos: durante a conversa e na caixa do avatar, já com a compra | Administração > Formador IA (`AvatarRules`) |
 | Conta dos minutos | Tempo real das conversas, em minutos completos; as que falharam não contam | `AvatarService::minutesLeft` |
-| Testes e avaliação final | Não gastam os minutos do curso; têm o seu tempo (15 min por omissão) | `AvatarService::minutesFor` |
+| Testes e avaliação final | Não gastam os minutos do curso; têm o seu tempo (15 min por omissão; o formador muda-o no editor, até 60, o limite do Tavus) | `AvatarService::minutesFor` |
+| Tentativas dos testes com avatar | 3 em cada teste e na avaliação final, que é também o máximo; o formador pode dar menos no editor; conversas com menos de 1 minuto não contam | Administração > Formador IA (`AvatarRules`), `AvatarService::attemptsUsed` |
 | Conversas ao mesmo tempo | Uma: a aberta termina antes de começar outra | `AvatarService::start` |
 | Curso do avatar fora das aulas | O da última aula mexida; o aluno com vários pode escolher outro na caixa, até voltar a mexer numa aula | `AvatarService::helpCourse`, `chooseCourse` |
 | Transcrições | Apagadas ao fim de 90 dias (`AVATAR_TRANSCRIPT_DAYS`) | `Activity::pruneTranscripts` |
@@ -116,7 +121,7 @@ Só depois de concluir o curso; aprovadas pela equipa t.academy antes de aparece
 
 | Regra | Valor | Onde |
 |---|---|---|
-| Registo público | Sempre aluno; telefone obrigatório, NIF opcional | `RegisteredUserController` |
+| Registo público | Sempre aluno; telefone e NIF opcionais | `RegisteredUserController` |
 | Palavra-passe | Pelo menos 10 caracteres; em produção, recusa as que aparecem em fugas conhecidas | `AppServiceProvider` |
 | Email | Tem de ser validado para usar a plataforma | middleware `verified` |
 | Convite | Link de 3 dias; definir a palavra-passe valida o email | `InviteLink` |

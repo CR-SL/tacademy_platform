@@ -14,7 +14,7 @@ const fromBase64 = (b64) => {
 const toBase64 = (bytes) => btoa(String.fromCharCode(...bytes));
 const BITS = Array.from({ length: 256 }, (_, i) => i.toString(2).split('1').length - 1);
 
-const VideoPlayer = forwardRef(function VideoPlayer({ source, lessonUlid, initial, canSave, onWatched, onSaved }, ref) {
+const VideoPlayer = forwardRef(function VideoPlayer({ source, captions = [], lessonUlid, initial, canSave, onWatched, onSaved }, ref) {
     const player = useRef(null);
     // O endereço do Bunny é assinado e muda em cada pedido à página: fica o primeiro (há um leitor por aula, com key),
     // senão o vídeo recomeçava a meio quando a página pedia dados novos
@@ -129,7 +129,7 @@ const VideoPlayer = forwardRef(function VideoPlayer({ source, lessonUlid, initia
 
     const st = state.current;
     return (
-        <CinemaPlayer ref={player} src={url} startAt={initial.position} map={map.current} duration={st.duration}
+        <CinemaPlayer ref={player} src={url} captions={captions} startAt={initial.position} map={map.current} duration={st.duration}
             onReady={(d) => { st.duration = Math.floor(d) || st.duration; onWatched?.(count(), st.duration); }}
             onPlay={(tx) => { st.playing = true; st.lastT = Math.floor(tx); }}
             onTime={(tx) => { if (st.playing) advance(Math.floor(tx)); }}

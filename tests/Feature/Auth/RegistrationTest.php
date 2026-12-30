@@ -48,11 +48,12 @@ class RegistrationTest extends TestCase
         $this->assertSame('ES12345678Z', \App\Models\User::where('email', 'juan@exemplo.test')->value('nif'));
     }
 
-    public function test_phone_is_required_and_nif_is_not(): void
+    public function test_phone_and_nif_are_optional(): void
     {
         $this->post('/register', ['name' => 'Ana', 'email' => 'ana@exemplo.test', 'password' => 'palavra-nova-1234'])
-            ->assertSessionHasErrors('phone')->assertSessionDoesntHaveErrors('nif');
-        $this->assertGuest();
+            ->assertSessionHasNoErrors();
+        $this->assertAuthenticated();
+        $this->assertNull(\App\Models\User::where('email', 'ana@exemplo.test')->value('phone'));
     }
 
     public function test_invalid_phone_and_nif_are_refused(): void

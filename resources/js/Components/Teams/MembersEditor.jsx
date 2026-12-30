@@ -22,7 +22,7 @@ export default function MembersEditor({ people, setPeople, leader, setLeader, se
                             }} />
                         <label className="flex items-center gap-1 whitespace-nowrap text-xs text-muted">
                             <input type="radio" name="leader" className="text-accent focus:ring-ink" checked={!!p.email && leader === p.email} onChange={() => setLeader(p.email)} />
-                            {t('Team leader')}
+                            {t('Responsável de equipa')}
                         </label>
                         <button type="button" aria-label={t('Retirar :v1', { v1: p.name || t('pessoa') })} onClick={() => setPeople(people.filter((_, j) => j !== i))}
                             className="h-8 w-8 bg-surface2 text-muted hover:text-live-ink">✕</button>
@@ -38,7 +38,7 @@ export default function MembersEditor({ people, setPeople, leader, setLeader, se
                 </p>
             )}
             {over && <p className="mt-2 text-sm text-live-ink">{t('Há mais pessoas do que lugares. Junta um pack ou retira alguém.')}</p>}
-            <p className="mt-3 text-[12.5px] text-muted">{t('O team leader também ocupa um lugar. Pessoas novas recebem um email para definir a palavra-passe; quem sai deixa de ter acesso aos cursos da equipa (mantém os certificados).')}</p>
+            <p className="mt-3 text-[12.5px] text-muted">{t('O responsável de equipa também ocupa um lugar. Pessoas novas recebem um email para definir a palavra-passe; quem sai deixa de ter acesso aos cursos da equipa (mantém os certificados).')}</p>
         </Box>
     );
 }

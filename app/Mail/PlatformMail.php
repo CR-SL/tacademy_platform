@@ -52,7 +52,7 @@ class PlatformMail extends Mailable
     {
         $course->loadMissing('category')->loadCount(['modules', 'lessons']);
         $image = $course->thumbnail_url ?: (config('tacademy.course_images')[$course->slug] ?? null);
-        $minutes = (int) $course->duration_minutes;
+        $minutes = $course->shownMinutes();
         $levels = ['iniciante' => __('Iniciante'), 'intermedio' => __('Intermédio'), 'avancado' => __('Avançado')];
 
         return [

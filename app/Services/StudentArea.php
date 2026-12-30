@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AvatarConversation;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\CourseMessage;
@@ -308,6 +309,7 @@ class StudentArea
                 'module' => $quiz->lesson_id ? $lesson->module->title : __('Avaliação final'),
                 'final' => ! $quiz->lesson_id,
                 'date' => $a->attempted_at?->translatedFormat('j M'),
+                'at' => $a->attempted_at?->timestamp,
                 'score' => $a->score,
                 'passed' => $a->passed,
                 'attempt' => $counter[$a->quiz_id],
@@ -328,6 +330,37 @@ class StudentArea
         })->reverse()->values();
 
         return ($limit ? $rows->take($limit) : $rows)->all();
+    }
+
+    /**
+     * Testes e avaliações finais feitos com o avatar (D7, 2026-12-30): uma linha por teste, com a última conversa. Sem
+     * nota: vem da plataforma dos avatares, ainda por ligar (AvatarService::evaluationDone).
+     */
+    public function avatarTests(User $user): array
+    {
+        return AvatarConversation::with(['course', 'lesson'])->where('user_id', $user->id)
+            ->whereIn('place', ['teste', 'avaliacao'])->whereIn('status', ['active', 'ended'])->whereNotNull('tavus_id')
+            ->latest()->latest('id')->get()
+            ->filter(fn ($c) => $c->course && ($c->place === 'avaliacao' || $c->lesson))
+            // A avaliação final abre-se em qualquer aula: conta pelo curso, não pela aula
+            ->groupBy(fn ($c) => $c->place === 'avaliacao' ? 'f'.$c->course_id : 't'.$c->lesson_id)
+            ->map(function ($all, string $key) {
+                $c = $all->first();
+                $lesson = $c->lesson ?? $this->courseLessons($c->course->loadMissing('modules.lessons'))->first();
+
+                return [
+                    'id' => 'avatar-'.$key,
+                    'avatar' => true,
+                    'title' => $c->place === 'avaliacao' ? __('Avaliação final do curso') : $c->lesson->title,
+                    'course' => $c->course->title,
+                    'courseId' => $c->course->instructor_id ? $c->course_id : null,
+                    'final' => $c->place === 'avaliacao',
+                    'date' => $c->created_at->translatedFormat('j M'),
+                    'at' => $c->created_at->timestamp,
+                    'talks' => $all->count(),
+                    'url' => $lesson ? $this->lessonUrl($c->course, $lesson) : null,
+                ];
+            })->values()->all();
     }
 
     /** Notas do aluno, de todas as aulas. */
@@ -428,7 +461,7 @@ class StudentArea
                 'title' => $c->title,
                 'area' => $c->category?->name,
                 'level' => $c->level,
-                'minutes' => $c->duration_minutes,
+                'minutes' => $c->shownMinutes(),
                 'lessons' => $c->lessons()->count(),
                 'price' => (float) $c->price,
                 'free' => (bool) $c->is_free,
@@ -457,7 +490,7 @@ class StudentArea
                 'title' => $c->title,
                 'area' => $c->category?->name,
                 'level' => $c->level,
-                'minutes' => $c->duration_minutes,
+                'minutes' => $c->shownMinutes(),
                 'price' => (float) $c->price,
                 'free' => (bool) $c->is_free,
                 'image' => $this->image($c),

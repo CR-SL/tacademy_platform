@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAttachment;
+use App\Models\LessonCaption;
 use App\Models\Module;
 use App\Models\QuizAttempt;
+use App\Models\QuizQuestion;
+use App\Support\AvatarRules;
 use App\Support\CourseFiles;
 use App\Support\GoogleLink;
 use Illuminate\Support\Collection;
@@ -37,6 +40,9 @@ class CourseBuilder
     /** Quem está a gravar: só os anexos novos que esta pessoa carregou são aceites (ver syncAttachments). */
     private ?int $uploaderId = null;
 
+    /** Aula a rever de cada pergunta desta gravação: [id da pergunta => chave da aula no editor]. */
+    private array $reviews = [];
+
     /** Pasta dos anexos carregados por uma pessoa (dentro de UPLOAD_DIR). */
     public static function attachmentDir(int $userId): string
     {
@@ -63,7 +69,7 @@ class CourseBuilder
     /** Curso no formato do editor (React). */
     public function toEditor(Course $course): array
     {
-        $course->load(['modules.lessons.attachments', 'modules.lessons.checks', 'modules.lessons.quiz.questions.options', 'finalQuiz.questions.options']);
+        $course->load(['modules.lessons.attachments', 'modules.lessons.captions', 'modules.lessons.checks', 'modules.lessons.quiz.questions.options', 'finalQuiz.questions.options']);
 
         return [
             'ulid' => $course->ulid,
@@ -82,6 +88,7 @@ class CourseBuilder
             'learning_outcomes' => $course->learning_outcomes ?: [''],
             'prerequisites' => $course->prerequisites ?? '',
             'audience' => $course->audience ?? '',
+            'study_hours' => $course->study_hours ?? '',
             'is_free' => $course->is_free,
             'price' => $course->is_free || (float) $course->price === 0.0 ? '' : (string) $course->price,
             'access_months' => $course->access_months,
@@ -99,6 +106,7 @@ class CourseBuilder
             'final_mode' => $course->finalMode(),
             'final_pass' => (int) ($course->final_pass ?: 70),
             'final_minutes' => (int) ($course->final_minutes ?: 15),
+            'final_attempts' => $course->final_attempts ?? $course->finalQuiz?->max_attempts ?? '', // '' = o da plataforma
             'final_prompt' => $course->final_prompt ?? '',
             'final_pal_id' => $course->final_pal_id ?? '',
             'final_weight' => (int) $course->final_weight,
@@ -121,6 +129,7 @@ class CourseBuilder
                     'graded' => (bool) $l->graded,
                     'weighted' => (bool) $l->quiz?->weighted,
                     'evaluation' => $l->evaluationKind(),
+                    'max_attempts' => $l->max_attempts ?? $l->quiz?->max_attempts ?? '', // '' = o da plataforma
                     'evaluation_prompt' => $l->evaluation_prompt ?? '',
                     'evaluation_pal_id' => $l->evaluation_pal_id ?? '',
                     // Só o vídeo: o avatar já não usa este campo (antes partilhavam-no e o link do vídeo aparecia no avatar)
@@ -130,6 +139,7 @@ class CourseBuilder
                     'attachments' => $l->attachments->map(fn (LessonAttachment $a) => [
                         'name' => $a->name, 'path' => $a->path, 'size' => $a->size, 'url' => $a->url(), 'kind' => $a->kind(),
                     ])->values()->all(),
+                    'captions' => $l->captions->map(fn (LessonCaption $x) => ['lang' => $x->lang, 'name' => $x->name, 'path' => $x->path, 'url' => $x->url()])->values()->all(),
                     'quiz' => $l->quiz ? $this->questionsToEditor($l->quiz) : [],
                     'checks' => $l->checks->map(fn ($c) => [
                         'key' => 'c'.$c->id, 'id' => $c->id,
@@ -155,6 +165,7 @@ class CourseBuilder
             foreach ($m['lessons'] as &$l) {
                 $attachments[$l['key']] = $l['id'];
                 unset($l['id']);
+                $l['captions'] = [];
                 $l['attachments'] = []; // copiam-se em baixo: o editor só aceita ficheiros que a pessoa acabou de carregar
                 $l['quiz'] = $this->withoutIds($l['quiz']);
                 $l['checks'] = $this->withoutIds($l['checks']);
@@ -170,6 +181,8 @@ class CourseBuilder
             foreach ($attachments as $key => $lessonId) {
                 LessonAttachment::where('lesson_id', $lessonId)->orderBy('order_index')->get()
                     ->each(fn (LessonAttachment $a) => $a->replicate()->fill(['lesson_id' => $maps['lessons'][$key]])->save());
+                LessonCaption::where('lesson_id', $lessonId)->get()
+                    ->each(fn (LessonCaption $x) => $x->replicate()->fill(['lesson_id' => $maps['lessons'][$key]])->save());
             }
 
             return $copy;
@@ -192,6 +205,8 @@ class CourseBuilder
             'option_ids' => $q->options->pluck('id')->all(),
             'options' => $q->options->pluck('option_text')->all(),
             'correct' => max(0, $q->options->search(fn ($o) => $o->is_correct)),
+            'explanation' => $q->explanation ?? '',
+            'review' => $q->review_lesson_id ? 'l'.$q->review_lesson_id : '', // a chave da aula no editor
         ])->values()->all();
     }
 
@@ -202,21 +217,24 @@ class CourseBuilder
     public function save(Course $course, array $data, ?int $uploaderId = null): array
     {
         $this->uploaderId = $uploaderId;
+        $this->reviews = [];
+        // Publicado, ou em rascunho com inscritos (lote 13): há alunos a ver o que se grava
+        $live = $course->exists && ($course->status === 'published' || $course->enrollments()->exists());
 
-        // O que já faltava antes desta gravação (num curso publicado): não volta a bloquear a gravação
-        $missingBefore = $course->exists && $course->status === 'published'
+        // O que já faltava antes desta gravação (num curso que os alunos veem): não volta a bloquear a gravação
+        $missingBefore = $live
             ? collect($this->publishProblems($course->fresh()))->pluck(0)
             : collect();
 
-        // Curso publicado: um vídeo novo só chega aos alunos depois de o Bunny o preparar (o antigo continua a tocar)
-        if ($course->exists && $course->status === 'published') {
+        // Um vídeo novo só chega aos alunos depois de o Bunny o preparar (o antigo continua a tocar)
+        if ($live) {
             $current = Lesson::whereIn('module_id', $course->modules()->select('id'))->whereNotNull('content_url')->pluck('content_url');
             if ($waiting = $this->videosNotReady($this->dataVideos($data)->diff($current))) {
                 throw ValidationException::withMessages(['course' => $waiting.' '.__('Até lá, os alunos continuam a ver a versão anterior.')]);
             }
         }
 
-        return DB::transaction(function () use ($course, $data, $missingBefore) {
+        return DB::transaction(function () use ($course, $data, $missingBefore, $live) {
             $isFree = (bool) ($data['is_free'] ?? false);
             $title = trim($data['title'] ?? '');
 
@@ -239,6 +257,9 @@ class CourseBuilder
                 'certificate_min_progress' => $data['certificate_min_progress'] ?? 100,
                 'certificate_min_score' => $data['certificate_min_score'] ?? 70,
             ]);
+            if (array_key_exists('study_hours', $data)) {
+                $course->study_hours = ((int) $data['study_hours']) ?: null;
+            }
             if (array_key_exists('expected_month', $data)) {
                 $course->expected_on = ($data['expected_month'] ?? null) ? $data['expected_month'].'-01' : null;
             }
@@ -325,6 +346,9 @@ class CourseBuilder
                         'duration_seconds' => (int) ($l['minutes'] ?? 0) * 60,
                         'order_index' => $li,
                     ]);
+                    // Tentativas do teste (um editor aberto antes de 2026-12-30 não as traz: ficam como estavam)
+                    $tries = array_key_exists('max_attempts', $l) ? ['max_attempts' => $kind === 'teste' ? self::attempts($l['max_attempts'], $withAvatar) : null] : [];
+                    $lesson->fill($tries);
                     // PAL do avatar desta atividade: só quem pode mudar o avatar do curso
                     if (array_key_exists('avatar_enabled', $data)) {
                         $lesson->evaluation_pal_id = $withAvatar ? (($l['evaluation_pal_id'] ?? null) ?: null) : null;
@@ -335,7 +359,10 @@ class CourseBuilder
                     $minutes += (int) ($l['minutes'] ?? 0);
 
                     $this->syncAttachments($lesson, $l['attachments'] ?? []);
-                    $maps['questions'] += $this->syncQuiz($lesson, $evaluation === 'quiz' ? ($l['quiz'] ?? []) : null, (bool) ($l['weighted'] ?? false), $kind !== 'exercicio');
+                    if (! $hasVideo || array_key_exists('captions', $l)) {
+                        $this->syncCaptions($lesson, $hasVideo && $url ? ($l['captions'] ?? []) : []);
+                    }
+                    $maps['questions'] += $this->syncQuiz($lesson, $evaluation === 'quiz' ? ($l['quiz'] ?? []) : null, (bool) ($l['weighted'] ?? false), $kind !== 'exercicio', $tries);
                     $maps['checks'] += $this->syncChecks($lesson, $hasVideo ? ($l['checks'] ?? []) : []);
                 }
             }
@@ -343,6 +370,7 @@ class CourseBuilder
             // Removidos no editor
             $existingLessons->except($keptLessons)->each(function (Lesson $l) {
                 $this->syncAttachments($l, []);
+                $this->syncCaptions($l, []);
                 $l->delete();
             });
             $existingModules->except($keptModules)->each->delete();
@@ -353,21 +381,22 @@ class CourseBuilder
             DB::afterCommit(fn () => $unused->each(fn ($url) => self::deleteVideo($url)));
 
             $this->saveFinal($course, $data, $maps);
+            $this->saveReviews($maps['lessons']);
 
             $course->forceFill([
                 'duration_minutes' => $minutes,
             ])->save();
 
-            // Um curso publicado não fica mais incompleto no catálogo: se esta gravação deixar a faltar alguma
+            // Um curso que os alunos já veem não fica mais incompleto: se esta gravação deixar a faltar alguma
             // coisa nova, é recusada (o editor mostra o aviso e guarda quando estiver completo). O que já faltava
             // antes (por ex. um vídeo que não ficou no servidor) não bloqueia: senão nada se gravava, nem anexos.
-            $new = $course->status === 'published'
+            $new = $live
                 ? collect($this->publishProblems($course))->pluck(0)->diff($missingBefore)
                 : collect();
             if ($new->isNotEmpty()) {
-                throw ValidationException::withMessages(['course' => __('Este curso está publicado e não pode ficar incompleto. Falta: :items. Completa-o ou passa-o a rascunho para gravar.', [
-                    'items' => $new->implode(', '),
-                ])]);
+                throw ValidationException::withMessages(['course' => $course->status === 'published'
+                    ? __('Este curso está publicado e não pode ficar incompleto. Falta: :items. Completa-o ou passa-o a rascunho para gravar.', ['items' => $new->implode(', ')])
+                    : __('Este curso tem inscritos e não lhes pode chegar incompleto. Falta: :items. Completa-o antes de enviar.', ['items' => $new->implode(', ')])]);
             }
 
             return $maps;
@@ -612,6 +641,49 @@ class CourseBuilder
     }
 
     /**
+     * Legendas do vídeo, uma por língua: ficam as que continuam no editor; as novas têm de ser um ficheiro que esta
+     * pessoa carregou (a mesma regra dos anexos). O ficheiro só sai do disco quando nenhuma aula o usar.
+     */
+    private function syncCaptions(Lesson $lesson, array $items): void
+    {
+        $current = $lesson->captions()->get()->keyBy('lang');
+        $keep = [];
+        foreach ($items as $c) {
+            [$lang, $path] = [$c['lang'] ?? '', $c['path'] ?? ''];
+            if (! in_array($lang, LessonCaption::LANGS, true) || in_array($lang, $keep, true)) continue;
+            if ($current->get($lang)?->path === $path) {
+                $keep[] = $lang;
+                continue;
+            }
+            $mine = $this->uploaderId
+                && preg_match('#^'.preg_quote(self::UPLOAD_DIR.'/'.self::attachmentDir($this->uploaderId), '#').'/[\w-]+\.vtt$#', $path)
+                && CourseFiles::exists($path);
+            if (! $mine) continue;
+            $keep[] = $lang;
+            if ($old = $current->pull($lang)) $this->dropCaption($old);
+            $lesson->captions()->create(['lang' => $lang, 'name' => Str::limit(($c['name'] ?? '') ?: basename($path), 195, ''), 'path' => $path]);
+        }
+        $current->reject(fn (LessonCaption $c) => in_array($c->lang, $keep, true))->each(fn (LessonCaption $c) => $this->dropCaption($c));
+    }
+
+    private function dropCaption(LessonCaption $caption): void
+    {
+        $path = $caption->path;
+        $caption->delete();
+        DB::afterCommit(function () use ($path) {
+            if (! LessonCaption::where('path', $path)->exists()) CourseFiles::delete($path);
+        });
+    }
+
+    /** Aula a rever de cada pergunta: só depois de todas as aulas terem id (a pergunta pode apontar para uma aula nova). */
+    private function saveReviews(array $lessonIds): void
+    {
+        QuizQuestion::whereKey(array_keys($this->reviews))->get()->each(
+            fn (QuizQuestion $q) => $q->fill(['review_lesson_id' => $lessonIds[$this->reviews[$q->id]] ?? null])->save(),
+        );
+    }
+
+    /**
      * Guarda as perguntas rápidas do fim da aula (só aulas de vídeo; perguntas vazias são ignoradas).
      * As que já existem são atualizadas pelo id, para não perder as respostas dos alunos
      * (lesson_progress.check_answers guarda o id da pergunta). Devolve [key => id].
@@ -646,9 +718,15 @@ class CourseBuilder
      * (quiz_attempts.answers = {question_id: option_id}) apontam para esses ids.
      * Devolve [key => ['id' => id da pergunta, 'option_ids' => [...]]].
      */
-    private function syncQuiz(Lesson $lesson, ?array $questions, bool $weighted = false, bool $graded = true): array
+    private function syncQuiz(Lesson $lesson, ?array $questions, bool $weighted = false, bool $graded = true, array $extra = []): array
     {
-        return $this->syncQuestions($lesson->quiz(), $lesson->title ?: 'Teste', $questions, $weighted, $graded, $lesson->title);
+        return $this->syncQuestions($lesson->quiz(), $lesson->title ?: 'Teste', $questions, $weighted, $graded, $lesson->title, $extra);
+    }
+
+    /** Tentativas escolhidas pelo formador (null = o habitual); com avatar, nunca mais do que o máximo. */
+    private static function attempts(mixed $n, bool $avatar): ?int
+    {
+        return (int) $n ? ($avatar ? AvatarRules::attempts($n) : (int) $n) : null;
     }
 
     /** Avaliação final do curso: modo, nota mínima, duração, o que o avatar avalia, peso e as perguntas. */
@@ -659,10 +737,15 @@ class CourseBuilder
         $course->fill([
             'final_mode' => $mode,
             'final_pass' => max(0, min(100, (int) ($data['final_pass'] ?? 70))),
-            'final_minutes' => max(1, min(120, (int) ($data['final_minutes'] ?? 15))),
+            'final_minutes' => max(1, min(AvatarService::MAX_MINUTES, (int) ($data['final_minutes'] ?? 15))),
             'final_prompt' => $mode === 'avatar' ? (trim($data['final_prompt'] ?? '') ?: null) : null,
             'final_weight' => max(0, min(100, (int) ($data['final_weight'] ?? 50))),
         ]);
+        $tries = [];
+        if (array_key_exists('final_attempts', $data)) {
+            $course->final_attempts = self::attempts($data['final_attempts'], $mode === 'avatar');
+            $tries = ['max_attempts' => $course->final_attempts];
+        }
         if (array_key_exists('avatar_enabled', $data)) {
             $course->final_pal_id = $mode === 'avatar' ? (($data['final_pal_id'] ?? null) ?: null) : null;
         }
@@ -670,7 +753,7 @@ class CourseBuilder
         // As perguntas ficam guardadas mesmo noutro modo, se já houver tentativas (as notas dos alunos não se perdem)
         $maps['questions'] += $this->syncQuestions(
             $course->finalQuiz(), 'Avaliação final', $mode === 'questions' ? ($data['final_quiz'] ?? []) : null,
-            (bool) ($data['final_weighted'] ?? false), true, null, ['course_id' => $course->id, 'passing_score' => $course->final_pass],
+            (bool) ($data['final_weighted'] ?? false), true, null, ['course_id' => $course->id, 'passing_score' => $course->final_pass] + $tries,
         );
     }
 
@@ -696,8 +779,12 @@ class CourseBuilder
         $map = [];
         foreach (array_values($questions) as $qi => $q) {
             $question = isset($q['id']) && $existing->has($q['id']) ? $existing[$q['id']] : $quiz->questions()->make();
-            $question->fill(['question' => trim($q['question'] ?? ''), 'points' => max(1, min(100, (int) ($q['points'] ?? 1))), 'order_index' => $qi])->save();
+            $question->fill(['question' => trim($q['question'] ?? ''), 'points' => max(1, min(100, (int) ($q['points'] ?? 1))), 'order_index' => $qi]);
+            // Editor aberto antes do lote 13: não traz estes campos, ficam como estavam
+            if (array_key_exists('explanation', $q)) $question->explanation = trim((string) $q['explanation']) ?: null;
+            $question->save();
             $kept[] = $question->id;
+            if (array_key_exists('review', $q)) $this->reviews[$question->id] = (string) $q['review'];
 
             // Opções: pelo id que o editor envia; sem ids (editor aberto antes desta versão), pela posição
             $old = $question->relationLoaded('options') ? $question->options->values() : collect();

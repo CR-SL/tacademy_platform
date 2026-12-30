@@ -9,6 +9,7 @@ import StepFinal from '@/Components/CourseBuilder/StepFinal';
 import StepReview from '@/Components/CourseBuilder/StepReview';
 import { blankCourse, checklist } from '@/Components/CourseBuilder/model';
 import { VideoStates, useVideoStates } from '@/Components/CourseBuilder/videoStates';
+import { impactOf } from '@/Components/CourseBuilder/impact';
 import { useConfirm } from '@/Components/ui';
 import { draftNotice } from '@/Components/CourseBuilder/format';
 import EditorGuide from '@/Components/CourseBuilder/EditorGuide';
@@ -66,7 +67,12 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     latest.current = c;
     // Curso publicado (2026-11-26): nada se grava sozinho; as alterações só chegam aos alunos com "Publicar alterações".
     // Até lá ficam guardadas neste browser (backupKey), para não se perderem se a página fechar.
-    const live = c.status === 'published';
+    // Também num curso fora do catálogo que já tem inscritos (lote 13, 2026-12-30): só lhes chega com «Enviar aos inscritos».
+    const published = c.status === 'published';
+    const held = !published && students > 0;
+    const live = published || held;
+    const heldRef = useRef(held);
+    heldRef.current = held;
     const liveRef = useRef(live);
     liveRef.current = live;
     const savedCopy = useRef(course ?? null); // o curso tal como está no servidor (para "Descartar alterações")
@@ -153,12 +159,13 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
 
     // Alterações de um curso publicado que ficaram por publicar neste browser (página fechada antes de publicar)
     const [backup, setBackup] = useState(() => {
-        if (course?.status !== 'published') return null;
+        if (course?.status !== 'published' && !(course && students > 0)) return null;
         try { return JSON.parse(localStorage.getItem(`ta-editor-alteracoes-${course.ulid}`) ?? 'null'); } catch { return null; }
     });
     const recoverBackup = () => {
         dirty.current = true;
-        setC(backup.c);
+        // O estado é o de agora (pode ter sido publicado ou passado a rascunho depois de guardar a cópia)
+        setC((prev) => ({ ...backup.c, status: prev.status }));
         setBackup(null);
     };
     const dropBackup = () => {
@@ -215,9 +222,11 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
             // Curso publicado: sair não publica nada; as alterações ficam guardadas neste browser
             if (liveRef.current && dirty.current) {
                 confirmRef.current?.({
-                    title: t('Sair sem publicar as alterações?'),
-                    body: t('Os alunos continuam a ver o curso como estava. As alterações ficam guardadas neste computador e podes publicá-las quando voltares.'),
-                    action: t('Sair sem publicar'),
+                    title: heldRef.current ? t('Sair sem enviar as alterações?') : t('Sair sem publicar as alterações?'),
+                    body: heldRef.current
+                        ? t('Os inscritos continuam a ver o curso como estava. As alterações ficam guardadas neste computador e podes enviá-las quando voltares.')
+                        : t('Os alunos continuam a ver o curso como estava. As alterações ficam guardadas neste computador e podes publicá-las quando voltares.'),
+                    action: heldRef.current ? t('Sair sem enviar') : t('Sair sem publicar'),
                 }).then((yes) => {
                     if (!yes) return;
                     leaving.current = true;
@@ -280,8 +289,23 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
         }
     };
 
+    // Resumo do que muda para quem já está inscrito (lote 13): os números vêm do servidor no momento
+    const impact = async () => {
+        if (!students || !dirty.current || !savedCopy.current || !ulid.current) return {};
+        try {
+            const { data } = await window.axios.get(`/formador/cursos/${ulid.current}/impacto`);
+            if (!data.students) return {};
+            return {
+                intro: data.students === 1 ? t('1 pessoa está inscrita neste curso.') : t(':n pessoas estão inscritas neste curso.', { n: data.students }),
+                list: impactOf(savedCopy.current, latest.current, data),
+                cancel: t('Voltar ao editor'),
+            };
+        } catch { return {}; } // sem resposta: fica a pergunta simples
+    };
+
     const publish = async () => {
         if (!(await confirm({
+            ...(await impact()),
             title: t('Publicar o curso?'),
             body: c.status === 'soon' && c.waiting > 0
                 ? t('Fica logo visível no catálogo e os alunos podem inscrever-se. As :n pessoas que pediram aviso recebem um email.', { n: c.waiting })
@@ -315,20 +339,22 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
 
     // Curso publicado: as alterações só chegam aos alunos aqui, depois de confirmar
     const publishChanges = async () => {
+        const what = await impact();
         if (!(await confirm({
-            title: t('Publicar as alterações?'),
-            body: t('Os alunos passam a ver o curso com estas alterações.'),
-            action: t('Publicar alterações'),
+            title: held ? t('Enviar as alterações aos inscritos?') : t('Publicar as alterações?'),
+            body: what.list ? undefined : t('Os alunos passam a ver o curso com estas alterações.'),
+            action: held ? t('Enviar aos inscritos') : t('Publicar alterações'),
+            ...what,
         }))) return;
         setPublishing(true);
         const ok = await flush();
         setPublishing(false);
-        if (ok) flashDone(t('Alterações publicadas. Os alunos já as veem.'));
+        if (ok) flashDone(held ? t('Alterações enviadas. Os inscritos já as veem.') : t('Alterações publicadas. Os alunos já as veem.'));
     };
     const discardChanges = async () => {
         if (!(await confirm({
             title: t('Descartar as alterações?'),
-            body: t('O curso volta a ficar como está publicado. As alterações que não publicaste perdem-se.'),
+            body: held ? t('O curso volta a ficar como os inscritos o veem. As alterações que não enviaste perdem-se.') : t('O curso volta a ficar como está publicado. As alterações que não publicaste perdem-se.'),
             action: t('Descartar'),
             danger: true,
         }))) return;
@@ -355,9 +381,9 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
     const saveLabel = {
         new: t('Começa a preencher. Fica guardado sozinho.'),
         pending: t('Alterações por guardar…'),
-        saving: live ? t('A publicar…') : t('A guardar…'),
-        saved: live ? t('Publicado · sem alterações por publicar') : t('Rascunho guardado'),
-        changes: t('Alterações por publicar. Os alunos ainda veem a versão anterior.'),
+        saving: held ? t('A enviar…') : live ? t('A publicar…') : t('A guardar…'),
+        saved: held ? t('Fora do catálogo. Os inscritos veem a versão atual.') : live ? t('Publicado · sem alterações por publicar') : t('Rascunho guardado'),
+        changes: held ? t('Alterações por enviar. Os inscritos ainda veem a versão anterior.') : t('Alterações por publicar. Os alunos ainda veem a versão anterior.'),
         error: saveError,
     }[save];
     const statusLabel = activeUploads.count > 0 && save !== 'error' ? t('A carregar ficheiro… não feches a página.') : saveLabel;
@@ -420,8 +446,8 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                         <span className={save === 'error' ? 'text-live-ink' : ''}>{statusLabel}</span>
                     </div>
                     {/* Publicar: nada chega aos alunos sem carregar aqui (2026-11-26) */}
-                    <div className={`flex-none items-center gap-2 lg:mt-3 lg:flex lg:flex-col lg:items-stretch ${live ? 'hidden' : 'flex'}`}>
-                        {live ? (
+                    <div className={`flex-none items-center gap-2 lg:mt-3 lg:flex lg:flex-col lg:items-stretch ${published ? 'hidden' : 'flex'}`}>
+                        {published ? (
                             <>
                                 <button type="button" onClick={publishChanges} disabled={save !== 'changes' && save !== 'error' || publishing}
                                     className="ui-btn ui-btn-accent justify-center whitespace-nowrap disabled:opacity-40">
@@ -453,6 +479,14 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                 </aside>
 
                 <section className="min-w-0">
+                    {/* Fora do catálogo, mas com inscritos: o que falta enviar-lhes (no telemóvel é a barra do fundo) */}
+                    {held && unsaved && (
+                        <div className="mb-3 hidden flex-wrap items-center gap-x-5 gap-y-2 bg-ink px-4 py-3 text-[14.5px] text-on-ink lg:flex">
+                            <span className="flex-1">{students === 1 ? t('Alterações por enviar. O aluno inscrito ainda vê a versão anterior.') : t('Alterações por enviar. Os :n inscritos ainda veem a versão anterior.', { n: students })}</span>
+                            <button type="button" onClick={discardChanges} disabled={publishing} className="py-1 font-display text-[13.5px] font-semibold underline-offset-4 hover:underline">{t('Descartar')}</button>
+                            <button type="button" onClick={publishChanges} disabled={publishing} className="ui-btn ui-btn-accent whitespace-nowrap disabled:opacity-40">{publishing ? t('A enviar…') : t('Enviar aos inscritos')}</button>
+                        </div>
+                    )}
                     {uploadError && (
                         <p role="alert" className="mb-3 flex items-start gap-3 bg-live/10 px-4 py-2.5 text-sm text-live-ink">
                             <span className="flex-1">{uploadError}</span>
@@ -467,7 +501,9 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                     )}
                     {backup && (
                         <p className="mb-3 flex flex-wrap items-center gap-3 bg-accent/15 px-4 py-3 text-[13.5px]">
-                            <span className="flex-1">{t('Tens alterações por publicar guardadas neste computador (:date). Os alunos ainda não as veem.', { date: new Date(backup.at).toLocaleString() })}</span>
+                            <span className="flex-1">{held
+                                ? t('Tens alterações por enviar guardadas neste computador (:date). Os inscritos ainda não as veem.', { date: new Date(backup.at).toLocaleString() })
+                                : t('Tens alterações por publicar guardadas neste computador (:date). Os alunos ainda não as veem.', { date: new Date(backup.at).toLocaleString() })}</span>
                             <button type="button" onClick={recoverBackup} className="font-display text-[13px] font-bold text-accent-ink hover:text-ink">{t('Recuperar')}</button>
                             <button type="button" onClick={dropBackup} className="font-display text-[13px] font-semibold text-muted hover:text-live-ink">{t('Descartar')}</button>
                         </p>
@@ -495,6 +531,8 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                             onPreview={onPreview}
                             hasChanges={save === 'changes' || (live && save === 'error')}
                             onPublishChanges={publishChanges}
+                            students={students}
+                            onDo={doItem}
                         />
                     )}
 
@@ -521,7 +559,7 @@ export default function CourseEditor({ course, categories, library, shortMax, ca
                                 {t('Descartar')}
                             </button>
                             <button type="button" onClick={publishChanges} disabled={publishing} className="ui-btn ui-btn-accent whitespace-nowrap disabled:opacity-40">
-                                {publishing ? t('A publicar…') : t('Publicar alterações')}
+                                {publishing ? (held ? t('A enviar…') : t('A publicar…')) : held ? t('Enviar aos inscritos') : t('Publicar alterações')}
                             </button>
                         </>
                     ) : <p role="status" className="py-2 text-[13px] font-semibold text-success-ink">{done}</p>}

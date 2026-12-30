@@ -157,6 +157,21 @@ function TimeLeft({ endsAt }) {
     return <span className={`ax-time ${secs <= 120 ? 'low' : ''}`} ><span aria-hidden="true">{clock(secs)}</span><span className="sr-only">{t('Faltam :time', { time: clock(secs) })}</span></span>;
 }
 
+/** Os minutos do curso estão a acabar (2026-12-30): avisa a meio da conversa, a partir dos minutos que a Administração definiu. */
+function MinutesLow({ endAt, warn }) {
+    const left = () => Math.max(0, Math.ceil((new Date(endAt).getTime() - Date.now()) / 60000));
+    const [mins, setMins] = useState(left);
+    useEffect(() => {
+        const id = setInterval(() => setMins(left()), 5000);
+        return () => clearInterval(id);
+    }, [endAt]); // eslint-disable-line react-hooks/exhaustive-deps
+    return (
+        <p className="ax-low" role="status">
+            {mins > 0 && mins <= warn ? (mins === 1 ? t('Resta 1 minuto de avatar neste curso.') : t('Restam :n minutos de avatar neste curso.', { n: mins })) : ''}
+        </p>
+    );
+}
+
 /** Só voz (2026-12-13): a foto do avatar ao centro, um anel quando ele fala e a legenda da última frase. */
 function VoiceStage({ s }) {
     const live = s.status === 'live';
@@ -201,6 +216,7 @@ export function AvatarCallView({ onClose }) {
                 {!s.voice && s.selfVideo && s.cam && <Video track={s.selfVideo} className="ax-self" mirror />}
                 {s.conv?.endsAt && s.status === 'live' && <TimeLeft endsAt={s.conv.endsAt} />}
             </div>
+            {s.status === 'live' && s.conv?.minutesEndAt && s.conv.warn > 0 && <MinutesLow endAt={s.conv.minutesEndAt} warn={s.conv.warn} />}
             <div className="ax-bar">
                 {busy ? (
                     <>
@@ -262,6 +278,7 @@ export function AvatarStart({ avatar, block = true, hint = true }) {
             <AvatarModes label={t('Falar com :name', { name: avatar.name || 'Alex' })}
                 onPick={(mode) => startAvatar({ place: avatar.place, lesson: avatar.lesson, course: avatar.courseSlug, name: avatar.name, photo: avatar.photo, mode })} />
             {hint && <p className="ax-hint">{t('Ainda tens :n de :total minutos de avatar neste curso.', { n: left, total: avatar.total ?? 30 })}</p>}
+            {left <= (avatar.warn ?? 0) && <AvatarBuy avatar={avatar} soft lead={hint ? null : left === 1 ? t('Resta 1 minuto de avatar neste curso.') : t('Restam :n minutos de avatar neste curso.', { n: left })} />}
         </>
     );
 }
@@ -288,7 +305,8 @@ const euro = (v) => new Intl.NumberFormat(document.documentElement.lang || 'pt-P
  * Compra de um pacote de minutos de avatar para o curso (avatar.shop): os minutos servem só nesse curso. Fica um pedido
  * à espera do pagamento; confirmado, os minutos entram. Quem ainda não tem NIF indica-o aqui (fica no perfil).
  */
-export function AvatarBuy({ avatar, lead }) {
+// soft: ainda há minutos, mas poucos; o botão fica discreto, ao lado dos de começar a conversa
+export function AvatarBuy({ avatar, lead, soft = false }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [nif, setNif] = useState('');
@@ -326,9 +344,9 @@ export function AvatarBuy({ avatar, lead }) {
                     <button type="button" className="ax-pack-x" onClick={() => setOpen(false)}>{t('Cancelar')}</button>
                 </div>
             ) : (
-                <button type="button" className="ui-btn ui-btn-accent" onClick={() => setOpen(true)}>{t('Comprar minutos')}</button>
+                <button type="button" className={`ui-btn ${soft ? 'ui-btn-soft ui-btn-sm self-start' : 'ui-btn-accent'}`} onClick={() => setOpen(true)}>{t('Comprar minutos')}</button>
             )}
-            <p className="ax-hint">{t('Os minutos comprados servem só neste curso.')}</p>
+            {(open || !soft) && <p className="ax-hint">{open ? t('Preços com IVA incluído. Os minutos servem só neste curso.') : t('Os minutos comprados servem só neste curso.')}</p>}
         </>
     );
 }

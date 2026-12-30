@@ -228,12 +228,18 @@ function Detail({ c, owned, pending, guest, onClose }) {
                             <h2 id="cc-d-title">{c.title}</h2>
                         </div>
                         <div className="cc-stats">
-                            <span><small>{t('Duração')}</small><b>{dur(c.minutes) ?? '—'}</b></span>
+                            {/* Com o tempo de estudo indicado pelo formador, separa-se do tempo dos vídeos (lote 13) */}
+                            {c.studyHours ? <>
+                                {c.videoMinutes > 0 && <span><small>{t('Vídeos')}</small><b>{dur(c.videoMinutes)}</b></span>}
+                                <span><small>{t('Tempo de estudo')}</small><b>{t('cerca de :time', { time: dur(c.minutes) })}</b></span>
+                            </> : <span><small>{t('Duração')}</small><b>{dur(c.minutes) ?? '—'}</b></span>}
                             <span><small>{c.onlyLessons ? t('Aulas') : t('Atividades')}</small><b>{c.lessons}</b></span>
                             <span><small>{t('Módulos')}</small><b>{(c.modules || []).length}</b></span>
-                            <span><small>{t('Formador')}</small><b>{c.instructor || t('A definir')}</b></span>
+                            {!(c.studyHours && c.videoMinutes > 0) && <span><small>{t('Formador')}</small><b>{c.instructor || t('A definir')}</b></span>}
                         </div>
+                        {c.studyHours && c.videoMinutes > 0 && <p className="cc-by">{t('Formador')}: <b>{c.instructor || t('A definir')}</b></p>}
                         {c.description && <p className="cc-short">{c.description}</p>}
+                        {c.prerequisites && <div className="cc-before"><h3>{t('O que precisas de saber antes')}</h3><p>{c.prerequisites}</p></div>}
                         {c.sample && !guest && !owned[c.id] !== undefined && (
                             <Link className="cc-sample" href={`/plataforma/cursos/${encodeURIComponent(c.slug)}/aulas/${c.sample}`}>{t('Ver aula de amostra grátis')} →</Link>
                         )}
@@ -258,7 +264,7 @@ function Detail({ c, owned, pending, guest, onClose }) {
                 <div className="cc-d-foot">
                     {owned[c.id] !== undefined
                         ? <span><small>{t('Progresso')}</small><b>{owned[c.id]}%</b></span>
-                        : <span><small>{t('Preço')}</small><b>{euro(c.price)}</b></span>}
+                        : <span><small>{c.price > 0 ? t('Preço com IVA') : t('Preço')}</small><b>{euro(c.price)}</b></span>}
                     <FootAction c={c} owned={owned} pending={pending} guest={guest} />
                 </div>
             </aside>

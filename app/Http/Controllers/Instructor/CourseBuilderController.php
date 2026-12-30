@@ -5,6 +5,13 @@ namespace App\Http\Controllers\Instructor;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\Certificate;
+use App\Models\LessonCaption;
+use App\Models\LessonProgress;
+use App\Models\Quiz;
+use App\Models\QuizAttempt;
+use App\Support\AvatarRules;
+use App\Support\Captions;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\User;
@@ -166,6 +173,57 @@ class CourseBuilderController extends Controller
         return back()->with('status', $wasSoon
             ? __('O curso voltou a rascunho e saiu do catálogo. Os pedidos de aviso ficam guardados para quando o publicares.')
             : __('O curso voltou a rascunho e saiu do catálogo. Quem já está inscrito continua a ter acesso.'));
+    }
+
+    /**
+     * Números para o resumo antes de enviar alterações a quem já está inscrito (lote 13): quantos inscritos e
+     * certificados, quantos fizeram cada atividade e quantos já responderam a cada teste. O editor junta-lhes o que mudou.
+     */
+    public function impact(Course $course): JsonResponse
+    {
+        Gate::authorize('update', $course);
+        $students = $course->enrollments()->whereHas('user')->pluck('user_id')->unique();
+        $lessonIds = Lesson::whereIn('module_id', $course->modules()->select('id'))->pluck('id');
+        $quizzes = Quiz::whereIn('lesson_id', $lessonIds)->orWhere('course_id', $course->id)->get(['id', 'lesson_id']);
+        $tries = QuizAttempt::whereIn('quiz_id', $quizzes->modelKeys())->whereIn('user_id', $students)
+            ->selectRaw('quiz_id, COUNT(DISTINCT user_id) as people')->groupBy('quiz_id')->pluck('people', 'quiz_id');
+
+        return response()->json([
+            'students' => $students->count(),
+            'certificates' => Certificate::where('course_id', $course->id)->whereIn('user_id', $students)->where('status', 'valid')->distinct()->count('user_id'),
+            'done' => (object) LessonProgress::whereIn('lesson_id', $lessonIds)->whereIn('user_id', $students)->where('status', 'completed')
+                ->selectRaw('lesson_id, COUNT(*) as people')->groupBy('lesson_id')->pluck('people', 'lesson_id')->map(fn ($n) => (int) $n)->all(),
+            'tests' => (object) $quizzes->whereNotNull('lesson_id')->mapWithKeys(fn (Quiz $q) => [$q->lesson_id => (int) ($tries[$q->id] ?? 0)])->filter()->all(),
+            'final' => (int) ($tries[$quizzes->firstWhere('lesson_id', null)?->id] ?? 0),
+        ]);
+    }
+
+    /** Legendas de um vídeo (.srt ou .vtt): guarda-as sempre em .vtt, na pasta de anexos de quem as carrega. */
+    public function uploadCaptions(Request $request): JsonResponse
+    {
+        Gate::authorize('create', Course::class);
+        $file = $request->validate([
+            'file' => ['required', 'file', 'extensions:srt,vtt', 'max:'.Captions::MAX_KB],
+        ], [
+            'file.extensions' => __('As legendas têm de ser um ficheiro .srt ou .vtt.'),
+            'file.max' => __('O ficheiro de legendas não pode ter mais de 1 MB.'),
+        ])['file'];
+        $vtt = Captions::toVtt((string) $file->get());
+        if ($vtt === null) {
+            return response()->json(['message' => __('Não encontrámos legendas neste ficheiro. Confirma se abre como texto e se tem os tempos (00:00:01,000 --> 00:00:04,000).')], 422);
+        }
+        $path = CourseBuilder::UPLOAD_DIR.'/'.CourseBuilder::attachmentDir($request->user()->id).'/'.Str::random(40).'.vtt';
+        if (! CourseFiles::disk()->put($path, $vtt)) {
+            return $this->notStored();
+        }
+
+        return response()->json(['path' => $path, 'url' => '/storage/'.$path, 'name' => Str::limit($file->getClientOriginalName(), 195, '')]);
+    }
+
+    /** Guia de uma página: como fazer um PDF que todos conseguem ler. */
+    public function pdfGuide(): Response
+    {
+        return Inertia::render('Instructor/PdfGuide');
     }
 
     public function destroy(Course $course): RedirectResponse
@@ -523,6 +581,8 @@ class CourseBuilderController extends Controller
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'library' => self::library(),
             'shortMax' => CourseBuilder::SHORT_MAX,
+            // Tentativas quando o formador não escolhe: nos testes escritos e nos de avatar; e o máximo nos de avatar
+            'attempts' => ['quiz' => LearningService::ATTEMPTS, 'avatar' => AvatarRules::all()['attempts'], 'avatarMax' => AvatarRules::MAX_ATTEMPTS],
             // Avatar: o formador liga-o nos seus cursos; o admin e o gestor de cursos também o bloqueiam
             'canAvatar' => (bool) (request()->user()?->canDo('cursos.avatar') || request()->user()?->canDo('cursos.avatar.gerir')),
             'canManageAvatar' => (bool) request()->user()?->canDo('cursos.avatar.gerir'),
@@ -548,6 +608,7 @@ class CourseBuilderController extends Controller
             'learning_outcomes.*' => ['nullable', 'string', 'max:200'],
             'prerequisites' => ['nullable', 'string', 'max:255'],
             'audience' => ['nullable', 'string', 'max:255'],
+            'study_hours' => ['nullable', 'integer', 'between:0,999'],
             'is_free' => ['boolean'],
             'price' => ['nullable', 'numeric', 'min:0', 'max:99999'],
             'access_months' => ['nullable', Rule::in(CourseBuilder::ACCESS_MONTHS)],
@@ -586,6 +647,7 @@ class CourseBuilderController extends Controller
             'final_mode' => ['nullable', Rule::in(['questions', 'avatar', 'none'])],
             'final_pass' => ['nullable', 'integer', 'between:0,100'],
             'final_minutes' => ['nullable', 'integer', 'between:1,120'],
+            'final_attempts' => ['nullable', 'integer', 'between:1,10'],
             'final_prompt' => ['nullable', 'string', 'max:2000'],
             'final_pal_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
             'final_weight' => ['nullable', 'integer', 'between:0,100'],
@@ -600,9 +662,12 @@ class CourseBuilderController extends Controller
             'final_quiz.*.options' => ['array', 'max:8'],
             'final_quiz.*.options.*' => ['nullable', 'string', 'max:300'],
             'final_quiz.*.correct' => ['integer', 'min:0'],
+            'final_quiz.*.explanation' => ['nullable', 'string', 'max:500'],
+            'final_quiz.*.review' => ['nullable', 'string', 'max:40'],
             'modules.*.lessons.*.parts' => ['sometimes', 'array', 'max:4'],
             'modules.*.lessons.*.parts.*' => ['string'], // as que não são partes da aula são ignoradas (CourseBuilder)
             'modules.*.lessons.*.evaluation' => ['nullable', Rule::in(Lesson::EVALUATIONS)],
+            'modules.*.lessons.*.max_attempts' => ['nullable', 'integer', 'between:1,10'],
             'modules.*.lessons.*.evaluation_prompt' => ['nullable', 'string', 'max:2000'],
             'modules.*.lessons.*.evaluation_pal_id' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
             'modules.*.lessons.*.url' => ['nullable', 'string', 'max:500'],
@@ -620,6 +685,12 @@ class CourseBuilderController extends Controller
             'modules.*.lessons.*.quiz.*.options' => ['array', 'max:8'],
             'modules.*.lessons.*.quiz.*.options.*' => ['nullable', 'string', 'max:300'],
             'modules.*.lessons.*.quiz.*.correct' => ['integer', 'min:0'],
+            'modules.*.lessons.*.quiz.*.explanation' => ['nullable', 'string', 'max:500'],
+            'modules.*.lessons.*.quiz.*.review' => ['nullable', 'string', 'max:40'],
+            'modules.*.lessons.*.captions' => ['sometimes', 'array', 'max:'.count(LessonCaption::LANGS)],
+            'modules.*.lessons.*.captions.*.lang' => ['required', Rule::in(LessonCaption::LANGS)],
+            'modules.*.lessons.*.captions.*.path' => ['required', 'string', 'max:300'],
+            'modules.*.lessons.*.captions.*.name' => ['nullable', 'string', 'max:255'],
             'modules.*.lessons.*.checks' => ['array', 'max:5'],
             'modules.*.lessons.*.checks.*.key' => ['nullable', 'string', 'max:40'],
             'modules.*.lessons.*.checks.*.id' => ['nullable', 'integer'],

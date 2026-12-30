@@ -177,3 +177,7 @@ video.ax-avatar { object-fit: contain; object-position: center; }
 .ax-cap { margin: 0; max-width: 320px; font-size: 14.5px; line-height: 1.5; color: rgba(255, 255, 255, .88); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .ax-stage-voice .ax-note { z-index: 2; }
 @media (prefers-reduced-motion: reduce) { .ax-voice .ax-orb::before, .ax-voice .ax-orb::after, .ax-voice .ax-wave i { animation: none !important; } .ax-voice.talking .ax-orb::before { opacity: .9; } }
+
+/* Aviso de que os minutos do curso estão a acabar, por baixo do vídeo da conversa (2026-12-30) */
+.ax-low { margin: 0; padding: 7px 14px; background: var(--color-accent); color: #111; font-size: 13px; font-weight: 600; }
+.ax-low:empty { display: none; }

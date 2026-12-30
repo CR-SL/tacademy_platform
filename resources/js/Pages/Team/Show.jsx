@@ -18,7 +18,7 @@ function Person({ team, report, member, course, onAction }) {
         <div className="pn-detail">
             <div className="pn-p-top">
                 <div>
-                    <span className="pn-lab">{team.name}{member.leader ? t(' · Team leader') : ''}</span>
+                    <span className="pn-lab">{team.name}{member.leader ? t(' · Responsável de equipa') : ''}</span>
                     <h3 className="pn-disp">{member.name}</h3>
                     <small>{member.email}{s.last ? t(' · Última atividade :last', { last: s.last }) : ''}</small>
                 </div>

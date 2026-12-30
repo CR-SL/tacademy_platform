@@ -87,6 +87,23 @@ class AvatarTest extends TestCase
         return $c->lessons()->first();
     }
 
+    public function test_tests_done_with_the_avatar_show_in_assessments_without_a_score(): void
+    {
+        $u = User::factory()->create(['role_id' => Role::where('name', 'aluno')->value('id')]);
+        Enrollment::create(['user_id' => $u->id, 'course_id' => $this->diag->id, 'source' => 'manual', 'enrolled_at' => now()]);
+        $lesson = $this->diag->lessons()->first();
+        $talk = fn (string $place, string $status = 'ended') => AvatarConversation::create(['user_id' => $u->id, 'course_id' => $this->diag->id, 'lesson_id' => $lesson->id, 'place' => $place, 'tavus_id' => Str::random(8), 'status' => $status, 'ended_at' => now()]);
+        $talk('teste');
+        $talk('teste');
+        $talk('avaliacao');
+        $talk('avaliacao', 'failed'); // falhou: não conta
+        $talk('aula'); // dúvidas: não é um teste
+
+        $this->actingAs($u)->get('/plataforma/avaliacoes')->assertInertia(fn ($p) => $p->has('results', 2)
+            ->where('results', fn ($r) => collect($r)->firstWhere('final', false)['talks'] === 2 && collect($r)->firstWhere('final', true)['talks'] === 1
+                && collect($r)->every(fn ($x) => $x['avatar'] && ! isset($x['score']))));
+    }
+
     public function test_the_alex_shows_on_home_assessments_and_lessons_of_his_course(): void
     {
         $u = $this->student($this->diag, $this->other);
@@ -435,6 +452,46 @@ class AvatarTest extends TestCase
         // O teste não gastou: continuam 20 minutos
         $this->actingAs($u)->get("/plataforma/cursos/{$this->diag->slug}/aulas/{$rp->ulid}")->assertInertia(fn ($p) => $p->where('avatar.left', 20));
     }
+
+    public function test_avatar_tests_have_a_limit_of_attempts(): void
+    {
+        config(['services.tavus.test_attempts' => 2]);
+        $u = $this->student($this->diag);
+        $lesson = $this->lessonOf($this->diag);
+        $start = fn () => $this->actingAs($u)->postJson('/plataforma/avatar/conversas', ['place' => 'avaliacao', 'lesson' => $lesson->ulid]);
+
+        $start()->assertCreated()->assertJsonPath('minutesEndAt', null);
+        $this->travel(30)->seconds(); // a ligação caiu: não gasta uma tentativa
+        $start()->assertCreated();
+        $this->travel(5)->minutes();
+        $start()->assertCreated();
+        $this->travel(5)->minutes();
+        $start()->assertStatus(409);
+        $this->get("/plataforma/cursos/{$this->diag->slug}/aulas/{$lesson->ulid}")
+            ->assertInertia(fn ($p) => $p->where('avatar.evaluation.used', 2)->where('avatar.evaluation.max', 2)->where('avatar.left', 30));
+
+        // O formador deu mais uma neste curso: vale a dele
+        $this->diag->update(['final_attempts' => 9]); // com avatar, nunca mais de 3
+        $start()->assertCreated();
+        $this->travel(5)->minutes();
+        $start()->assertStatus(409);
+        $this->diag->update(['final_attempts' => null]);
+
+    }
+
+    public function test_an_avatar_test_lasts_15_minutes_or_what_the_trainer_chose_up_to_60(): void
+    {
+        $minutes = fn (int $m) => app(AvatarService::class)->minutesFor('teste', $this->diag, new Lesson(['duration_seconds' => $m * 60]));
+        $this->assertSame([15, 25, 60], [$minutes(0), $minutes(25), $minutes(90)]);
+    }
+
+    public function test_a_doubts_call_says_when_the_course_minutes_end(): void
+    {
+        $this->freezeSecond();
+        $this->actingAs($this->student($this->diag))->postJson('/plataforma/avatar/conversas', ['place' => 'inicio'])
+            ->assertCreated()->assertJsonPath('warn', 5)->assertJsonPath('minutesEndAt', now()->addMinutes(30)->toIso8601String());
+    }
+
     public function test_a_tavus_failure_does_not_spend_minutes(): void
     {
         Http::swap(new HttpFactory);

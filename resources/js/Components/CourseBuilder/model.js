@@ -24,6 +24,7 @@ export function blankCourse() {
         learning_outcomes: [''],
         prerequisites: '',
         audience: '',
+        study_hours: '',
         is_free: false,
         price: '',
         access_months: null,
@@ -40,6 +41,7 @@ export function blankCourse() {
         final_mode: 'none',
         final_pass: 70,
         final_minutes: 15,
+        final_attempts: '', // '' = o valor da plataforma
         final_prompt: '',
         final_pal_id: '',
         final_weight: 50,
@@ -59,11 +61,11 @@ export const lessonCount = (c) => c.modules.reduce((a, m) => a + m.lessons.lengt
 // Atividade nova (fase 2, 2026-11-27): aula, teste, exercício ou roleplay
 export const blankLessonData = () => ({
     key: newKey(), id: null, kind: 'aula', title: '', type: 'video_link', parts: ['video'], evaluation: 'none', evaluation_prompt: '',
-    evaluation_pal_id: '', roleplay_role: '', graded: false, weighted: false,
-    url: '', minutes: '', body: '', attachments: [], quiz: [], checks: [],
+    evaluation_pal_id: '', roleplay_role: '', graded: false, weighted: false, max_attempts: '',
+    url: '', minutes: '', body: '', attachments: [], captions: [], quiz: [], checks: [],
 });
 
-const newQuestion = () => ({ key: newKey(), id: null, question: '', points: 1, options: ['', ''], option_ids: [null, null], correct: 0 });
+const newQuestion = () => ({ key: newKey(), id: null, question: '', points: 1, options: ['', ''], option_ids: [null, null], correct: 0, explanation: '', review: '' });
 
 export function blankActivity(kind) {
     const l = blankLessonData();
@@ -107,6 +109,31 @@ export function lessonMissing(l) {
         if (!l.body.trim()) miss.push(t('situação'));
     }
     return miss;
+}
+
+/**
+ * «Recomendado» antes de publicar (lote 13, 2026-12-30): avisa, nunca impede. Só devolve o que falta:
+ * { id, text, why, step, lesson } (lesson: a aula que o «Fazer» abre).
+ */
+export function recommendations(c) {
+    const lessons = c.modules.flatMap((m, mi) => m.lessons.map((l, li) => ({ n: `${mi + 1}.${li + 1}`, l })));
+    const list = [];
+    if (!(c.learning_outcomes ?? []).some((x) => x.trim())) list.push({ id: 'goals', step: 0, text: t('Objetivos do curso'), why: t('O aluno sabe o que vai aprender.') });
+    if (!(c.prerequisites ?? '').trim()) list.push({ id: 'pre', step: 0, text: t('Pré-requisitos'), why: t('Evita inscrições de quem ainda não tem as bases.') });
+    const mute = lessons.filter(({ l }) => (l.parts ?? []).includes('video') && isUploadedVideo(l.url) && !(l.captions ?? []).length);
+    if (mute.length) list.push({
+        id: 'captions', step: 1, lesson: mute[0].l.key, why: t('Para quem não ouve ou está na oficina com barulho.'),
+        text: mute.length === 1 ? t('Legendas no vídeo :n', { n: mute[0].n })
+            : t('Legendas em :n vídeos: :list', { n: mute.length, list: mute.slice(0, 6).map((x) => x.n).join(', ') + (mute.length > 6 ? '…' : '') }),
+    });
+    const blank = (qs) => (qs ?? []).filter((q) => !(q.explanation ?? '').trim()).length;
+    const tests = lessons.filter(({ l }) => l.evaluation === 'quiz' && blank(l.quiz));
+    const missing = tests.reduce((a, { l }) => a + blank(l.quiz), 0) + (c.final_mode === 'questions' ? blank(c.final_quiz) : 0);
+    if (missing) list.push({
+        id: 'explain', step: tests.length ? 1 : 3, lesson: tests[0]?.l.key, why: t('Ajuda o aluno a perceber o erro no fim.'),
+        text: missing === 1 ? t('Explicação em 1 pergunta') : t('Explicação em :n perguntas', { n: missing }),
+    });
+    return list;
 }
 
 export const lessonComplete = (l) => lessonMissing(l).filter((m) => m !== t('minutos do vídeo')).length === 0;

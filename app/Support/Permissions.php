@@ -36,7 +36,7 @@ class Permissions
     public const ROLES = [
         'aluno' => ['Aluno', 'Vê o catálogo, compra e faz cursos.'],
         'formador' => ['Formador', 'Cria cursos no editor e acompanha os seus alunos.'],
-        'team_leader' => ['Team leader', 'Acompanha a equipa da sua empresa.'],
+        'team_leader' => ['Responsável de equipa', 'Acompanha a equipa da sua empresa.'],
         'gestor_cursos' => ['Gestor de cursos', 'Trata pedidos, equipas e compras.'],
         'admin' => ['Admin', 'Tem acesso a tudo.'],
     ];

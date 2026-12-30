@@ -179,14 +179,14 @@ function NotificationSettings() {
             <label className="mt-5 flex cursor-pointer items-start gap-3">
                 <input type="checkbox" className="ui-check mt-0.5" checked={on} onChange={(e) => change(e.target.checked)} />
                 <span>
-                    <b className="block text-[15px] font-semibold">{t('Lembretes do team leader')}</b>
-                    <span className="block text-[13px] text-muted">{t('Quando o team leader da tua equipa te lembra de continuar um curso.')}</span>
+                    <b className="block text-[15px] font-semibold">{t('Lembretes do responsável de equipa')}</b>
+                    <span className="block text-[13px] text-muted">{t('Quando o responsável da tua equipa te lembra de continuar um curso.')}</span>
                 </span>
             </label>
 
             <p className={`mt-4 text-[13px] ${state === 'error' ? 'text-live-ink' : 'text-muted'}`} aria-live="polite">
                 {state === 'saving' && t('A guardar…')}
-                {state === 'saved' && (on ? t('Guardado. Vais receber os lembretes.') : t('Guardado. Deixas de receber os lembretes; o team leader vê que os desligaste.'))}
+                {state === 'saved' && (on ? t('Guardado. Vais receber os lembretes.') : t('Guardado. Deixas de receber os lembretes; o responsável de equipa vê que os desligaste.'))}
                 {state === 'error' && t('Não foi possível guardar. Tenta outra vez.')}
             </p>
         </div>

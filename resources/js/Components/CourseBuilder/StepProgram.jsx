@@ -6,7 +6,8 @@ import { VideoStates } from './videoStates';
 import { bunnyGuid, formatBytes, formatMinutes, isUploadedVideo } from './format';
 import { tusUpload } from './tusUpload';
 import { blankActivity, blankLessonData, lessonMissing, newKey, totalMinutes } from './model';
-import { ExerciseEditor, RoleplayEditor, TestEditor } from './Activities';
+import CaptionsEditor from './CaptionsEditor';
+import { AVATAR_MAX, AVATAR_MIN, ExerciseEditor, RoleplayEditor, TestEditor } from './Activities';
 
 import { t } from '@/i18n';
 
@@ -248,6 +249,8 @@ const filled = {
 function LessonEditor({ l, set, upload, confirm, c, canAvatar }) {
     const id = `l-${l.key}`;
     const parts = l.parts ?? [];
+    const avatarTest = l.kind === 'teste' && l.evaluation === 'avatar';
+    const maxMin = avatarTest || l.kind === 'roleplay' ? AVATAR_MAX : 600;
 
     const togglePart = async (k) => {
         if (parts.includes(k)) {
@@ -271,14 +274,14 @@ function LessonEditor({ l, set, upload, confirm, c, canAvatar }) {
                     <input id={`${id}-t`} className={inputCls} value={l.title} maxLength={200} placeholder={t('Ex.: Introdução ao sistema')}
                         onChange={(e) => set((x) => { x.title = e.target.value; })} />
                 </Field>
-                <Field label={t('Duração (min)')} id={`${id}-m`} className="mb-5">
-                    <input id={`${id}-m`} type="number" min="0" max="600" className={inputCls} value={l.minutes} placeholder="10"
-                        onChange={(e) => set((x) => { x.minutes = e.target.value === '' ? '' : Math.max(0, Math.min(600, parseInt(e.target.value, 10) || 0)); })} />
+                <Field label={t('Duração (min)')} id={`${id}-m`} className="mb-5" hint={avatarTest ? t('Podes aumentar até :n.', { n: AVATAR_MAX }) : undefined}>
+                    <input id={`${id}-m`} type="number" min="0" max={maxMin} className={inputCls} value={l.minutes} placeholder={avatarTest ? String(AVATAR_MIN) : '10'}
+                        onChange={(e) => set((x) => { x.minutes = e.target.value === '' ? '' : Math.max(0, Math.min(maxMin, parseInt(e.target.value, 10) || 0)); })} />
                 </Field>
             </div>
 
-            {l.kind === 'teste' && <TestEditor l={l} set={set} canAvatar={canAvatar} id={id} />}
-            {l.kind === 'exercicio' && <ExerciseEditor l={l} set={set} id={id} attachments={<Attachments l={l} set={set} upload={upload} />} />}
+            {l.kind === 'teste' && <TestEditor l={l} set={set} c={c} canAvatar={canAvatar} id={id} />}
+            {l.kind === 'exercicio' && <ExerciseEditor l={l} set={set} c={c} id={id} attachments={<Attachments l={l} set={set} upload={upload} />} />}
             {l.kind === 'roleplay' && <RoleplayEditor l={l} set={set} canAvatar={canAvatar} id={id} />}
             {(l.kind ?? 'aula') === 'aula' && <>
             <span className="mb-1.5 block font-display text-[13px] font-semibold uppercase tracking-[0.04em]">
@@ -307,6 +310,7 @@ function LessonEditor({ l, set, upload, confirm, c, canAvatar }) {
                 <Block title={t('Vídeo')} onRemove={() => togglePart('video')}
                     hint={t('A aula fica concluída quando o aluno vê 90% do vídeo. Indica os minutos acima.')}>
                     <VideoUpload l={l} set={set} />
+                    {isUploadedVideo(l.url) && <CaptionsEditor l={l} set={set} />}
                     <div className="mt-4"><ChecksEditor l={l} set={set} /></div>
                 </Block>
             )}
@@ -540,7 +544,7 @@ function VideoUpload({ l, set }) {
                                 <input type="file" accept="video/mp4,video/webm,.mp4,.webm" className="sr-only" onChange={(e) => { send(e.target.files[0]); e.target.value = ''; }} />
                             </label>
                         )}
-                        <button type="button" onClick={() => { setSwapping(false); set((x) => { x.url = ''; }); }} className="font-display text-[13px] font-semibold text-muted hover:text-live-ink">{t('Remover')}</button>
+                        <button type="button" onClick={() => { setSwapping(false); set((x) => { x.url = ''; x.captions = []; }); }} className="font-display text-[13px] font-semibold text-muted hover:text-live-ink">{t('Remover')}</button>
                     </span>
                 </div>
             )}
@@ -658,6 +662,9 @@ function Attachments({ l, set, bare, main = bare }) {
                     onAdd={(a) => { set((x) => { x.attachments.push(a); }); setLinking(false); }} />
             )}
             {err && <p className="text-[13px] text-live-ink">{err}</p>}
+            <a href="/formador/guia-pdf" target="_blank" rel="noopener" className="self-start py-1 text-[13px] font-semibold text-muted underline underline-offset-4 hover:text-ink">
+                {t('Como fazer um PDF que todos conseguem ler')}<span className="sr-only"> {t('(abre num separador novo)')}</span>
+            </a>
         </div>
     );
 }

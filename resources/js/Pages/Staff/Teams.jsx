@@ -39,7 +39,7 @@ export default function Teams({ teams, individuals, newRequests }) {
                 {tab === 'equipas' ? (
                     teams.length ? (
                         <table className="bo-cards bo-cards-two w-full border-collapse text-[15px]">
-                            <thead><tr><Th>{t('Empresa')}</Th><Th>{t('Team leader')}</Th><Th className="hidden lg:table-cell">{t('Cursos')}</Th><Th>{t('Lugares')}</Th><Th>{t('Concluídos')}</Th><Th className="hidden md:table-cell">{t('Criada')}</Th></tr></thead>
+                            <thead><tr><Th>{t('Empresa')}</Th><Th>{t('Responsável de equipa')}</Th><Th className="hidden lg:table-cell">{t('Cursos')}</Th><Th>{t('Lugares')}</Th><Th>{t('Concluídos')}</Th><Th className="hidden md:table-cell">{t('Criada')}</Th></tr></thead>
                             <tbody>
                                 {teams.map((tx) => (
                                     <tr key={tx.ulid} className="cursor-pointer hover:bg-page" onClick={() => router.visit(`/gestao/equipas/${tx.ulid}`)}>
@@ -47,7 +47,7 @@ export default function Teams({ teams, individuals, newRequests }) {
                                             <Link href={`/gestao/equipas/${tx.ulid}`} className="block font-semibold">{tx.name}</Link>
                                             {tx.nif && <small className="text-[12.5px] text-muted">{t('NIF')}{' '}{tx.nif}</small>}
                                         </Td>
-                                        <Td l={t('Team leader')}>{tx.leader ? <><b className="block font-semibold">{tx.leader.name}</b><small className="text-[12.5px] text-muted">{tx.leader.email}</small></> : <span className="text-muted">—</span>}</Td>
+                                        <Td l={t('Responsável de equipa')}>{tx.leader ? <><b className="block font-semibold">{tx.leader.name}</b><small className="text-[12.5px] text-muted">{tx.leader.email}</small></> : <span className="text-muted">—</span>}</Td>
                                         <Td className="c-wide hidden lg:table-cell"><TeamCourses courses={tx.courses} /></Td>
                                         <Td l={t('Lugares')}><b className="font-display">{tx.members}/{tx.seats}</b></Td>
                                         <Td l={t('Concluídos')}><Progress value={tx.enrollments ? Math.round((tx.completed / tx.enrollments) * 100) : 0} /></Td>
@@ -76,7 +76,7 @@ export default function Teams({ teams, individuals, newRequests }) {
                                 ))}
                             </tbody>
                         </table>
-                        <p className="px-3 py-3 text-[12.5px] text-muted">{t('ⓘ Cursos comprados a título pessoal. Quem também pertence a uma equipa aparece com a etiqueta da equipa: o team leader não vê estes cursos.')}</p>
+                        <p className="px-3 py-3 text-[12.5px] text-muted">{t('ⓘ Cursos comprados a título pessoal. Quem também pertence a uma equipa aparece com a etiqueta da equipa: o responsável de equipa não vê estes cursos.')}</p>
                     </>
                 ) : <p className="px-4 py-10 text-center text-muted">{t('Ainda não há alunos com cursos a título pessoal.')}</p>}
             </div>

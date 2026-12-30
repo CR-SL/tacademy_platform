@@ -29,6 +29,8 @@ Os serviços de fora com que a plataforma fala. As chaves ficam só no `.env` do
 
 **Terminar:** `POST /v2/conversations/{id}/end` quando o aluno termina ou começa outra.
 
+**Custo estimado:** Administração > Formador IA mostra quanto custa cada curso em 30 dias (`App\Support\AvatarCost`). Conta a mensalidade, os minutos incluídos, o minuto extra e o câmbio, que o administrador muda na página. Os valores iniciais são os do plano Business.
+
 **Não mexer na conta do Tavus pela plataforma.** Os limites e as notas ficam do lado da plataforma de avatares; a plataforma de cursos só cria e termina conversas. Na conta do Tavus convém ter um limite de gasto mensal e o acordo de dados (DPA) assinado.
 
 **Sites que podem aparecer em iframes** (avatar): `AVATAR_HOSTS` (por omissão `daily.co`, `tavus.io`, `avatar.tacademy.pt`). Entram na CSP (`SecurityHeaders::frameSources`).

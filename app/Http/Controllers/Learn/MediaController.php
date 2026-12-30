@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAttachment;
+use App\Models\LessonCaption;
 use App\Models\User;
 use App\Services\CourseBuilder;
 use App\Services\LearningService;
@@ -50,7 +51,10 @@ class MediaController extends Controller
     public function attachment(Request $request, string $path): BinaryFileResponse|Response
     {
         $path = CourseBuilder::UPLOAD_DIR.'/anexos/'.$path;
-        $attachments = LessonAttachment::with('lesson.module.course')->where('path', $path)->get();
+        // As legendas dos vídeos (.vtt) ficam na mesma pasta e seguem a mesma regra
+        $attachments = str_ends_with($path, '.vtt')
+            ? LessonCaption::with('lesson.module.course')->where('path', $path)->get()
+            : LessonAttachment::with('lesson.module.course')->where('path', $path)->get();
         $user = $request->user();
 
         // Anexo acabado de carregar no editor: só quem o carregou (fica na sua pasta)
@@ -84,6 +88,9 @@ class MediaController extends Controller
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         // Nenhuma cópia fica guardada: num computador partilhado, o vídeo abria até 1 hora depois de o aluno sair da conta
         $response->headers->set('Cache-Control', 'no-store, private');
+        if (str_ends_with($path, '.vtt')) {
+            $response->headers->set('Content-Type', 'text/vtt; charset=utf-8');
+        }
         if ($name) {
             $response->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
                 'inline', str_replace(['/', '\\'], '-', $name), str($name)->ascii()->replace(['/', '\\', '%'], '-')->value(),

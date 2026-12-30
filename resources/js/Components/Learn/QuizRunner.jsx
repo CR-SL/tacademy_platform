@@ -1,4 +1,4 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 import { t } from '@/i18n';
@@ -180,6 +180,7 @@ export default function QuizRunner({ lessonUlid, quiz, canSave, postUrl = null, 
     const passed = last.passed;
     const reveal = qs.some((q) => q.correct != null);
     const canRetry = canSave && (!graded || (!quiz.passed && left > 0));
+    const review = quiz.review ?? []; // aulas das perguntas que errou, escolhidas pelo formador
     const retry = () => { setAnswers({}); go('question', 0); };
     return (
         <div ref={box} className="qz">
@@ -215,6 +216,15 @@ export default function QuizRunner({ lessonUlid, quiz, canSave, postUrl = null, 
                         <strong className="qz-big">{right}/{qs.length}</strong>
                     </div>
                 )}
+                {/* Lote 13 (2026-12-30): entre tentativas só vê que aulas rever; as respostas e as explicações vêm no fim */}
+                {review.length > 0 && (
+                    <div className="qz-review">
+                        <h3>{canRetry && graded ? t('Antes de tentares outra vez, revê') : t('Para rever')}</h3>
+                        <ul>
+                            {review.map((l) => <li key={l.url}><span>{l.n} · {l.title}</span><Link href={l.url} aria-label={t('Abrir a aula :title', { title: l.title })}>{t('Abrir a aula')}</Link></li>)}
+                        </ul>
+                    </div>
+                )}
                 <ol className="qz-marks">
                     {qs.map((q, i) => {
                         const ok = !!last.results?.[q.id];
@@ -228,10 +238,11 @@ export default function QuizRunner({ lessonUlid, quiz, canSave, postUrl = null, 
                                     <small>
                                         <span className="sr-only">{ok ? t('Certa') : t('Errada')}. </span>
                                         {ok ? t('Certa') : [
-                                            mine >= 0 && t('A tua: :l', { l: LETTERS[mine] }),
+                                            reveal && mine >= 0 && t('A tua: :l', { l: LETTERS[mine] }),
                                             good >= 0 && t('Certa: :l — :text', { l: LETTERS[good], text: q.options[good].text }),
                                         ].filter(Boolean).join(' · ') || t('Errada')}
                                     </small>
+                                    {q.explanation && <span className="qz-why">{q.explanation}</span>}
                                 </span>
                                 {graded && q.value != null && <span className="v">{ok ? pct(q.value) : '0%'}</span>}
                             </li>
@@ -241,7 +252,7 @@ export default function QuizRunner({ lessonUlid, quiz, canSave, postUrl = null, 
                 {graded && (
                     <p className="qz-note">
                         {t('As respostas e a nota ficam registadas e não podem ser alteradas.')}
-                        {!reveal && !quiz.passed && left > 0 && t(' As respostas certas aparecem quando passares ou esgotares as tentativas.')}
+                        {!reveal && !quiz.passed && left > 0 && t(' As respostas certas e as explicações aparecem quando passares ou esgotares as tentativas.')}
                     </p>
                 )}
             </div>

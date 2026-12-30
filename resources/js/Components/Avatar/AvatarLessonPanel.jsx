@@ -120,6 +120,7 @@ export function AvatarActivityPanel({ place, lesson, minutes, canStart, onStart,
                         {metered && (
                             <p className="ax-hint">{t('Gasta os minutos de avatar do curso: ainda tens :n de :total.', { n: left, total: avatar.total ?? 30 })}</p>
                         )}
+                        {metered && left <= (avatar.warn ?? 0) && <AvatarBuy avatar={avatar} soft />}
                     </>
                 ) : (
                     <p className="ax-hint">{t('O avatar desta atividade ainda não está disponível. Fala com o formador do curso.')}</p>
@@ -139,7 +140,8 @@ export function AvatarActivityPanel({ place, lesson, minutes, canStart, onStart,
 export function AvatarTestPicker({ tests, current = null, final = null, onPick }) {
     const doneCount = tests.filter((x) => x.done).length + (final?.done ? 1 : 0);
     const total = tests.length + (final ? 1 : 0);
-    const pickTest = (x) => onPick({ place: 'teste', ulid: x.ulid, title: x.module ? `${x.module} · ${x.title}` : x.title, minutes: x.minutes });
+    const spent = (x) => x.max > 0 && x.used >= x.max; // sem tentativas (0 = sem limite)
+    const pickTest = (x) => onPick({ place: 'teste', ulid: x.ulid, title: x.module ? `${x.module} · ${x.title}` : x.title, minutes: x.minutes, used: x.used, max: x.max });
 
     return (
         <div className="ax-tests">
@@ -171,10 +173,13 @@ export function AvatarTestPicker({ tests, current = null, final = null, onPick }
                                             <li>{t('O teste fica feito quando terminas a conversa.')}</li>
                                         </ol>
                                         <div className="ax-act">
-                                            <span>{x.done ? t('Já fizeste este teste · :n min', { n: x.minutes }) : t(':n min · não gasta os teus minutos', { n: x.minutes })}</span>
-                                            <button type="button" className="ui-btn ui-btn-accent" onClick={() => pickTest(x)}>
-                                                {x.done ? t('Fazer outra vez') : t('Começar o teste →')}
-                                            </button>
+                                            <span>{spent(x) ? t('Já usaste todas as tentativas. Fala com o formador do curso.') : x.done ? t('Já fizeste este teste · :n min', { n: x.minutes }) : t(':n min · não gasta os teus minutos', { n: x.minutes })}
+                                                {x.max > 0 && !spent(x) && ` · ${t('Restam :n de :max tentativas', { n: x.max - x.used, max: x.max })}`}</span>
+                                            {!spent(x) && (
+                                                <button type="button" className="ui-btn ui-btn-accent" onClick={() => pickTest(x)}>
+                                                    {x.done ? t('Fazer outra vez') : t('Começar o teste →')}
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 </li>
@@ -183,9 +188,9 @@ export function AvatarTestPicker({ tests, current = null, final = null, onPick }
                         return (
                             <li key={x.ulid} className={`ax-step ${x.done ? 'done' : ''}`}>
                                 <span className="ax-node" aria-hidden="true">{x.done ? '✓' : i + 1}</span>
-                                <button type="button" className="ax-row" onClick={() => pickTest(x)}>
+                                <button type="button" className="ax-row" disabled={spent(x)} onClick={() => pickTest(x)}>
                                     <span><small>{eyebrow}</small>{name}</span>
-                                    <span className="st">{x.done ? <><b>{t('Feito')}</b> · {t('repetir')}</> : t(':n min', { n: x.minutes })}</span>
+                                    <span className="st">{spent(x) ? <><b>{x.done ? t('Feito') : ''}</b> {t('sem tentativas')}</> : x.done ? <><b>{t('Feito')}</b> · {t('repetir')}</> : t(':n min', { n: x.minutes })}</span>
                                 </button>
                             </li>
                         );
@@ -208,8 +213,9 @@ function splitModule(x, i) {
 /** A avaliação final do curso, em bilhete: à esquerda o que é e o botão; à direita a nota mínima (ou a nota) e as tentativas. */
 function FinalTicket({ final, onPick }) {
     const q = final.kind === 'questions';
-    const out = q && !final.done && final.used >= final.max; // sem tentativas
-    const label = final.done || out ? t('Ver resultado') : q ? t('Fazer a avaliação →') : t('Começar a avaliação →');
+    const out = !final.done && final.max > 0 && final.used >= final.max; // sem tentativas
+    const blocked = out && !q; // com o avatar não há resultado para ver: o botão fica desligado
+    const label = blocked ? t('Sem tentativas') : final.done || out ? t('Ver resultado') : q ? t('Fazer a avaliação →') : t('Começar a avaliação →');
     return (
         <li className={`ax-step fin ${final.done ? 'done' : ''}`}>
             <span className="ax-node" aria-hidden="true">★</span>
@@ -220,7 +226,7 @@ function FinalTicket({ final, onPick }) {
                     <p>{q
                         ? t(':n perguntas. Conta para a nota final do curso.', { n: final.questions })
                         : t(':n minutos com o avatar, com casos práticos. Conta para a nota final do curso.', { n: final.minutes })}</p>
-                    <button type="button" className={`ui-btn ${final.done || out ? 'ax-ghost' : 'ui-btn-accent'}`} onClick={() => onPick({ place: q ? 'perguntas' : 'avaliacao' })}>{label}</button>
+                    <button type="button" disabled={blocked} className={`ui-btn ${final.done || out ? 'ax-ghost' : 'ui-btn-accent'}`} onClick={() => onPick({ place: q ? 'perguntas' : 'avaliacao' })}>{label}</button>
                 </div>
                 <div className="ax-score">
                     {q && final.done ? (
@@ -230,7 +236,7 @@ function FinalTicket({ final, onPick }) {
                     ) : (
                         <><strong>{final.pass}%</strong><small>{t('nota mínima')}</small></>
                     )}
-                    {q && (
+                    {final.max > 0 && (
                         <>
                             <span className="ax-tries" aria-hidden="true">
                                 {Array.from({ length: final.max }, (_, i) => <i key={i} className={i < final.used ? 'used' : ''} />)}

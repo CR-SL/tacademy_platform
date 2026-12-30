@@ -1,5 +1,5 @@
 import { Field, inputCls, Panel, Seg } from './ui';
-import { ExtraInstruction, Hint, PersonaField, QuestionsEditor, blankQuestion } from './Activities';
+import { AVATAR_MAX, AttemptsField, ExtraInstruction, Hint, PersonaField, QuestionsEditor, blankQuestion } from './Activities';
 
 import { t } from '@/i18n';
 
@@ -22,7 +22,7 @@ export default function StepFinal({ c, update, canAvatar }) {
                 {mode === 'questions' && (
                     <div className="mt-4">
                         <Hint>{t('Escolha múltipla ou verdadeiro/falso. A plataforma reparte os 100% por igual entre as perguntas.')}</Hint>
-                        <QuestionsEditor owner={c} set={update} listKey="final_quiz" weightKey="final_weighted" idPrefix="final" />
+                        <QuestionsEditor owner={c} set={update} c={c} listKey="final_quiz" weightKey="final_weighted" idPrefix="final" />
                     </div>
                 )}
                 {mode === 'avatar' && (
@@ -33,15 +33,18 @@ export default function StepFinal({ c, update, canAvatar }) {
                         <ExtraInstruction id="f-final" value={c.final_prompt} placeholder={t('Ex.: dá mais peso ao módulo de diagnóstico.')}
                             onChange={(v) => update((d) => { d.final_prompt = v; })} />
                         <div className="grid gap-x-4 sm:grid-cols-[160px]">
-                            <Field label={t('Duração (min)')} id="f-final-min">
-                                <input id="f-final-min" type="number" min="1" max="120" className={inputCls} value={c.final_minutes ?? 15}
-                                    onChange={(e) => update((d) => { d.final_minutes = Math.max(1, Math.min(120, parseInt(e.target.value, 10) || 1)); })} />
+                            <Field label={t('Duração (min)')} id="f-final-min" hint={t('Podes aumentar até :n.', { n: AVATAR_MAX })}>
+                                <input id="f-final-min" type="number" min="1" max={AVATAR_MAX} className={inputCls} value={c.final_minutes ?? 15}
+                                    onChange={(e) => update((d) => { d.final_minutes = Math.max(1, Math.min(AVATAR_MAX, parseInt(e.target.value, 10) || 1)); })} />
                             </Field>
                         </div>
                     </div>
                 )}
                 {mode === 'none' && <div className="mt-3"><Hint>{t('O curso acaba quando o aluno termina as atividades. A nota final é só a média dos testes.')}</Hint></div>}
 
+                {mode !== 'none' && (
+                    <AttemptsField id="f-final" avatar={mode === 'avatar'} value={c.final_attempts} className="mt-4" onChange={(v) => update((d) => { d.final_attempts = v; })} />
+                )}
                 {mode !== 'none' && (
                     <Field label={t('Nota mínima para passar (%)')} id="f-final-pass" className="mt-4 max-w-[200px]">
                         <input id="f-final-pass" type="number" min="0" max="100" className={inputCls} value={c.final_pass ?? 70}

@@ -13,7 +13,9 @@ Coisas que parecem estranhas ou incompletas, mas foram decididas de propósito. 
 | **O aluno só fala com o formador** (mensagens) | Para já; fóruns ou falar com a gestão ficam para depois |
 | **Sem aulas bloqueadas** nem botão "Concluir" (desde 2026-11-04) | O aluno navega à vontade; o progresso mede-se pelo que fez de verdade |
 | **Sem aulas grátis de amostra** (2026-11-26) | Só inscritos (e a equipa em pré-visualização) abrem aulas e ficheiros |
-| **3 tentativas** nos testes; as respostas certas só no fim | A segunda tentativa não fica trivial |
+| **3 tentativas** nos testes; as respostas certas e as explicações só no fim; entre tentativas, só as aulas a rever (2026-12-30) | A segunda tentativa não fica trivial |
+| **Legendas por ficheiro do formador**, não automáticas (2026-12-30) | Os termos técnicos saem certos |
+| **Sem versões nem arquivo de cursos**, para já (2026-12-30) | O resumo antes de publicar chega; um rascunho com inscritos só muda para eles com «Enviar aos inscritos» |
 | **«Certificado de conclusão»**, sem validade (2026-12-29) | Não diz ser uma certificação oficial; falta decidir se algum curso a dá, e a assinatura e o carimbo |
 | **O aluno escolhe se guardamos os certificados** ao apagar a conta (2026-12-29) | Sem isso, perdia a prova do que fez; o suporte pode voltar a enviar o PDF |
 | **Só dados reais** no Início e nas páginas | XP, missões, classificações e feeds "ao vivo" saíram (eram de demonstração). Voltam só se houver dados para eles |

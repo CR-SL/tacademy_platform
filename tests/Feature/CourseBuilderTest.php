@@ -345,6 +345,42 @@ class CourseBuilderTest extends TestCase
         $this->assertSame('questions', $state['final_mode']);
         $this->assertCount(2, $state['final_quiz']);
     }
+    public function test_the_trainer_chooses_the_attempts_of_tests_and_of_the_final_evaluation(): void
+    {
+        $formador = $this->user('formador');
+        $this->actingAs($formador)->postJson('/formador/cursos', $this->payload())->assertCreated();
+        $course = Course::firstOrFail();
+        $test = $course->lessons()->where('kind', 'teste')->firstOrFail();
+        $tries = fn () => app(\App\Services\LearningService::class)->maxAttempts($test->quiz()->first());
+        $this->assertSame(3, $tries()); // sem escolha: o da plataforma
+
+        $data = $this->editorState($course);
+        $i = collect($data['modules'][0]['lessons'])->search(fn ($l) => $l['kind'] === 'teste');
+        $this->assertSame('', $data['modules'][0]['lessons'][$i]['max_attempts']);
+        $data['modules'][0]['lessons'][$i]['max_attempts'] = 5;
+        $data['final_mode'] = 'questions';
+        $data['final_quiz'] = [['key' => 'f1', 'question' => 'A', 'options' => ['certa', 'errada'], 'correct' => 0]];
+        $data['final_attempts'] = 1;
+        $save = fn (array $d) => $this->actingAs($formador)->putJson("/formador/cursos/{$course->ulid}", $d);
+        $save($data)->assertOk();
+        $this->assertSame([5, 1], [$tries(), $course->finalQuiz()->first()->max_attempts]);
+
+        // Um editor aberto antes desta opção não apaga a escolha
+        $old = $this->editorState($course);
+        $this->assertSame([5, 1], [$old['modules'][0]['lessons'][$i]['max_attempts'], $old['final_attempts']]);
+        unset($old['modules'][0]['lessons'][$i]['max_attempts'], $old['final_attempts']);
+        $save($old)->assertOk();
+        $this->assertSame([5, 1], [$tries(), $course->finalQuiz()->first()->max_attempts]);
+
+        // De volta ao habitual; e nunca mais de 10
+        $data = $this->editorState($course);
+        $data['modules'][0]['lessons'][$i]['max_attempts'] = '';
+        $save($data)->assertOk();
+        $this->assertSame(3, $tries());
+        $data['final_attempts'] = 11;
+        $save($data)->assertJsonValidationErrors('final_attempts');
+    }
+
     public function test_a_quiz_with_attempts_cannot_change_type(): void
     {
         $formador = $this->user('formador');

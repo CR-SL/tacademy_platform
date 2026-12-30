@@ -8,7 +8,7 @@ import { t } from '@/i18n';
 // Administração › Segurança › Registo de atividade (opção A, escolhida a 2026-11-15): tabela com filtros.
 // Cada linha é uma ação; ao carregar abre o detalhe com o que mudou, o IP e o browser. Só o admin vê.
 
-const ROLE = { admin: 'Admin', gestor_cursos: 'Gestor de cursos', formador: 'Formador', team_leader: 'Team leader', aluno: 'Aluno' };
+const ROLE = { admin: 'Admin', gestor_cursos: 'Gestor de cursos', formador: 'Formador', team_leader: 'Responsável de equipa', aluno: 'Aluno' };
 const PROP = {
     email: 'Email usado', nota: 'Nota', passou: 'Passou', teste: 'Teste', curso: 'Curso', origem: 'Origem', equipa: 'Equipa',
     prazo: 'Prazo', perfil: 'Perfil', packs: 'Packs', motivo: 'Motivo', cursos: 'Cursos', pessoas: 'Pessoas',

@@ -13,7 +13,7 @@ export const csvCell = (v) => {
 export function exportTeamCsv(team, report, courseId) {
     const course = report.courses.find((c) => c.id === courseId)?.title ?? '';
     const yes = t('sim');
-    const rows = [[t('Nome'), t('Email'), t('Team leader'), t('Curso'), t('Progresso %'), t('Nota quizzes %'), t('Última atividade'), t('Prazo'), t('Certificado')]];
+    const rows = [[t('Nome'), t('Email'), t('Responsável de equipa'), t('Curso'), t('Progresso %'), t('Nota quizzes %'), t('Última atividade'), t('Prazo'), t('Certificado')]];
     report.members.forEach((m) => {
         const s = m.courses[courseId] ?? {};
         rows.push([m.name, m.email, m.leader ? yes : '', course, s.progress ?? 0, s.score ?? '', m.invited ? t('nunca entrou') : s.last ?? '', s.due ? `${s.due}${s.late ? t(' (fora do prazo)') : ''}` : '', s.certificate ? yes : '']);
@@ -74,7 +74,7 @@ export default function TeamReport({ team, report, note }) {
                                         <Td className="c-main">
                                             <b className="block font-semibold">
                                                 {m.name}
-                                                {m.leader && <span className="ml-1.5 align-[1px]"><Chip tone="dark">{t('Team leader')}</Chip></span>}
+                                                {m.leader && <span className="ml-1.5 align-[1px]"><Chip tone="dark">{t('Responsável de equipa')}</Chip></span>}
                                             </b>
                                             <small className="text-[12.5px] text-muted">{m.email}</small>
                                         </Td>

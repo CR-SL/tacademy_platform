@@ -34,7 +34,7 @@ export default function TeamShow({ team, report, courses, pending }) {
                 </div>
             )}
 
-            <TeamReport team={team} report={report} note={t('O team leader vê esta mesma página, mas não pode adicionar nem retirar pessoas.')} />
+            <TeamReport team={team} report={report} note={t('O responsável de equipa vê esta mesma página, mas não pode adicionar nem retirar pessoas.')} />
 
             {editing && <EditTeam team={team} report={report} courses={courses} pending={pending} onClose={() => setEditing(false)} />}
             <FlashToast />

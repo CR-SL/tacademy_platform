@@ -1,11 +1,13 @@
 // Editores das atividades que não são aulas (fase 2, 2026-11-27): Teste, Exercício e Roleplay,
 // e as perguntas com a pontuação automática (100% repartidos por igual) ou com a % de cada uma (opcional).
 import { AddLink, Field, IconButton, inputCls, Seg } from './ui';
+import Select from '@/Components/ui/Select';
 import { newKey } from './model';
+import { usePage } from '@inertiajs/react';
 
 import { t } from '@/i18n';
 
-export const blankQuestion = (options = ['', ''], points = 1) => ({ key: newKey(), id: null, question: '', points: Math.max(1, Math.min(100, points)), options: [...options], option_ids: options.map(() => null), correct: 0 });
+export const blankQuestion = (options = ['', ''], points = 1) => ({ key: newKey(), id: null, question: '', points: Math.max(1, Math.min(100, points)), options: [...options], option_ids: options.map(() => null), correct: 0, explanation: '', review: '' });
 
 export function Hint({ children }) {
     return (
@@ -34,12 +36,14 @@ export const pointsSum = (list) => (list ?? []).reduce((s, q) => s + (Number(q.p
 // Reparte os 100% por igual em números inteiros (as primeiras ficam com o que sobra: 3 perguntas = 34, 33, 33)
 const splitEvenly = (qs) => qs.forEach((q, i) => { q.points = Math.floor(100 / qs.length) + (i < 100 % qs.length ? 1 : 0); });
 
-// Perguntas de um teste, exercício ou da avaliação final. set((x) => …) muda o dono (aula ou curso).
-export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'weighted', graded = true, idPrefix }) {
+// Perguntas de um teste, exercício ou da avaliação final. set((x) => …) muda o dono (aula ou curso); c: o curso, para
+// escolher a aula a rever.
+export function QuestionsEditor({ owner, set, c, listKey = 'quiz', weightKey = 'weighted', graded = true, idPrefix }) {
     const list = owner[listKey] ?? [];
     const weighted = graded && !!owner[weightKey];
     const edit = (fn) => set((x) => { x[listKey] = x[listKey] ?? []; fn(x[listKey], x); });
     const sum = pointsSum(list);
+    const lessons = c.modules.flatMap((m, mi) => m.lessons.map((l, li) => ({ key: l.key, own: l.key === owner.key, label: `${mi + 1}.${li + 1} · ${l.title.trim() || t('Sem título')}` }))).filter((l) => !l.own);
 
     return (
         <div className="flex flex-col gap-2">
@@ -78,6 +82,19 @@ export function QuestionsEditor({ owner, set, listKey = 'quiz', weightKey = 'wei
                         </div>
                     ))}
                     {q.options.length < 8 && <AddLink onClick={() => edit((qs) => { qs[qi].options.push(''); qs[qi].option_ids?.push(null); })}>{t('+ Opção')}</AddLink>}
+                    {/* Lote 13 (2026-12-30): o aluno só vê a explicação no fim; a aula a rever aparece logo entre tentativas */}
+                    <div className="mt-3 grid gap-3 border-t border-dashed border-line pt-3 md:grid-cols-[1.6fr_1fr]">
+                        <label className="min-w-0 text-[13px] font-semibold">
+                            {t('Explicação')} <span className="font-normal text-muted">{t('(opcional, o aluno vê no fim)')}</span>
+                            <textarea rows={2} className={`${inputCls} mt-1 font-normal`} value={q.explanation ?? ''} maxLength={500}
+                                onChange={(e) => edit((qs) => { qs[qi].explanation = e.target.value; })} />
+                        </label>
+                        <div className="min-w-0 text-[13px]">
+                            <label htmlFor={`${idPrefix}-r-${qi}`} className="mb-1 block font-semibold">{t('Aula a rever')} <span className="font-normal text-muted">{t('(opcional)')}</span></label>
+                            <Select id={`${idPrefix}-r-${qi}`} value={lessons.some((l) => l.key === q.review) ? q.review : ''} options={[['', t('Nenhuma')], ...lessons.map((l) => [l.key, l.label])]}
+                                onChange={(v) => edit((qs) => { qs[qi].review = v; })} />
+                        </div>
+                    </div>
                 </div>
             ))}
             <div className="flex flex-wrap gap-4">
@@ -130,12 +147,31 @@ export function ExtraInstruction({ value, onChange, id, placeholder }) {
         </Field>
     );
 }
-export function TestEditor({ l, set, canAvatar, id }) {
+/** Tentativas do aluno num teste ou na avaliação final. Sem escolha ('') vale o valor da plataforma. */
+export function AttemptsField({ id, avatar = false, value, onChange, className = '' }) {
+    const { attempts } = usePage().props;
+    const max = avatar ? attempts?.avatarMax ?? 3 : 10;
+    const usual = attempts?.[avatar ? 'avatar' : 'quiz'] ?? 3;
+    const count = (n) => (n === 1 ? t('1 tentativa') : t(':n tentativas', { n }));
+    return (
+        <Field label={t('Tentativas do aluno')} id={`${id}-tries`} className={`max-w-[280px] ${className}`}
+            hint={avatar ? t('Com o avatar, no máximo :n.', { n: max }) : undefined}>
+            <Select id={`${id}-tries`} value={value ? Math.min(value, max) : ''} onChange={onChange} aria-label={t('Tentativas do aluno')}
+                options={[['', t(':v (o habitual)', { v: count(usual) })], ...Array.from({ length: max }, (_, i) => [i + 1, count(i + 1)])]} />
+        </Field>
+    );
+}
+
+/** Duração das conversas com avatar: 15 minutos se o formador não mudar; o Tavus fecha-as aos 60. */
+export const AVATAR_MIN = 15;
+export const AVATAR_MAX = 60;
+
+export function TestEditor({ l, set, c, canAvatar, id }) {
     return (
         <div>
             <span className="mb-1.5 block font-display text-[13px] font-semibold uppercase tracking-[0.04em]">{t('Tipo de teste')}</span>
             <Seg label={t('Tipo de teste')} value={l.evaluation === 'avatar' ? 'avatar' : 'quiz'}
-                onChange={(k) => set((x) => { x.evaluation = k; if (k === 'quiz' && !(x.quiz ?? []).length) x.quiz = [blankQuestion()]; })}
+                onChange={(k) => set((x) => { x.evaluation = k; if (k === 'avatar') x.minutes = Math.min(Number(x.minutes) || AVATAR_MIN, AVATAR_MAX); if (k === 'quiz' && !(x.quiz ?? []).length) x.quiz = [blankQuestion()]; })}
                 options={[['quiz', t('Escrito')], ['avatar', t('Com avatar')]]} />
             {l.evaluation === 'avatar' ? (
                 <div className="mt-3">
@@ -147,15 +183,16 @@ export function TestEditor({ l, set, canAvatar, id }) {
                 </div>
             ) : (
                 <div className="mt-3">
-                    <Hint>{t('Escolha múltipla ou verdadeiro/falso. A plataforma reparte os 100% por igual entre as perguntas: com 5 perguntas, cada uma vale 20%. O aluno tem 3 tentativas.')}</Hint>
-                    <QuestionsEditor owner={l} set={set} idPrefix={id} />
+                    <Hint>{t('Escolha múltipla ou verdadeiro/falso. A plataforma reparte os 100% por igual entre as perguntas: com 5 perguntas, cada uma vale 20%.')}</Hint>
+                    <QuestionsEditor owner={l} set={set} c={c} idPrefix={id} />
                 </div>
             )}
+            <AttemptsField id={id} avatar={l.evaluation === 'avatar'} value={l.max_attempts} className="mt-4" onChange={(v) => set((x) => { x.max_attempts = v; })} />
         </div>
     );
 }
 
-export function ExerciseEditor({ l, set, id, attachments }) {
+export function ExerciseEditor({ l, set, c, id, attachments }) {
     return (
         <div>
             <span className="mb-1.5 block font-display text-[13px] font-semibold uppercase tracking-[0.04em]">{t('Tipo de exercício')}</span>
@@ -164,7 +201,7 @@ export function ExerciseEditor({ l, set, id, attachments }) {
                 options={[['none', t('Exercício prático')], ['quiz', t('Perguntas sem nota')]]} />
             <Hint>{t('Para praticar, sem nota: não conta para a nota final. Fica feito quando o aluno o termina.')}</Hint>
             {l.evaluation === 'quiz' ? (
-                <QuestionsEditor owner={l} set={set} graded={false} idPrefix={id} />
+                <QuestionsEditor owner={l} set={set} c={c} graded={false} idPrefix={id} />
             ) : (
                 <>
                     <Field label={t('O que o aluno tem de fazer')} id={`${id}-task`} required className="mb-3">

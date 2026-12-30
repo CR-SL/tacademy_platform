@@ -25,6 +25,7 @@ class Lesson extends Model
         'evaluation_prompt',
         'content_url',
         'evaluation_pal_id',
+        'max_attempts',
         'body',
         'duration_seconds',
         'order_index',
@@ -53,6 +54,7 @@ class Lesson extends Model
     {
         return [
             'duration_seconds' => 'integer',
+            'max_attempts' => 'integer',
             'parts' => 'array',
             'graded' => 'boolean',
         ];
@@ -113,6 +115,12 @@ class Lesson extends Model
     public function attachments(): HasMany
     {
         return $this->hasMany(LessonAttachment::class)->orderBy('order_index');
+    }
+
+    /** Legendas do vídeo, uma por língua. */
+    public function captions(): HasMany
+    {
+        return $this->hasMany(LessonCaption::class)->orderByDesc('lang');
     }
 
     /** Perguntas rápidas do fim da aula (aulas de vídeo). */

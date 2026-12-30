@@ -42,6 +42,22 @@ function Detail({ r }) {
     );
 }
 
+/** Teste feito com o avatar: ainda sem nota (vem da plataforma dos avatares). */
+function AvatarDetail({ r }) {
+    return (
+        <div className="pn-detail">
+            <span className="pn-lab">{r.final ? t('Avaliação final com avatar ·') : t('Teste com avatar ·')}{' '}{r.course} · {r.date}</span>
+            <h3 className="pn-disp">{r.title}</h3>
+            <p><b>{t('Sem nota para já')}</b></p>
+            <p>{t('A conversa ficou registada. A nota ainda não está disponível na plataforma.')}</p>
+            <div className="pn-acts">
+                {r.url && <Link href={r.url} className="ui-btn">{t('Rever a aula')}</Link>}
+                {r.courseId && <Link href={`/dashboard?conversa=${r.courseId}`} className="ui-btn ui-btn-soft">{t('Perguntar ao formador')}</Link>}
+            </div>
+        </div>
+    );
+}
+
 export default function Assessments({ results, savedLayout }) {
     const [selected, setSelected] = useState(() => {
         const wanted = Number(new URLSearchParams(window.location.search).get('teste'));
@@ -49,22 +65,24 @@ export default function Assessments({ results, savedLayout }) {
     });
     const current = results.find((r) => r.id === selected);
 
+    const tries = results.filter((r) => !r.avatar).length;
+
     const panels = {
         lista: {
             title: t('Avaliações'), x: 0, y: 0, w: 6, h: 18, compact: true,
-            summary: `${results.length} ${results.length === 1 ? t('tentativa') : t('tentativas')}`,
+            summary: `${tries} ${tries === 1 ? t('tentativa') : t('tentativas')}`,
             body: results.length ? results.map((r) => (
                 <button key={r.id} type="button" className={`pn-a-row ${r.id === selected ? 'pn-on' : ''}`} onClick={() => setSelected(r.id)}>
-                    <span className="pn-lab">{r.final ? t('Avaliação final ·') : t('Teste ·')}{' '}{r.date}</span>
+                    <span className="pn-lab">{r.avatar ? (r.final ? t('Avaliação final com avatar ·') : t('Teste com avatar ·')) : r.final ? t('Avaliação final ·') : t('Teste ·')}{' '}{r.date}</span>
                     <b>{r.title}</b>
-                    <small>{r.course} · {t('Tentativa :n de :max', { n: r.attempt, max: r.attempts })}</small>
-                    <em className={r.passed ? '' : 'pn-fail'}>{r.score}%</em>
+                    <small>{r.course} · {r.avatar ? (r.talks === 1 ? t('1 conversa') : t(':n conversas', { n: r.talks })) : t('Tentativa :n de :max', { n: r.attempt, max: r.attempts })}</small>
+                    {r.avatar ? <em className="text-[13px] font-semibold text-muted">{t('Sem nota para já')}</em> : <em className={r.passed ? '' : 'pn-fail'}>{r.score}%</em>}
                 </button>
             )) : <p className="pn-empty">{t('Ainda não fizeste nenhum teste.')}</p>,
         },
         detalhe: {
             title: t('Resultado'), x: 6, y: 0, w: 13, h: 18, compact: true, float: 'light',
-            body: current ? <Detail r={current} /> : <EmptyPanel title={t('Sem resultados')} text={t('Os resultados dos testes aparecem aqui depois de os fazeres.')} href="/plataforma/meus-cursos" cta={t('Ver os meus cursos')} />,
+            body: current ? (current.avatar ? <AvatarDetail r={current} /> : <Detail r={current} />) : <EmptyPanel title={t('Sem resultados')} text={t('Os resultados dos testes aparecem aqui depois de os fazeres.')} href="/plataforma/meus-cursos" cta={t('Ver os meus cursos')} />,
         },
     };
     const board = usePanelBoard({ view: 'avaliacoes', panels, saved: savedLayout });

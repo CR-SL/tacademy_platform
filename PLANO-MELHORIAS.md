@@ -145,10 +145,15 @@ Retomado a 2026-12-29 (exemplo visual primeiro). Já decidido: pronto antes de p
 - [x] Ao apagar a conta, o aluno escolhe entre guardar os certificados (ficha mínima: nome, curso, data, código e impressão digital do email) ou apagar tudo; o suporte encontra a ficha e reenvia o PDF; a política de privacidade tem de o dizer (ideia nossa, decidida a 2026-12-29)
 
 ### Lote 13 · Qualidade dos cursos (F04, F11, F15, F18)
-- [ ] Lista antes de publicar: objetivos, legendas e explicação das respostas (aviso, não bloqueio)
-- [ ] Explicar cada erro do teste e ligar à parte certa da aula · **D8**
-- [ ] Regras de rascunho, revisão e arquivo · **D16**
-- [ ] AVAC: maiúsculas e acentos no texto, requisitos, tempo de estudo separado da duração do vídeo
+Decidido a 2026-12-30 (exemplo visual primeiro: `public/landing-concepts/lote-13.html`): entre tentativas o aluno vê só as aulas a rever, respostas e explicações no fim (D8); legendas por ficheiro `.srt`/`.vtt` que o formador junta ao vídeo, sem legendas automáticas; resumo do que muda para os inscritos antes de publicar alterações; num rascunho com inscritos nada lhes chega sozinho (ideia nossa); sem versões nem arquivo para já (D16). O texto do curso AVAC fica para quem o escreve.
+- [x] Lista antes de publicar: objetivos, pré-requisitos, legendas e explicação das respostas (aviso, não bloqueio), 2026-12-30
+- [x] Legendas em português e inglês, por ficheiro, no leitor de vídeo, 2026-12-30
+- [x] Explicar cada erro do teste e ligar à aula a rever · **D8**, 2026-12-30
+- [x] Regras de rascunho e resumo do que muda antes de publicar alterações · **D16** (sem versões nem arquivo para já), 2026-12-30
+- [x] Rascunho com inscritos: nada lhes chega sem «Enviar aos inscritos» (ideia minha), 2026-12-30
+- [x] Pré-requisitos nos detalhes do catálogo e tempo de estudo separado do tempo dos vídeos, 2026-12-30
+- [ ] AVAC: maiúsculas e acentos no texto, requisitos e tempo de estudo preenchidos (quem escreve o curso)
+- [x] Guia de uma página para fazer PDFs acessíveis, 2026-12-30
 - [ ] PDFs dos cursos preparados para leitores de ecrã (quem faz os documentos)
 
 ### Lote 14 · Compras (F01, F20, F22) · fica para o fim
@@ -168,24 +173,31 @@ Adiado a 2026-12-28: espera pelas informações do colega sobre a easypay, o for
 
 | Nº | Pergunta | A minha recomendação | Decisão |
 |---|---|---|---|
-| D1 | O telefone continua obrigatório no registo? | Opcional; pedir só o necessário | |
+| D1 | O telefone continua obrigatório no registo? | Opcional; pedir só o necessário | Sim, opcional e com a razão escrita (2026-12-30) |
 | D2 | O certificado em PDF tem de estar pronto no lançamento? | Sim: num curso de recertificação é o que se mostra à empresa | Sim (2026-12-29): pronto antes de publicar os cursos |
 | D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | Sim (2026-12-29) |
-| D4 | Trocar "Team leader" por português? | "Responsável de equipa" | |
+| D4 | Trocar "Team leader" por português? | "Responsável de equipa" | Sim, em português; em inglês fica "Team leader" (2026-12-30) |
 | D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | Sim (2026-12-29) |
 | D6 | Pôr a língua também no menu da conta? | Sim, mantendo-a nas Definições | Sim, no menu da conta e nas Definições (2026-12-29) |
-| D7 | Mostrar os testes com avatar nas Avaliações? | Sim, com "sem nota para já" | |
-| D8 | Explicar os erros entre tentativas? | Só o tema a rever; respostas e explicações no fim, como hoje | |
+| D7 | Mostrar os testes com avatar nas Avaliações? | Sim, com "sem nota para já" | Sim (2026-12-30) |
+| D8 | Explicar os erros entre tentativas? | Só o tema a rever; respostas e explicações no fim, como hoje | Sim (2026-12-30) |
 | D9 | O teste pode fazer-se antes de acabar a aula? | Manter livre e dizê-lo no ecrã | Livres, dito no ecrã (2026-12-28) |
-| D10 | Animação da entrada: uma vez por sessão ou só na primeira visita? | Só na primeira visita | |
+| D10 | Animação da entrada: uma vez por sessão ou só na primeira visita? | Só na primeira visita | Sim, só na primeira visita em cada browser (2026-12-30) |
 | D11 | O que vê o formador de cada aluno? | Progresso, % vista, notas e última atividade; tempo por aula fica para depois | Sim: progresso, % do vídeo visto, notas e última atividade, só nos cursos dele; tempo por aula fica para depois (2026-12-29) |
-| D12 | Mostrar o custo do avatar em € por curso? | Só quando houver um preço por minuto confirmado | |
+| D12 | Mostrar o custo do avatar em € por curso? | Só quando houver um preço por minuto confirmado | Sim (2026-12-30): custo estimado com o plano Business do Tavus, que o administrador pode mudar |
 | D13 | O Início do formador começa por "Precisa de ti"? | Sim | Sim; quem já arrumou as caixas mantém a sua disposição (2026-12-29) |
 | D14 | Logótipo com fundo branco no modo escuro? | Seguir o livro da marca; confirmar com o colega | Âmbar no modo escuro (2026-12-29) |
-| D15 | Texto do IVA, da devolução e do consentimento na compra | Esperar pelo jurista | |
-| D16 | Criar versões e arquivo de cursos? | Não para já; explicar melhor as regras atuais | |
+| D15 | Texto do IVA, da devolução e do consentimento na compra | Esperar pelo jurista | "IVA incluído" junto ao preço já feito (2026-12-30); devolução e consentimento esperam pelo jurista |
+| D16 | Criar versões e arquivo de cursos? | Não para já; explicar melhor as regras atuais | Não para já (2026-12-30) |
 | D17 | O minijogo fica no Início? | Fica disponível, mas fechado ao abrir | Sim; a caixa chama-se "Jogos" (2026-12-29) |
-| D18 | Uma compra autorizada pode anular-se? | Confirmar antes; a anulação fica para os reembolsos (S1) | |
+| D18 | Uma compra autorizada pode anular-se? | Confirmar antes; a anulação fica para os reembolsos (S1) | Confirmação já existe em Pedidos; a anulação fica para os reembolsos (2026-12-30) |
+
+---
+
+## E. Para a equipa decidir
+
+- [ ] **Preço de cada curso.** Contar com o custo do avatar: os 30 minutos incluídos custam cerca de 7 € por aluno que os gaste todos (plano Business do Tavus), mais os testes e a avaliação final com avatar, que têm tempo próprio e no máximo 3 tentativas cada (o formador pode dar menos no editor). Administração > Formador IA mostra o "Máximo por aluno" de cada curso. Contar também com o IVA e a comissão do pagamento (na easypay, 0,20 € + 1,2% para contas novas até 31/03/2027).
+- [ ] **Pacotes de minutos do avatar.** Provisórios desde 2026-12-30: 15 min 8 €, 30 min 15 €, 60 min 28 €, com IVA. Os anteriores (30 min 10 €, 60 min 18 €, 120 min 32 €) ficavam no custo ou abaixo dele. Mudam-se em Administração > Formador IA, com os minutos incluídos, o aviso e as tentativas dos testes (ideia nossa, não dos relatórios).
 
 ---
 

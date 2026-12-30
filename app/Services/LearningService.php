@@ -313,9 +313,12 @@ class LearningService
         return $attempt;
     }
 
+    /** Tentativas de um teste escrito quando o formador não escolhe outro número. */
+    public const ATTEMPTS = 3;
+
     public function maxAttempts(Quiz $quiz): int
     {
-        return $quiz->max_attempts ?: 3;
+        return $quiz->max_attempts ?: self::ATTEMPTS;
     }
 
     private function markCompleted(User $user, Lesson $lesson): void

@@ -90,6 +90,8 @@ class Activity
         'area.criada' => ['administracao', 'criou a área'],
         'area.mudada' => ['administracao', 'mudou o nome da área'],
         'area.apagada' => ['administracao', 'apagou a área'],
+        'avatar.preco_mudado' => ['administracao', 'mudou o preço do avatar'],
+        'avatar.regras_mudadas' => ['administracao', 'mudou os limites e pacotes do avatar'],
         'teste.feito' => ['aprendizagem', 'fez um teste de'],
         'curso.concluido' => ['aprendizagem', 'concluiu o curso'],
         'curso.presenca_confirmada' => ['aprendizagem', 'confirmou a presença na aula presencial de'],

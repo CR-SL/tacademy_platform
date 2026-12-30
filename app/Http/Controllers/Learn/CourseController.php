@@ -57,7 +57,7 @@ class CourseController extends Controller
                 'prerequisites' => $course->prerequisites,
                 'audience' => $course->audience,
                 'instructor' => $course->instructor?->name,
-                'minutes' => $course->duration_minutes,
+                'minutes' => $course->shownMinutes(),
                 'lessons' => $lessons->count(),
                 'price' => (float) $course->price,
                 'is_free' => $course->is_free,

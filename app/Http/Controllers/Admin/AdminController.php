@@ -9,7 +9,10 @@ use App\Models\Course;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\AdminStats;
+use App\Services\AvatarService;
 use App\Support\Activity;
+use App\Support\AvatarCost;
+use App\Support\AvatarRules;
 use App\Support\Csv;
 use App\Support\Permissions;
 use Illuminate\Http\RedirectResponse;
@@ -117,12 +120,27 @@ class AdminController extends Controller
     private function avatarCourses(Request $request): array
     {
         $since = now()->subDays(30);
-        $talks = AvatarConversation::where('created_at', '>=', $since)->whereNotNull('course_id')
-            ->whereIn('status', ['active', 'ended'])->get(['course_id', 'created_at', 'ended_at'])->groupBy('course_id');
+        $all = AvatarConversation::where('created_at', '>=', $since)
+            ->whereIn('status', ['active', 'ended'])->get(['course_id', 'place', 'created_at', 'ended_at']);
+        $talks = $all->whereNotNull('course_id')->groupBy('course_id');
+        $plan = AvatarCost::plan();
+        $used = AvatarCost::billedMinutes($all);
+        $perMinute = AvatarCost::perMinute($plan, $used);
+        $safe = AvatarCost::safeMinute($plan, $used);
+        $avatarLesson = fn ($q) => $q->where(fn ($x) => $x->where('kind', 'roleplay')->orWhere(fn ($w) => $w->where('kind', 'teste')->where('evaluation', 'avatar')));
+        $minutes = fn (Course $c, bool $tests) => AvatarCost::billedMinutes(($talks->get($c->id) ?? collect())->filter(fn ($t) => in_array($t->place, AvatarService::METERED, true) !== $tests));
 
         return [
-            'courses' => Course::with('instructor')
-                ->where(fn ($q) => $q->where('avatar_enabled', true)->orWhere('avatar_blocked', true))
+            'cost' => [
+                'plan' => $plan,
+                'used' => (int) round($used),
+                'total' => round(AvatarCost::total($plan, $used), 2),
+                'canEdit' => $request->user()->can('estatisticas'),
+            ],
+            'rules' => AvatarRules::all() + ['minuteCost' => round($safe, 4)] + AvatarRules::FEES,
+            // Também os cursos que só usam o avatar nos testes, nos roleplays ou na avaliação final: gastam na mesma
+            'courses' => Course::with(['instructor', 'lessons' => $avatarLesson])
+                ->where(fn ($q) => $q->where('avatar_enabled', true)->orWhere('avatar_blocked', true)->orWhere('final_mode', 'avatar')->orWhereHas('lessons', $avatarLesson))
                 ->orderByDesc('avatar_enabled')->orderBy('title')->get()
                 ->map(fn (Course $c) => [
                     'ulid' => $c->ulid,
@@ -133,12 +151,77 @@ class AdminController extends Controller
                     'blocked' => (bool) $c->avatar_blocked,
                     'ownPal' => (bool) $c->avatar_pal_id,
                     'talks' => $talks->get($c->id)?->count() ?? 0,
-                    'minutes' => (int) round(($talks->get($c->id) ?? collect())->sum(
-                        fn ($t) => $t->ended_at ? $t->created_at->diffInSeconds($t->ended_at) : 0,
-                    ) / 60),
+                    'minutes' => (int) round($minutes($c, false)),
+                    'testMinutes' => (int) round($minutes($c, true)),
+                    ...self::perStudent($c, $safe),
+                    'cost' => round(AvatarCost::billedMinutes($talks->get($c->id) ?? collect()) * $perMinute, 2),
                     'canEdit' => $request->user()->can('update', $c),
-                ])->values(),
+                ])->sortBy([['enabled', 'desc'], ['cost', 'desc']])->values(), // os que custam mais primeiro
         ];
+    }
+
+    /**
+     * O máximo que um aluno pode gastar de avatar neste curso, sem comprar minutos: os incluídos mais todas as tentativas
+     * de cada teste e da avaliação final.
+     */
+    private static function perStudent(Course $c, float $minuteCost): array
+    {
+        $avatar = app(AvatarService::class);
+        $rules = AvatarRules::all();
+        // Cada teste com as suas tentativas (o formador pode escolhê-las no editor)
+        $tests = $c->lessons->where('kind', 'teste')->map(fn ($l) => [$avatar->minutesFor('teste', $c, $l), AvatarService::attemptsFor($c, $l)])->values();
+        if ($c->finalMode() === 'avatar') {
+            $tests->push([$avatar->minutesFor('avaliacao', $c, null), AvatarService::attemptsFor($c)]);
+        }
+        $minutes = ($c->avatar_enabled || $c->lessons->contains('kind', 'roleplay') ? $rules['course_minutes'] : 0) + $tests->sum(fn ($x) => $x[0] * $x[1]);
+
+        return ['maxMinutes' => $minutes, 'maxCost' => round($minutes * $minuteCost, 2)];
+    }
+
+    /** Formador IA: minutos incluídos, aviso, tentativas dos testes e pacotes de minutos à venda. */
+    public function avatarRules(Request $request): RedirectResponse
+    {
+        $rules = $request->validate([
+            'course_minutes' => ['required', 'integer', 'between:0,600'],
+            'warn' => ['required', 'integer', 'between:0,60'],
+            'attempts' => ['required', 'integer', 'between:1,'.AvatarRules::MAX_ATTEMPTS],
+            'packs' => ['required', 'array', 'min:1', 'max:6'],
+            'packs.*.minutes' => ['required', 'integer', 'between:1,600', 'distinct'],
+            'packs.*.price' => ['required', 'numeric', 'between:0.5,1000', 'decimal:0,2'],
+        ]);
+        $before = AvatarRules::all();
+        AvatarRules::save($rules);
+        $after = AvatarRules::all();
+        if ($before != $after) Activity::log('avatar.regras_mudadas', null, ['antes' => self::rulesText($before), 'depois' => self::rulesText($after)]);
+
+        return back()->with('status', __('Limites e pacotes guardados.'));
+    }
+
+    private static function rulesText(array $r): string
+    {
+        return "{$r['course_minutes']} min · aviso {$r['warn']} min · {$r['attempts']} tentativas · ".collect($r['packs'])->map(fn ($p) => "{$p['minutes']} min {$p['price']} €")->implode(', ');
+    }
+
+    /** Formador IA: o plano do Tavus e o câmbio, para o custo estimado. */
+    public function avatarCost(Request $request): RedirectResponse
+    {
+        $plan = $request->validate([
+            'monthly' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'included' => ['required', 'integer', 'min:0', 'max:10000000'],
+            'extra' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'rate' => ['required', 'numeric', 'min:0.01', 'max:100'],
+        ]);
+        $before = AvatarCost::plan();
+        AvatarCost::save($plan);
+        $changed = array_filter(AvatarCost::plan(), fn ($v, $k) => $v !== $before[$k], ARRAY_FILTER_USE_BOTH);
+        if ($changed) Activity::log('avatar.preco_mudado', null, ['antes' => self::planText($before), 'depois' => self::planText($plan)]);
+
+        return back()->with('status', __('Preço do avatar guardado.'));
+    }
+
+    private static function planText(array $p): string
+    {
+        return "{$p['monthly']} $ · {$p['included']} min · {$p['extra']} $/min · 1 $ = {$p['rate']} €";
     }
 
     /** Formador IA: desligar e bloquear o avatar num curso, ou desbloquear (fica desligado até o formador o ligar). */

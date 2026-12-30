@@ -12,6 +12,7 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Services\BunnyStream;
 use App\Services\CourseBuilder;
+use App\Services\AvatarService;
 use App\Services\LearningService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +54,9 @@ class LessonController extends Controller
         $prev = $lessons->get($i - 1);
         $next = $lessons->get($i + 1);
         $duration = $this->learning->videoDuration($lesson, $p);
+        // Tentativas dos testes com avatar
+        $avatar = app(AvatarService::class);
+        $used = $lessons->contains(fn ($l) => $l->kindName() === 'teste' && $l->evaluationKind() === 'avatar') ? $avatar->attemptsUsed($user, $course) : [];
 
         return Inertia::render('Learn/Lesson', [
             'course' => [
@@ -87,6 +91,8 @@ class LessonController extends Controller
                 'module' => $l->module?->title,
                 'minutes' => (int) round($l->duration_seconds / 60) ?: max(1, (int) config('services.tavus.evaluation_minutes', 15)),
                 'done' => $done->contains($l->id),
+                'used' => $used[$l->id] ?? 0,
+                'max' => $access['mode'] === 'preview' ? 0 : AvatarService::attemptsFor($course, $l),
             ]),
             'notes' => LessonNote::where('user_id', $user->id)->where('lesson_id', $lesson->id)
                 ->orderBy('position_seconds')->orderBy('id')->get()->map(fn ($n) => $this->notePayload($n))->values(),
@@ -161,7 +167,7 @@ class LessonController extends Controller
     {
         $mode = $course->finalMode();
         $quiz = $mode === 'questions' ? $course->finalQuiz()->with('questions.options')->first() : null;
-        $payload = $quiz ? $this->quizPayload($quiz, $user) : null;
+        $payload = $quiz ? $this->quizPayload($quiz, $user, $course) : null;
 
         return [
             'mode' => $quiz || $mode !== 'questions' ? $mode : 'none',
@@ -300,6 +306,8 @@ class LessonController extends Controller
             'evaluation' => $evaluation,
             'minutes' => (int) round($lesson->duration_seconds / 60),
             'video' => in_array('video', $parts, true) ? $this->videoSource($lesson->content_url) : null,
+            // Legendas do vídeo, uma por língua (o aluno liga-as no leitor)
+            'captions' => in_array('video', $parts, true) ? $lesson->captions()->get()->map(fn ($c) => ['lang' => $c->lang, 'url' => $c->url()])->values() : [],
             // O texto da aula (notas), o que o aluno faz no exercício prático ou a situação do roleplay
             'body' => in_array('notas', $parts, true) || in_array($kind, ['exercicio', 'roleplay'], true) ? $lesson->body : null,
             'done' => $p?->status === 'completed',
@@ -321,14 +329,14 @@ class LessonController extends Controller
         ];
 
         if ($evaluation === 'quiz' && ($quiz = $lesson->quiz()->with('questions.options')->first())) {
-            $payload['quiz'] = $this->quizPayload($quiz, $user);
+            $payload['quiz'] = $this->quizPayload($quiz, $user, $lesson->module->course);
         }
 
         return $payload;
     }
 
     /** Perguntas, tentativas e valor de cada pergunta de um questionário (teste, exercício ou avaliação final). */
-    private function quizPayload(\App\Models\Quiz $quiz, User $user): array
+    private function quizPayload(\App\Models\Quiz $quiz, User $user, Course $course): array
     {
         $attempts = QuizAttempt::where('user_id', $user->id)->where('quiz_id', $quiz->id)->orderBy('attempted_at')->orderBy('id')->get();
         $max = $this->learning->maxAttempts($quiz);
@@ -345,6 +353,8 @@ class LessonController extends Controller
             'passing' => $quiz->passing_score ?: 70,
             'max' => $max,
             'passed' => $passed,
+            // Depois de entregar: as aulas das perguntas que errou, sem dizer as respostas (lote 13)
+            'review' => $attempts->isEmpty() ? [] : $this->toReview($quiz, $attempts->last()->answers ?? [], $correct, $course),
             'questions' => $quiz->questions->map(fn ($q) => [
                 'id' => $q->id,
                 'question' => $q->question,
@@ -353,6 +363,7 @@ class LessonController extends Controller
                 'options' => $q->options->filter(fn ($o) => trim($o->option_text) !== '')
                     ->map(fn ($o) => ['id' => $o->id, 'text' => $o->option_text])->values(),
                 'correct' => $reveal ? $correct[$q->id] : null,
+                'explanation' => $reveal ? $q->explanation : null,
             ])->values(),
             'attempts' => $attempts->map(fn ($a) => [
                 'score' => $a->score,
@@ -362,6 +373,18 @@ class LessonController extends Controller
                 'results' => collect($a->answers ?? [])->map(fn ($opt, $qid) => (int) $opt === (int) ($correct[$qid] ?? 0))->all(),
             ])->values(),
         ];
+    }
+
+    /** Aulas a rever (escolhidas pelo formador em cada pergunta) das perguntas erradas, pela ordem do programa. */
+    private function toReview(\App\Models\Quiz $quiz, array $answers, \Illuminate\Support\Collection $correct, Course $course): array
+    {
+        $wrong = $quiz->questions->filter(fn ($q) => $q->review_lesson_id && (int) ($answers[$q->id] ?? 0) !== (int) ($correct[$q->id] ?? 0))->pluck('review_lesson_id')->unique();
+        if ($wrong->isEmpty()) return [];
+        $modules = $this->learning->lessons($course)->groupBy('module_id')->values();
+
+        return $modules->flatMap(fn ($lessons, $m) => $lessons->values()
+            ->map(fn ($l, $i) => ['id' => $l->id, 'n' => ($m + 1).'.'.($i + 1), 'ulid' => $l->ulid, 'title' => $l->title])
+            ->whereIn('id', $wrong))->map(fn ($l) => ['n' => $l['n'], 'title' => $l['title'], 'url' => route('learn.lesson', [$course->slug, $l['ulid']], false)])->values()->all();
     }
 
     /**

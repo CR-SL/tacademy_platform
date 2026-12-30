@@ -84,7 +84,7 @@ class TeamService
             throw ValidationException::withMessages(['people' => __('A equipa tem :seats lugares; há :people pessoas.', ['seats' => $company->seats(), 'people' => $people->count()])]);
         }
         if (! $people->contains('email', $leaderEmail)) {
-            throw ValidationException::withMessages(['leader' => __('Escolhe o team leader entre os membros da equipa.')]);
+            throw ValidationException::withMessages(['leader' => __('Escolhe o responsável de equipa entre os membros da equipa.')]);
         }
         // Quem já é de outra empresa não pode entrar nesta
         $taken = User::whereIn('email', $people->pluck('email'))->whereNotNull('company_id')->where('company_id', '!=', $company->id)->pluck('email');

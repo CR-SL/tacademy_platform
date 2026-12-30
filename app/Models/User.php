@@ -63,7 +63,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public static function contactRules(): array
     {
         return [
-            'phone' => ['required', 'string', 'max:30', function ($attribute, $value, $fail) {
+            'phone' => ['nullable', 'string', 'max:30', function ($attribute, $value, $fail) {
                 if (! preg_match('/^\+?[\d\s().\-]+$/', $value) || strlen(preg_replace('/\D/', '', $value)) < 9) {
                     $fail(__('Este número de telefone não é válido.'));
                 }

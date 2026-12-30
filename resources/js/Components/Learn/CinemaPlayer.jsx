@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import '../../../css/player.css';
+import { cueAt, useCaptions } from './captions';
 
 import { t } from '@/i18n';
 
@@ -41,12 +42,14 @@ const EXIT = <path d="M7 4h2v5H4V7h3V4zm8 0h2v3h3v2h-5V4zM4 15h5v5H7v-3H4v-2zm11
 const GEAR = <path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5L19.4 13zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" />;
 const SPEED = <path d="M12 4a9 9 0 0 0-7.8 13.5l1.7-1A7 7 0 1 1 19 12h2a9 9 0 0 0-9-8zm4.6 4-5.2 3.4a1.5 1.5 0 1 0 2 2L16.6 8z" />;
 const HD = <path d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm2.5 4v6H8v-2.3h2V15h1.5V9H10v2.2H8V9H6.5zm6.5 0v6h3a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-3zm1.5 1.5H16a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-1.5v-3z" />;
+const CC = <path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zm0 2v12h14V6H5zm5.700 8.300a2.900 2.900 0 1 1 0-4.600l-.9 1.200a1.400 1.400 0 1 0 0 2.200l.9 1.200zm6.300 0a2.900 2.900 0 1 1 0-4.600l-.9 1.200a1.400 1.400 0 1 0 0 2.200l.9 1.200z" />;
+const CAP_NAMES = { pt: 'Português', en: 'Inglês' };
 
 const VOLUME_KEY = 'ta-volume';
 const readVolume = () => { try { const v = parseFloat(localStorage.getItem(VOLUME_KEY)); return Number.isFinite(v) && v >= 0.05 ? Math.min(1, v) : 1; } catch { return 1; } };
 const fsElement = () => document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 
-const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, duration: knownDuration = 0, onReady, onPlay, onTime, onPause }, ref) {
+const CinemaPlayer = forwardRef(function CinemaPlayer({ src, captions = [], startAt = 0, map, duration: knownDuration = 0, onReady, onPlay, onTime, onPause }, ref) {
     const root = useRef(null);
     const video = useRef(null);
     const track = useRef(null);
@@ -77,7 +80,8 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
     const resumeFrom = useRef(startAt); // segundo onde retomar (ao abrir ou ao tentar outra vez)
     const [level, setLevel] = useState(-1);
     const [autoH, setAutoH] = useState(null);
-    const [menu, setMenu] = useState(null); // null | 'main' | 'speed' | 'quality'
+    const [menu, setMenu] = useState(null); // null | 'main' | 'speed' | 'quality' | 'captions'
+    const caps = useCaptions(captions, video); // legendas do formador (lote 13): { lang, cues, pick, toggle }
     const [idle, setIdle] = useState(false);
     const [waiting, setWaiting] = useState(false);
     const [full, setFull] = useState(false);
@@ -229,6 +233,7 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
             showFlash(t('Velocidade :v1', { v1: rateLabel(v.playbackRate) }));
         } else if (k === 'f') toggleFull();
         else if (k === 'm') toggleMute();
+        else if (k === 'c' && captions.length) { showFlash(caps.lang ? t('Legendas desligadas') : t('Legendas ligadas')); caps.toggle(); }
         else return;
         e.preventDefault();
         wake();
@@ -242,13 +247,14 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
     const hidden = idle && playing;
     hiddenRef.current = hidden;
     const shownVolume = muted ? 0 : volume;
+    const cue = started ? cueAt(caps.cues, tx) : null;
     const qualityLabel = level === -1 ? (autoH ? t('Auto (:h)', { h: `${autoH}p` }) : t('Auto')) : `${levels.find((l) => l.i === level)?.h}p`;
 
     return (
         <div ref={root} tabIndex={0} onKeyDown={onKey} onFocus={wake}
             onPointerMove={(e) => { if (e.pointerType === 'mouse') wake(); }}
             onPointerDownCapture={(e) => { tapWhileHidden.current = hiddenRef.current && e.pointerType !== 'mouse'; wake(); }}
-            aria-label={t('Leitor de vídeo (espaço: reproduzir ou pausar, setas ← →: 10 segundos, ↑ ↓: volume, F: ecrã inteiro, M: som)')}
+            aria-label={t('Leitor de vídeo (espaço: reproduzir ou pausar, setas ← →: 10 segundos, ↑ ↓: volume, F: ecrã inteiro, M: som, C: legendas)')}
             className={`yp ${hidden ? 'yp-idle' : ''}`}>
             <video ref={video} playsInline preload="metadata" onClick={onVideoClick}
                 onLoadedMetadata={(e) => {
@@ -277,6 +283,7 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
             />
 
             <div className="yp-shade" aria-hidden="true" />
+            {cue && !failed && <p className="yp-cap" lang={caps.lang}><span>{cue}</span></p>}
 
             {failed && (
                 <div role="alert" className="yp-fail">
@@ -307,6 +314,9 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
                             {levels.length > 0 && (
                                 <button type="button" onClick={() => setMenu('quality')}><Icon d={HD} />{t('Qualidade')}<span className="yp-v">{qualityLabel}</span></button>
                             )}
+                            {captions.length > 0 && (
+                                <button type="button" onClick={() => setMenu('captions')}><Icon d={CC} />{t('Legendas')}<span className="yp-v">{caps.lang ? t(CAP_NAMES[caps.lang]) : t('Desligadas')}</span></button>
+                            )}
                         </>
                     )}
                     {menu === 'speed' && (
@@ -315,6 +325,16 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
                             {RATES.map((r) => (
                                 <button key={r} type="button" onClick={() => setSpeed(r)} aria-pressed={rate === r}>
                                     <span className="yp-ck">{rate === r ? '✓' : ''}</span>{rateLabel(r)}
+                                </button>
+                            ))}
+                        </>
+                    )}
+                    {menu === 'captions' && (
+                        <>
+                            <button type="button" className="yp-head-b" onClick={() => setMenu('main')}>{t('Legendas')}</button>
+                            {[null, ...captions.map((c) => c.lang)].map((k) => (
+                                <button key={k ?? 'off'} type="button" onClick={() => { caps.pick(k); setMenu('main'); }} aria-pressed={caps.lang === k}>
+                                    <span className="yp-ck">{caps.lang === k ? '✓' : ''}</span>{k ? t(CAP_NAMES[k]) : t('Desligadas')}
                                 </button>
                             ))}
                         </>
@@ -386,6 +406,11 @@ const CinemaPlayer = forwardRef(function CinemaPlayer({ src, startAt = 0, map, d
                             <span className="yp-long">{t('Visto')} </span>{seenPct}%<span className="yp-long"> · {t('meta 90%')}</span>
                         </span>
                     ) : <span className="yp-spacer" />}
+                    {captions.length > 0 && (
+                        <button type="button" className={`yp-b yp-cc ${caps.lang ? 'yp-on' : ''}`} onClick={caps.toggle} aria-pressed={!!caps.lang} aria-label={t('Legendas')} title={caps.lang ? t('Desligar as legendas (C)') : t('Ligar as legendas (C)')}>
+                            <Icon d={CC} />
+                        </button>
+                    )}
                     <button type="button" className="yp-b" data-menu onClick={() => setMenu((m) => (m ? null : 'main'))} aria-label={t('Definições')} aria-expanded={!!menu} title={t('Definições')}>
                         <Icon d={GEAR} />
                     </button>

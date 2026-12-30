@@ -1,6 +1,6 @@
 # 5. Base de dados
 
-MySQL 8+/9 no Railway, MariaDB no computador local. 36 tabelas, todas criadas pelas migrações em `database/migrations` (nunca à mão). Os testes correm em SQLite em memória, que não impõe o tamanho das colunas: ao mudar um `max:` numa validação, confirmar que a coluna o guarda.
+MySQL 8+/9 no Railway, MariaDB no computador local. 38 tabelas, todas criadas pelas migrações em `database/migrations` (nunca à mão). Os testes correm em SQLite em memória, que não impõe o tamanho das colunas: ao mudar um `max:` numa validação, confirmar que a coluna o guarda.
 
 ## Mapa
 
@@ -52,13 +52,14 @@ erDiagram
 | Tabela | O quê | Notas |
 |---|---|---|
 | `categories` | Áreas de formação | `parent_id` (subárea), cor e ícone, soft delete. Não se apaga uma área com cursos (`RESTRICT`) |
-| `courses` | Cursos | `status`: `draft`, `soon`, `published`, `archived`. `slug` único. Preço, `access_months`, `deadline_days`, critérios do certificado, `requires_attendance`, avatar (`avatar_*`), avaliação final (`final_*`). Soft delete |
+| `courses` | Cursos | `status`: `draft`, `soon`, `published`, `archived`. `slug` único. Preço, `access_months`, `deadline_days`, critérios do certificado, `requires_attendance`, `study_hours` (tempo de estudo, opcional), avatar (`avatar_*`), avaliação final (`final_*`). Soft delete |
 | `modules` | Módulos | `order_index`, soft delete |
-| `lessons` | Atividades | `kind` (`aula`, `exercicio`, `teste`, `roleplay`), `parts` (JSON: `video`, `material`, `notas`, `avatar`), `content_url` (vídeo), `body` (texto), `duration_seconds` (minutos do formador), `evaluation` (`none`, `quiz`, `avatar`). `content_type` é antigo, ainda lido em aulas antigas |
+| `lessons` | Atividades | `kind` (`aula`, `exercicio`, `teste`, `roleplay`), `parts` (JSON: `video`, `material`, `notas`, `avatar`), `content_url` (vídeo), `body` (texto), `duration_seconds` (minutos do formador), `evaluation` (`none`, `quiz`, `avatar`), `max_attempts` (vazio = o da plataforma). `content_type` é antigo, ainda lido em aulas antigas |
 | `lesson_attachments` | Anexos e links do Google | `path` (ficheiro ou link canónico do Google) |
+| `lesson_captions` | Legendas do vídeo | Uma por aula e `lang` (`pt`, `en`). `path`: ficheiro `.vtt` na pasta privada dos anexos |
 | `lesson_checks` | Perguntas rápidas do fim do vídeo | `options` (JSON), `correct` |
 | `quizzes` | Testes | Com `lesson_id`: o teste de uma aula (único). Com `course_id` e sem aula: a avaliação final (única por curso). `max_attempts`, `passing_score`, `weighted`, `graded` |
-| `quiz_questions`, `quiz_options` | Perguntas e opções | `points` (peso). O editor atualiza pelo id: as tentativas apontam para estes ids |
+| `quiz_questions`, `quiz_options` | Perguntas e opções | `points` (peso), `explanation` e `review_lesson_id` (aula a rever; fica vazio se a aula for apagada). O editor atualiza pelo id: as tentativas apontam para estes ids |
 | `course_waitlist` | «Avisa-me» dos cursos Brevemente | `notified_at` (avisado uma só vez) |
 | `course_views` | Aberturas de um curso no catálogo | Para as estatísticas |
 
@@ -81,6 +82,7 @@ erDiagram
 | `contact_requests` | Pedidos (contactos, compras, alterações de equipa) | `kind`, `type`, `status` (ver [Fluxos](03-fluxos.md#tipos-e-estados-dos-pedidos)). `amount` e `course_title` guardados na compra. `payment_ref`. `people` (JSON: participantes). `nif` **cifrado**. `consent_at` |
 | `request_messages` | Conversa de cada pedido | `from_staff` |
 | `avatar_conversations` | Conversas com o avatar | `place`, `tavus_id` (único), `status`, `transcript` (apagada aos 90 dias) |
+| `settings` | Valores que o administrador muda | `key`, `value` (JSON). Hoje `avatar_cost` e `avatar_rules`. Nunca guardar chaves aqui |
 | `avatar_minutes` | Minutos comprados | Um por pedido (`contact_request_id` único) |
 | `activity_log` | Registo de atividade | `properties` (JSON), `ip`, `user_agent`. 12 meses |
 

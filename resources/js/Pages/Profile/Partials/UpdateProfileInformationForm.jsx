@@ -63,7 +63,7 @@ export default function UpdateProfileInformation({
                 </Field>
 
                 <div className="grid gap-6 sm:grid-cols-2">
-                    <Field id="phone" label={t('Telefone')} error={errors.phone}>
+                    <Field id="phone" label={t('Telefone (opcional)')} error={errors.phone}>
                         <input
                             id="phone"
                             type="tel"

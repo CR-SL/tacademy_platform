@@ -21,12 +21,12 @@ const COPY = {
     criar: { title: 'Criar conta', sub: 'Cria a tua conta para comprar cursos e acompanhar o teu progresso.', url: '/register', head: 'Criar conta' },
 };
 
-// A intro passa uma vez por sessão do browser (decisão de 2026-11-29); não passa depois de um erro de
+// A intro passa só na primeira visita em cada browser (D10, 2026-12-30; antes era uma vez por sessão); não passa depois de um erro de
 // login ou de uma mensagem como "Sessão terminada", nem com "reduzir movimento" no sistema.
 function shouldPlayIntro(hasMessages) {
     if (typeof window === 'undefined' || hasMessages) return false;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
-    try { return !window.sessionStorage.getItem(SEEN); } catch { return true; }
+    try { return !window.localStorage.getItem(SEEN); } catch { return false; }
 }
 
 function Cell({ col, row, className = '' }) {
@@ -182,7 +182,7 @@ function RegisterForm() {
                 <input id="email" type="email" className="ui-input" autoComplete="email" placeholder={t('nome@oficina.pt')} value={data.email} onChange={(e) => setData('email', e.target.value)} />
             </Field>
             <div className="en-pair">
-                <Field id="phone" label={t('Telefone')} error={errors.phone}>
+                <Field id="phone" label={t('Telefone (opcional)')} hint={t('Só para te contactarmos sobre os teus cursos.')} error={errors.phone}>
                     <input id="phone" type="tel" className="ui-input" autoComplete="tel" inputMode="tel" maxLength={30} value={data.phone} onChange={(e) => setData('phone', e.target.value)} />
                 </Field>
                 <Field id="nif" label={t('NIF (opcional)')} error={errors.nif}>
@@ -215,7 +215,7 @@ export default function Entrada({ mode: startMode = 'entrar', status, canResetPa
     const c = { ...COPY[mode], title: t(COPY[mode].title), sub: t(COPY[mode].sub), head: t(COPY[mode].head) };
 
     useEffect(() => {
-        if (intro) try { window.sessionStorage.setItem(SEEN, '1'); } catch { /* */ }
+        if (intro) try { window.localStorage.setItem(SEEN, '1'); } catch { /* */ }
     }, [intro]);
 
     // O separador ativo fica no endereço (/login ou /register), sem recarregar

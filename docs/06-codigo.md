@@ -27,7 +27,7 @@ flowchart LR
 | `app/Http/Middleware` | `HandleInertiaRequests` (dados partilhados), `SecurityHeaders` (CSP e cabeçalhos), `SetLocale` (língua), `TouchLastActive` (última atividade), `TrustHosts` (só o domínio do `APP_URL`) |
 | `app/Http/Requests` | Validações maiores: `ContactRequestForm`, `ProfileUpdateRequest`, `Auth/LoginRequest` (limites de tentativas por IP e por email) |
 | `app/Services` | As regras do negócio (tabela abaixo) |
-| `app/Support` | Peças à parte: `Permissions`, `Activity` e `ActivityRecorder` (registo), `AccountEraser` (RGPD), `CourseFiles` (ficheiros privados), `OrphanFiles` (ficheiros sem uso), `GoogleLink`, `InviteLink`, `ErrorReporting` (emails de erro), `Csv` (exportações seguras) |
+| `app/Support` | Peças à parte: `Permissions`, `Activity` e `ActivityRecorder` (registo), `AccountEraser` (RGPD), `CourseFiles` (ficheiros privados), `OrphanFiles` (ficheiros sem uso), `Captions` (legendas), `GoogleLink`, `InviteLink`, `ErrorReporting` (emails de erro), `Csv` (exportações seguras) |
 | `app/Models` | Modelos Eloquent com relações e regras pequenas: `Enrollment::expiresAt`/`deadline`, `User::canDo`, `ContactRequest::needsPayment`, `Company::seats` |
 | `app/Policies/CoursePolicy.php` | Quem vê, edita, publica e apaga cada curso |
 | `app/Rules/Nif.php` | Validação do NIF português |

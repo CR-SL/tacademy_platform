@@ -34,7 +34,9 @@ class StudentAreaController extends Controller
     public function assessments(Request $request): Response
     {
         return Inertia::render('Student/Assessments', [
-            'results' => $this->area->results($request->user()),
+            // Os testes com perguntas e os feitos com o avatar, do mais recente para o mais antigo
+            'results' => collect($this->area->results($request->user()))->concat($this->area->avatarTests($request->user()))
+                ->sortByDesc('at')->values()->all(),
             'savedLayout' => $this->area->layout($request->user(), 'avaliacoes'),
         ]);
     }
@@ -73,7 +75,7 @@ class StudentAreaController extends Controller
                 'prerequisites' => $course->prerequisites,
                 'audience' => $course->audience,
                 'instructor' => $course->instructor?->name,
-                'minutes' => (int) $course->duration_minutes,
+                'minutes' => $course->shownMinutes(),
                 'attendance' => (bool) $course->requires_attendance,
             ],
             'access' => [

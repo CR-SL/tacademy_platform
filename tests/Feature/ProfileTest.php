@@ -72,9 +72,10 @@ class ProfileTest extends TestCase
             ->assertSessionHasNoErrors();
         $this->assertSame(['213 456 789', '501964843'], [$user->fresh()->phone, $user->fresh()->nif]);
 
-        // O telefone é obrigatório; o NIF pode ficar vazio
+        // O telefone e o NIF podem ficar vazios
         $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '', 'nif' => ''])
-            ->assertSessionHasErrors('phone');
+            ->assertSessionHasNoErrors();
+        $this->assertSame([null, null], [$user->fresh()->phone, $user->fresh()->nif]);
         $this->actingAs($user)->patch('/profile', ['name' => $user->name, 'email' => $user->email, 'phone' => '213 456 789', 'nif' => ''])
             ->assertSessionHasNoErrors();
         $this->assertSame(['213 456 789', null], [$user->fresh()->phone, $user->fresh()->nif]);

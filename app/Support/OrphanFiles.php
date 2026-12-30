@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Course;
 use App\Models\Lesson;
 use App\Models\LessonAttachment;
+use App\Models\LessonCaption;
 use App\Services\CourseBuilder;
 use Illuminate\Support\Facades\Storage;
 
@@ -52,8 +53,8 @@ class OrphanFiles
             }
         }
 
-        // Anexos (na pasta de cada pessoa ou na pasta antiga)
-        $attachments = LessonAttachment::pluck('path')->flip();
+        // Anexos e legendas (na pasta de cada pessoa ou na pasta antiga)
+        $attachments = LessonAttachment::pluck('path')->merge(LessonCaption::pluck('path'))->flip();
         foreach ([$local, $public] as $disk) {
             foreach ($disk->allFiles(CourseBuilder::UPLOAD_DIR.'/anexos') as $path) {
                 if (! $attachments->has($path) && $old($disk, $path)) $found['anexos'][] = $path;

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import Select from '@/Components/ui/Select';
 import { AddLink, Field, IconButton, inputCls, Panel, Seg } from './ui';
-import { levelLabels } from './format';
+import { formatMinutes, levelLabels } from './format';
+import { totalMinutes } from './model';
 import { shrinkCover } from './coverImage';
 import CoverLibrary from './CoverLibrary';
 
@@ -140,6 +141,11 @@ export default function StepInfo({ c, update, categories, library, shortMax, upl
                     <Field label={t('A quem se destina')} id="f-aud">
                         <input id="f-aud" className={inputCls} value={c.audience} maxLength={255} placeholder={t('Ex.: Mecânicos e técnicos de diagnóstico')}
                             onChange={(e) => update((d) => { d.audience = e.target.value; })} />
+                    </Field>
+                    <Field label={t('Tempo de estudo em horas (opcional)')} id="f-study" className="mt-5"
+                        hint={totalMinutes(c) ? t('Conta tudo: vídeos, leituras, testes e prática. As atividades deste curso somam :time.', { time: formatMinutes(totalMinutes(c)) }) : t('Conta tudo: vídeos, leituras, testes e prática.')}>
+                        <input id="f-study" type="number" min="1" max="999" inputMode="numeric" className={`${inputCls} !w-32`} value={c.study_hours ?? ''} placeholder="6"
+                            onChange={(e) => update((d) => { d.study_hours = e.target.value === '' ? '' : Math.max(1, Math.min(999, parseInt(e.target.value, 10) || 1)); })} />
                     </Field>
                 </div>
             </Panel>

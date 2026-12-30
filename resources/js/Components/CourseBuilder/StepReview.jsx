@@ -1,12 +1,12 @@
 import { usePage } from '@inertiajs/react';
 import { Panel } from './ui';
 import { countText, formatEuro, formatMinutes, levelLabels } from './format';
-import { checklist, lessonCount, onlyLessons, totalMinutes } from './model';
+import { checklist, lessonCount, onlyLessons, recommendations, totalMinutes } from './model';
 
 import { t } from '@/i18n';
 
 // Passo 5 · Rever e publicar: o cartão do catálogo e o que ainda falta.
-export default function StepReview({ c, categories, shortMax, videos, goTo, onPublish, onUnpublish, update, publishing, error, onPreview, hasChanges, onPublishChanges }) {
+export default function StepReview({ c, categories, shortMax, videos, goTo, onPublish, onUnpublish, update, publishing, error, onPreview, hasChanges, onPublishChanges, students = 0, onDo }) {
     // Sem permissão para publicar (Administração › Permissões), o curso fica em rascunho até alguém o publicar
     const { can } = usePage().props;
     const canPublish = can?.['cursos.publicar'] || can?.['cursos.todos'];
@@ -16,6 +16,9 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
     const ai = c.modules.some((m) => m.lessons.some((l) => (l.parts ?? []).includes('avatar') || l.evaluation === 'avatar'));
     const published = c.status === 'published';
     const soon = c.status === 'soon';
+    const held = !published && students > 0; // fora do catálogo, mas com inscritos (lote 13)
+    const better = recommendations(c);
+    const minutes = Number(c.study_hours) ? Number(c.study_hours) * 60 : totalMinutes(c); // o mesmo número do catálogo
 
     return (
         <Panel
@@ -24,6 +27,7 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                 ? t('Este curso está no catálogo. As alterações só chegam aos alunos quando carregares em Publicar alterações.')
                 : soon
                     ? t('O cartão está no catálogo com a fita «Brevemente». Quando o curso estiver pronto, publica-o: quem pediu aviso recebe um email.')
+                    : held ? (students === 1 ? t('Este curso está fora do catálogo, mas tem 1 inscrito. O que mudares só lhe chega quando carregares em Enviar aos inscritos.') : t('Este curso está fora do catálogo, mas tem :n inscritos. O que mudares só lhes chega quando carregares em Enviar aos inscritos.', { n: students }))
                     : t('Assim fica o cartão no catálogo. Ao publicar, o curso fica logo visível para os alunos.')}
         >
             <div className="grid items-start gap-7 md:grid-cols-[300px_1fr]">
@@ -44,13 +48,13 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                             {area ?? t('Área')} · {levelLabels[c.level] ?? t('Nível')}
                         </span>
                         <h3 className="mb-1 mt-1.5 font-display text-[21px] font-semibold leading-[1.15]">{c.title || t('Título do curso')}</h3>
-                        <p className="text-[13px] text-white/80">{formatMinutes(totalMinutes(c))} · {countText(lessonCount(c), onlyLessons(c))}</p>
+                        <p className="text-[13px] text-white/80">{formatMinutes(minutes)} · {countText(lessonCount(c), onlyLessons(c))}</p>
                     </div>
                 </div>
 
                 <div>
                     <div className="mb-5 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
-                        <Fact label={t('Duração')} value={formatMinutes(totalMinutes(c))} />
+                        <Fact label={Number(c.study_hours) ? t('Tempo de estudo') : t('Duração')} value={formatMinutes(minutes)} />
                         <Fact label={t('Módulos')} value={c.modules.length} />
                         <Fact label={t('Acesso')} value={c.access_months ? t(':n meses', { n: c.access_months }) : t('Vitalício')} />
                         <Fact label={t('Prazo')} value={c.deadline_days ? (c.deadline_days === 180 ? t('6 meses') : t(':n dias', { n: c.deadline_days })) : t('Sem prazo')} />
@@ -81,6 +85,26 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                         ))}
                     </ul>
 
+                    {/* Recomendado: avisa, nunca impede de publicar */}
+                    <span className="font-display text-[13px] font-semibold uppercase tracking-[0.04em]">{t('Recomendado')}</span>
+                    {better.length > 0 && <span className="ml-2 text-[13px] text-muted">{t('podes publicar sem isto')}</span>}
+                    <ul className="mb-5 mt-1">
+                        {!better.length && (
+                            <li className="flex items-center gap-2.5 border-b border-line py-2.5">
+                                <i aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center bg-success/10 text-xs font-bold not-italic text-success-ink">✓</i>{t('Está tudo feito')}
+                            </li>
+                        )}
+                        {better.map((r) => (
+                            <li key={r.id} className="flex items-start gap-2.5 border-b border-line py-2.5">
+                                <i aria-hidden="true" className="flex h-5 w-5 flex-none items-center justify-center text-xs not-italic text-accent-ink">○</i>
+                                <span className="min-w-0">{r.text}<small className="block text-[13px] text-muted">{r.why}</small></span>
+                                <button type="button" onClick={() => onDo(r)} aria-label={t('Fazer: :what', { what: r.text })} className="ml-auto flex-none font-display text-[13px] font-semibold text-accent-ink hover:text-ink">
+                                    {t('Fazer →')}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+
                     {error && <p role="alert" className="mb-3 text-sm text-live-ink">{error}</p>}
 
                     <div data-guide="review-actions" className="flex flex-wrap gap-2.5">
@@ -94,6 +118,9 @@ export default function StepReview({ c, categories, shortMax, videos, goTo, onPu
                             >
                                 {t('Pré-visualizar como aluno')}
                             </a>
+                        )}
+                        {held && hasChanges && (
+                            <button type="button" onClick={onPublishChanges} disabled={publishing} className="ui-btn">{t('Enviar aos inscritos')}</button>
                         )}
                         {published ? (
                             hasChanges && (

@@ -160,7 +160,133 @@ function Catalog({ data }) {
 }
 
 /* ---------- Formador IA (avatar) ---------- */
+/** O plano do Tavus e o câmbio, com que se estima o custo (App\Support\AvatarCost). */
+function AvatarPlan({ plan, onClose }) {
+    const f = useForm(Object.fromEntries(Object.entries(plan).map(([k, v]) => [k, String(v).replace('.', ',')])));
+    const save = (e) => {
+        e.preventDefault();
+        f.transform((d) => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim().replace(',', '.')])));
+        f.put('/administracao/formador-ia-preco', { preserveScroll: true, onSuccess: onClose });
+    };
+    const field = (k, label) => (
+        <Field id={`av-${k}`} label={label} error={f.errors[k]}>
+            <input id={`av-${k}`} className={inputCls} inputMode="decimal" value={f.data[k]} onChange={(e) => f.setData(k, e.target.value)} />
+        </Field>
+    );
+
+    return (
+        <form onSubmit={save} className="border-b border-line px-4 pb-4 pt-3">
+            <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-4">
+                {field('monthly', t('Mensalidade ($)'))}
+                {field('included', t('Minutos incluídos'))}
+                {field('extra', t('Minuto extra ($)'))}
+                {field('rate', t('1 dólar em euros'))}
+            </div>
+            <div className="mt-3 flex gap-2">
+                <Button type="submit" size="sm" disabled={f.processing}>{t('Guardar')}</Button>
+                <Button variant="soft" size="sm" onClick={onClose}>{t('Cancelar')}</Button>
+            </div>
+        </form>
+    );
+}
+
+/** Limites e pacotes do avatar (App\Support\AvatarRules): valem logo para todos os cursos. */
+function AvatarRules({ rules, canEdit }) {
+    const text = (v) => String(v).replace('.', ',');
+    const num = (v) => parseFloat(String(v).trim().replace(',', '.'));
+    const [editing, setEditing] = useState(false);
+    const [confirm, confirmDialog] = useConfirm();
+    const start = () => ({
+        course_minutes: text(rules.course_minutes), warn: text(rules.warn), attempts: text(rules.attempts),
+        packs: rules.packs.map((p) => ({ minutes: text(p.minutes), price: text(p.price) })),
+    });
+    const f = useForm(start());
+    const open = () => { f.setData(start()); f.clearErrors(); setEditing(true); };
+    const setPack = (i, k, v) => f.setData('packs', f.data.packs.map((p, n) => (n === i ? { ...p, [k]: v } : p)));
+    // O que sobra de um pacote: preço sem IVA, menos a comissão do pagamento e o custo dos minutos no Tavus
+    const margin = (p) => {
+        const [minutes, price] = [num(p.minutes), num(p.price)];
+        if (!(minutes > 0) || !(price > 0)) return null;
+        return price / (1 + rules.vat) - rules.feeFixed - price * rules.feeRate - minutes * rules.minuteCost;
+    };
+    const left = (p) => {
+        const m = margin(p);
+        if (m === null) return null;
+        return m < 0 ? <span className="text-[13px] font-semibold text-live-ink">{t('Prejuízo de :v', { v: fmtEuro(-m) })}</span> : <span className="text-[13px] text-muted">{t('Sobram cerca de :v', { v: fmtEuro(m) })}</span>;
+    };
+    const save = async (e) => {
+        e.preventDefault();
+        if (num(f.data.course_minutes) < rules.course_minutes && !(await confirm({
+            title: t('Baixar os minutos incluídos?'),
+            body: t('Também muda para quem já está inscrito: quem já gastou mais do que o novo limite fica sem minutos até comprar.'),
+            action: t('Baixar'),
+        }))) return;
+        f.transform((d) => ({ course_minutes: num(d.course_minutes), warn: num(d.warn), attempts: num(d.attempts), packs: d.packs.map((p) => ({ minutes: num(p.minutes), price: num(p.price) })) }));
+        f.put('/administracao/formador-ia-regras', { preserveScroll: true, onSuccess: () => setEditing(false) });
+    };
+    const field = (k, label, hint) => (
+        <Field id={`ar-${k}`} label={label} hint={hint} error={f.errors[k]}>
+            <input id={`ar-${k}`} className={inputCls} inputMode="numeric" value={f.data[k]} onChange={(e) => f.setData(k, e.target.value)} />
+        </Field>
+    );
+
+    return (
+        <Box title={t('Limites e pacotes')} className="mb-3"
+            right={canEdit && !editing && <Button variant="soft" size="sm" className="ml-auto" onClick={open}>{t('Mudar valores')}</Button>}>
+            {!editing ? (
+                <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+                    {[
+                        [t('Dúvidas e roleplays'), t(':n min por aluno em cada curso', { n: rules.course_minutes })],
+                        [t('Testes e avaliação final'), rules.attempts === 1 ? t('1 tentativa em cada um') : t(':n tentativas em cada um', { n: rules.attempts })],
+                        [t('Aviso ao aluno'), rules.warn ? t('Quando faltam :n min', { n: rules.warn }) : t('Sem aviso')],
+                    ].map(([k, v]) => <div key={k}><dt className="text-[13px] text-muted">{k}</dt><dd className="m-0 font-semibold">{v}</dd></div>)}
+                    {rules.packs.map((p) => (
+                        <div key={p.minutes}><dt className="text-[13px] text-muted">{t('Pacote de :n min', { n: p.minutes })}</dt><dd className="m-0 font-semibold">{fmtEuro(p.price)}</dd>{left(p)}</div>
+                    ))}
+                </dl>
+            ) : (
+                <form onSubmit={save} noValidate>
+                    <div className="grid items-start gap-3 sm:grid-cols-3">
+                        {field('course_minutes', t('Minutos incluídos por curso'), t('Para dúvidas e roleplays.'))}
+                        {field('attempts', t('Tentativas dos testes'), t('Quando o formador não escolhe outro número no editor. No máximo 3.'))}
+                        {field('warn', t('Avisar quando faltam (min)'), t('0 = sem aviso.'))}
+                    </div>
+                    <fieldset className="m-0 mt-4 border-0 p-0">
+                        <legend className="mb-2 text-[13px] font-semibold">{t('Pacotes à venda (preço com IVA)')}</legend>
+                        {f.data.packs.map((p, i) => {
+                            const err = f.errors[`packs.${i}.minutes`] || f.errors[`packs.${i}.price`];
+                            return (
+                                <div key={i} className="mb-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <input className={inputCls} style={{ width: 80 }} inputMode="numeric" aria-label={t('Minutos do pacote :n', { n: i + 1 })} value={p.minutes} onChange={(e) => setPack(i, 'minutes', e.target.value)} />
+                                        <span>min</span>
+                                        <input className={inputCls} style={{ width: 90 }} inputMode="decimal" aria-label={t('Preço do pacote :n', { n: i + 1 })} value={p.price} onChange={(e) => setPack(i, 'price', e.target.value)} />
+                                        <span>€</span>
+                                        {f.data.packs.length > 1 && <Button variant="line" size="sm" aria-label={t('Retirar o pacote :n', { n: i + 1 })} onClick={() => f.setData('packs', f.data.packs.filter((_, n) => n !== i))}>{t('Retirar')}</Button>}
+                                        {left(p)}
+                                    </div>
+                                    {err && <p className="ui-err mt-1">{err}</p>}
+                                </div>
+                            );
+                        })}
+                        {f.data.packs.length < 6 && <Button variant="soft" size="sm" onClick={() => f.setData('packs', [...f.data.packs, { minutes: '', price: '' }])}>{t('Acrescentar pacote')}</Button>}
+                        {f.errors.packs && <p className="ui-err mt-1">{f.errors.packs}</p>}
+                    </fieldset>
+                    <p className="bo-note">{t('O que sobra é uma estimativa: preço sem IVA, menos a comissão do pagamento (0,20 € + 1,2%) e o custo do Tavus. As compras já pedidas ficam com o preço antigo.')}</p>
+                    <div className="mt-3 flex gap-2">
+                        <Button type="submit" size="sm" disabled={f.processing}>{t('Guardar')}</Button>
+                        <Button variant="soft" size="sm" onClick={() => setEditing(false)}>{t('Cancelar')}</Button>
+                    </div>
+                </form>
+            )}
+            {confirmDialog}
+        </Box>
+    );
+}
+
 function AvatarSection({ data }) {
+    const [prices, setPrices] = useState(false);
+    const { plan, used, total, canEdit } = data.cost;
     const [busy, setBusy] = useState(null);
     const [confirm, confirmDialog] = useConfirm();
     const on = data.courses.filter((c) => c.enabled);
@@ -180,25 +306,29 @@ function AvatarSection({ data }) {
         <>
             <SrTitle>{t('Formador IA')}</SrTitle>
             <p className="bo-note mb-3 !mt-0">{t('O formador liga o avatar no editor; aqui podes desligá-lo e bloqueá-lo, por exemplo por causa dos custos.')}</p>
-            <Box title={t(':n cursos com o avatar ligado', { n: on.length })} pad={false}>
+            <AvatarRules rules={data.rules} canEdit={canEdit} />
+            <Box title={t(':n cursos com o avatar ligado', { n: on.length })} pad={false}
+                right={canEdit && !prices && <Button variant="soft" size="sm" className="ml-auto" onClick={() => setPrices(true)}>{t('Mudar preços')}</Button>}>
+                {prices && <AvatarPlan plan={plan} onClose={() => setPrices(false)} />}
                 {data.courses.length ? (
                     <div className="overflow-x-auto px-3 py-1">
                         <table className="bo-table bo-cards">
-                            <thead><tr><th>{t('Curso')}</th><th>{t('Avatar')}</th><th className="num">{t('Conversas (30 dias)')}</th><th className="num">{t('Minutos')}</th><th /></tr></thead>
+                            <thead><tr><th>{t('Curso')}</th><th>{t('Avatar')}</th><th className="num">{t('Minutos (30 dias)')}</th><th className="num">{t('Custo estimado')}</th><th className="num">{t('Máximo por aluno')}</th><th /></tr></thead>
                             <tbody>{data.courses.map((c) => (
                                 <tr key={c.ulid}>
                                     <td className="c-main">
                                         <b className="font-semibold">{c.title}</b><br />
                                         <small className="text-muted">{[c.instructor, c.status === 'published' ? t('Publicado') : c.status === 'soon' ? t('Brevemente') : t('Rascunho'), c.ownPal ? t('Avatar próprio') : t('Avatar geral')].filter(Boolean).join(' · ')}</small>
                                     </td>
-                                    <td className="c-chip">{c.blocked ? <Chip tone="bad">{t('Bloqueado')}</Chip> : <Chip tone="ok">{t('Ativo')}</Chip>}</td>
-                                    <td className="num" data-l={t('Conversas (30 dias)')}>{fmtInt(c.talks)}</td>
-                                    <td className="num" data-l={t('Minutos')}>{fmtInt(c.minutes)}</td>
+                                    <td className="c-chip">{c.blocked ? <Chip tone="bad">{t('Bloqueado')}</Chip> : c.enabled ? <Chip tone="ok">{t('Ativo')}</Chip> : <Chip>{t('Só atividades')}</Chip>}</td>
+                                    <td className="num" data-l={t('Minutos (30 dias)')}>{t('Dúvidas: :n', { n: fmtInt(c.minutes) })}<br />{t('Testes: :n', { n: fmtInt(c.testMinutes) })}<br /><small className="text-muted">{plural(c.talks, t('1 conversa'), t(':n conversas'))}</small></td>
+                                    <td className="num" data-l={t('Custo estimado')}>{fmtEuro(c.cost)}</td>
+                                    <td className="num" data-l={t('Máximo por aluno')}>{fmtEuro(c.maxCost)}<br /><small className="text-muted">{t(':n min', { n: c.maxMinutes })}</small></td>
                                     <td className="num c-acts" style={{ whiteSpace: 'nowrap' }}>
                                         {c.canEdit && <><Button variant="soft" size="sm" href={`/formador/cursos/${c.ulid}/editar`}>{t('Editar')}</Button> </>}
                                         {c.blocked
                                             ? <Button variant="line" size="sm" disabled={busy === c.ulid} aria-label={t('Desbloquear o avatar em “:title”', { title: c.title })} onClick={() => set(c, false)}>{t('Desbloquear')}</Button>
-                                            : <Button variant="line" size="sm" disabled={busy === c.ulid} aria-label={t('Desligar e bloquear o avatar em “:title”', { title: c.title })} onClick={() => set(c, true)}>{t('Desligar e bloquear')}</Button>}
+                                            : c.enabled && <Button variant="line" size="sm" disabled={busy === c.ulid} aria-label={t('Desligar e bloquear o avatar em “:title”', { title: c.title })} onClick={() => set(c, true)}>{t('Desligar e bloquear')}</Button>}
                                     </td>
                                 </tr>
                             ))}</tbody>
@@ -206,6 +336,8 @@ function AvatarSection({ data }) {
                     </div>
                 ) : <p className="ui-box-b text-muted">{t('Nenhum curso tem o avatar ligado. O formador liga-o no editor do curso, no passo «Avatar de ajuda».')}</p>}
             </Box>
+            <p className="bo-note">{t('Últimos 30 dias: :used de :included minutos do plano do Tavus, cerca de :total por mês sem IVA. O custo de cada curso é uma estimativa com as conversas desta plataforma; o valor certo é o da fatura do Tavus.', { used: fmtInt(used), included: fmtInt(plan.included), total: fmtEuro(total) })}</p>
+            <p className="bo-note">{t('«Máximo por aluno» é o que custa um aluno que gaste os minutos incluídos e todas as tentativas dos testes. Conta com ele no preço do curso. Os minutos comprados são pagos à parte.')}</p>
             <p className="bo-note">{t('Desbloquear não volta a ligar o avatar: o curso sai desta lista e fica sem ele até o formador o ligar no editor.')}</p>
             {confirmDialog}
         </>

@@ -11,6 +11,7 @@ use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\Quiz;
 use App\Models\User;
+use App\Support\AvatarRules;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -100,6 +101,8 @@ class AvatarService
             // Minutos de avatar que ainda tem nesse curso, de um total = incluídos + comprados
             'left' => $this->minutesLeft($user, $metered),
             'total' => $this->courseMinutes() + ($metered ? AvatarMinute::bought($user->id, $metered->id) : 0),
+            // Quando faltarem estes minutos, o aluno é avisado e já pode comprar mais
+            'warn' => AvatarRules::all()['warn'],
             'minutes' => $this->minutes(),
             'help' => $place === 'aula' ? $help : true,
             'name' => $this->helpName($place === 'aula' ? $request->route('course') : $helpCourse),
@@ -112,6 +115,8 @@ class AvatarService
             'evaluation' => $place === 'aula' && $request->route('course')->finalMode() === 'avatar' ? [
                 'minutes' => $this->minutesFor('avaliacao', $request->route('course'), $lesson),
                 'done' => $this->evaluationDone($user, $request->route('course'), $lesson),
+                'used' => $this->attemptsUsed($user, $request->route('course'))['final'] ?? 0,
+                'max' => $this->maxAttempts($user, $request->route('course')),
                 'module' => false,
             ] : null,
             ...$this->shop($user, $metered),
@@ -155,10 +160,10 @@ class AvatarService
         ];
     }
 
-    /** Pacotes de minutos à venda: [{minutes, price}] (config services.tavus.packs). */
+    /** Pacotes de minutos à venda: [{minutes, price}] (Administração > Formador IA). */
     public static function packs(): array
     {
-        return collect(config('services.tavus.packs', []))->map(fn ($price, $minutes) => ['minutes' => (int) $minutes, 'price' => (float) $price])->values()->all();
+        return AvatarRules::all()['packs'];
     }
 
     /** Minutos de uma compra deste curso ainda à espera do pagamento (ou null). */
@@ -180,17 +185,20 @@ class AvatarService
         return in_array($this->learning->access($user, $course)['mode'], ['enrolled', 'preview'], true);
     }
 
+    /** O Tavus fecha qualquer conversa ao fim de 60 minutos. */
+    public const MAX_MINUTES = 60;
+
     /** Minutos de cada conversa: a avaliação final e os testes têm os seus; o roleplay, os do formador. */
     public function minutesFor(string $place, ?Course $course, ?Lesson $lesson): int
     {
         $lessonMin = (int) round(((int) $lesson?->duration_seconds) / 60);
 
-        return max(1, match ($place) {
+        return min(self::MAX_MINUTES, max(1, match ($place) {
             'avaliacao' => (int) ($course?->final_minutes ?: $this->evaluationMinutes()),
             'teste' => $lessonMin ?: $this->evaluationMinutes(),
             'roleplay' => $lessonMin ?: $this->minutes(),
             default => $this->minutes(),
-        });
+        }));
     }
 
     public function canUseInCourse(User $user, Course $course): bool
@@ -223,20 +231,48 @@ class AvatarService
 
     /**
      * A avaliação com o avatar só fica concluída quando a plataforma dos avatares enviar a nota (decidido a 2026-11-25).
-     * Até essa ligação existir, nunca fecha: sem limite de tentativas, só o limite de tempo de cada conversa.
+     * Até essa ligação existir, nunca fecha; o que a limita são as tentativas (maxAttempts) e o tempo de cada conversa.
      */
     public function evaluationDone(User $user, Course $course, ?Lesson $lesson = null): bool
     {
         return false;
     }
 
+    /** Uma conversa mais curta do que isto (a ligação caiu, o microfone falhou) não gasta uma tentativa. */
+    private const ATTEMPT_SECONDS = 60;
+
+    /**
+     * Tentativas já gastas nos testes e na avaliação final com o avatar deste curso: [id da aula => n, 'final' => n].
+     */
+    public function attemptsUsed(User $user, Course $course): array
+    {
+        return AvatarConversation::where('user_id', $user->id)->where('course_id', $course->id)
+            ->whereIn('place', ['teste', 'avaliacao'])->where('status', '!=', 'failed')
+            ->get(['place', 'lesson_id', 'created_at', 'ended_at'])
+            ->filter(fn ($c) => $c->created_at->diffInSeconds($c->ended_at ?? now(), true) >= self::ATTEMPT_SECONDS)
+            ->countBy(fn ($c) => $c->place === 'avaliacao' ? 'final' : (string) $c->lesson_id)->all();
+    }
+
+    /** Tentativas que o aluno tem num teste com avatar ou, sem $test, na avaliação final (0 = sem limite, só em pré-visualização). */
+    public function maxAttempts(User $user, Course $course, ?Lesson $test = null): int
+    {
+        // A equipa em pré-visualização não tem limite
+        return $this->learning->access($user, $course)['mode'] === 'preview' ? 0 : self::attemptsFor($course, $test);
+    }
+
+    /** As que o formador escolheu no editor; sem escolha, as de Administração > Formador IA. */
+    public static function attemptsFor(Course $course, ?Lesson $test = null): int
+    {
+        return AvatarRules::attempts(($test ? $test->max_attempts : $course->final_attempts) ?: AvatarRules::all()['attempts']);
+    }
+
     /** Lugares que gastam os minutos incluídos no curso: as dúvidas (avatar de ajuda) e os roleplays. */
     public const METERED = ['inicio', 'aula', 'roleplay'];
 
-    /** Minutos de avatar incluídos em cada curso, por aluno (2026-11-27; mais tarde vêm da plataforma dos avatares). */
+    /** Minutos de avatar incluídos em cada curso, por aluno (2026-11-27; muda-se em Administração > Formador IA). */
     public function courseMinutes(): int
     {
-        return max(0, (int) config('services.tavus.course_minutes', 30));
+        return AvatarRules::all()['course_minutes'];
     }
 
     /**
@@ -318,6 +354,7 @@ class AvatarService
      *
      * @throws AuthorizationException quando o aluno não pode falar com o avatar aqui
      * @throws AvatarLimitReached quando já gastou os minutos de avatar do curso (incluídos e comprados)
+     * @throws AvatarAttemptsUsed quando já usou as tentativas deste teste ou da avaliação final
      * @throws AvatarEvaluationDone quando já fez a avaliação final deste curso
      * @throws RuntimeException quando o Tavus falha
      */
@@ -362,6 +399,11 @@ class AvatarService
                 throw new AvatarEvaluationDone;
             }
 
+            if (in_array($place, ['teste', 'avaliacao'], true) && ($max = $this->maxAttempts($user, $course, $place === 'teste' ? $lesson : null)) > 0
+                && ($this->attemptsUsed($user, $course)[$place === 'avaliacao' ? 'final' : $lesson->id] ?? 0) >= $max) {
+                throw new AvatarAttemptsUsed;
+            }
+
             // As dúvidas e os roleplays gastam os minutos de avatar do curso (incluídos e comprados); acabados, compram-se
             // mais. Os testes com avatar e a avaliação final não gastam nada.
             $left = in_array($place, self::METERED, true) ? $this->minutesLeft($user, $course) : null;
@@ -394,12 +436,17 @@ class AvatarService
 
         $conversation->update(['tavus_id' => $room['conversation_id'], 'status' => 'active']);
 
+        $left = $this->minutesLeft($user, $course);
+
         return [
             'id' => $conversation->ulid,
             'url' => $room['conversation_url'],
             'token' => $room['meeting_token'],
             'endsAt' => $conversation->created_at->copy()->addMinutes($this->cap ?? $this->minutesFor($place, $course, $lesson))->toIso8601String(),
-            'left' => $this->minutesLeft($user, $course),
+            'left' => $left,
+            // Quando acabam os minutos do curso, para o aviso durante a conversa (os testes não os gastam)
+            'minutesEndAt' => in_array($place, self::METERED, true) ? $conversation->created_at->copy()->addMinutes($left)->toIso8601String() : null,
+            'warn' => AvatarRules::all()['warn'],
             'photo' => self::photo($payload['pal_id'], $payload['face_id'] ?? null),
         ];
     }
@@ -606,7 +653,7 @@ class AvatarService
         $pass = (int) config('services.tavus.evaluation_pass', 70);
         $lines = [
             "O aluno chama-se {$this->safeName($user)}. Fala em português de Portugal e trata-o por você.",
-            "Estás a fazer a AVALIAÇÃO FINAL do curso \"{$course->title}\" na plataforma t.academy. Tens {$this->evaluationMinutes()} minutos.",
+            "Estás a fazer a AVALIAÇÃO FINAL do curso \"{$course->title}\" na plataforma t.academy. Tens {$this->minutesFor('avaliacao', $course, null)} minutos.",
             'Regras da avaliação:',
             '- Faz entre 6 e 10 perguntas sobre a matéria do curso, uma de cada vez, e espera pela resposta antes de passar à seguinte.',
             '- Usa como base os temas das perguntas dos testes do curso (abaixo). Reformula-as como perguntas abertas.',
@@ -614,7 +661,6 @@ class AvatarService
             '- Nunca reveles as perguntas que ainda não fizeste.',
             "- No fim, diz quantas respostas acertou, de quantas, e a percentagem. Passa com {$pass}% ou mais: diz-lhe se passou.",
             '- Não ajudes a responder, não dês pistas e não fales de outros assuntos. Se o aluno pedir ajuda, lembra-o com simpatia que é uma avaliação.',
-            '- Esta avaliação só se faz uma vez.',
         ];
 
         $program = $course->modules()->with('lessons:id,module_id,title')->orderBy('order_index')->get()

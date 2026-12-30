@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AvatarConversation;
 use App\Models\ContactRequest;
 use App\Models\Course;
+use App\Services\AvatarAttemptsUsed;
 use App\Services\AvatarEvaluationDone;
 use App\Services\AvatarLimitReached;
 use App\Services\AvatarService;
@@ -39,6 +40,8 @@ class AvatarController extends Controller
             return response()->json(['message' => __('O avatar não está disponível aqui.')], 403);
         } catch (AvatarEvaluationDone) {
             return response()->json(['message' => __('Já fizeste esta avaliação com o avatar.')], 409);
+        } catch (AvatarAttemptsUsed) {
+            return response()->json(['message' => __('Já usaste todas as tentativas. Fala com o formador do curso.')], 409);
         } catch (AvatarLimitReached $e) {
             return response()->json(['message' => __('Já usaste os minutos de avatar deste curso. Compra mais minutos para continuar.'), 'left' => 0], 429);
         } catch (RuntimeException) {

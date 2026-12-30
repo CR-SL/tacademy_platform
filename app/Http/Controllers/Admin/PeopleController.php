@@ -183,7 +183,7 @@ class PeopleController extends Controller
     private function guardRole(string $role, ?User $user): void
     {
         if ($role === 'team_leader' && ! $user?->company_id) {
-            throw ValidationException::withMessages(['role' => __('Um team leader tem de pertencer a uma equipa. Trata disso em Equipas.')]);
+            throw ValidationException::withMessages(['role' => __('Um responsável de equipa tem de pertencer a uma equipa. Trata disso em Equipas.')]);
         }
     }
 

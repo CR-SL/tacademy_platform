@@ -266,7 +266,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     };
     const endEvaluation = () => {
         // Depois de terminar, o programa e o próximo teste com avatar atualizam-se (o teste fica feito)
-        if (avatarProp) endEvaluationCall().then(() => router.reload({ only: ['program', 'course', 'progress', 'avatarTest', 'flash'] }));
+        if (avatarProp) endEvaluationCall().then(() => router.reload({ only: ['program', 'course', 'progress', 'avatarTest', 'avatarTests', 'avatar', 'flash'] }));
         const p = beforeEvaluation.current;
         if (p) {
             if (p.place.video !== place.video) { resumeAt.current = player.current?.time() ?? null; player.current?.flush(); }
@@ -295,7 +295,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     const running = evaluation === 'run';
     const avatarEvaluation = avatarProp?.evaluation ?? null; // avaliação final com o avatar
     const [evalTarget, setEvalTarget] = useState(null); // { place: 'teste' | 'avaliacao', ulid, title, minutes }
-    const finalTarget = { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: avatarEvaluation?.minutes ?? EVALUATION_MIN };
+    const finalTarget = { place: 'avaliacao', ulid: lesson.ulid, title: t('Avaliação final'), minutes: avatarEvaluation?.minutes ?? EVALUATION_MIN, used: avatarEvaluation?.used ?? 0, max: avatarEvaluation?.max ?? 0 };
     const openIntro = (target) => { if (running) return; setPicker(false); setEvalTarget(target); setEvaluation('intro'); setSheet(null); };
     // Botão Avaliação (2026-12-03): abre na caixa do avatar a lista dos testes com avatar e a avaliação final
     const [picker, setPicker] = useState(false);
@@ -310,7 +310,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
     useEffect(() => { if (!ask && pickerBefore.current) restorePanels(); if (!ask) setPicker(false); }, [ask]); // eslint-disable-line react-hooks/exhaustive-deps
     // A avaliação final na lista: as regras (perguntas, nota mínima, tentativas) e, feita, a nota
     const finalQuiz = finalEvaluation.quiz;
-    const finalPick = finalMode === 'avatar' ? { kind: 'avatar', done: !!avatarEvaluation?.done, minutes: finalTarget.minutes, pass: finalEvaluation.pass ?? 70 }
+    const finalPick = finalMode === 'avatar' ? { kind: 'avatar', done: !!avatarEvaluation?.done, minutes: finalTarget.minutes, used: finalTarget.used, max: finalTarget.max, pass: finalEvaluation.pass ?? 70 }
         : finalMode === 'questions' && finalQuiz ? {
             kind: 'questions', done: !!finalEvaluation.done, questions: finalQuiz.questions.length, pass: finalQuiz.passing, max: finalQuiz.max,
             used: finalQuiz.attempts.length, score: Math.round(Math.max(0, ...finalQuiz.attempts.map((x) => x.score ?? 0))),
@@ -538,7 +538,7 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
         video: (grow) => hasPlayer && (
             <section key="video" className={`al-panel al-v ${videoOn ? '' : 'off'}`} aria-label={t('Vídeo')} style={{ flexGrow: grow }}>
                 {panelBar('video', <IconVideo />, true)}
-                <VideoPlayer ref={player} key={lesson.ulid} source={lesson.video} lessonUlid={lesson.ulid} initial={resumeAt.current != null ? { ...progress, position: resumeAt.current } : progress} canSave={canSave}
+                <VideoPlayer ref={player} key={lesson.ulid} source={lesson.video} captions={lesson.captions} lessonUlid={lesson.ulid} initial={resumeAt.current != null ? { ...progress, position: resumeAt.current } : progress} canSave={canSave}
                     onWatched={(w, d) => { setWatched(w); if (d) setNeeded(Math.ceil(d * 0.9)); }} onSaved={onSaved} />
             </section>
         ),
@@ -714,7 +714,8 @@ export default function Lesson({ course, mode, program, lesson, progress, prev, 
                                     <p>{avatarEvaluation.module ? t('Já fizeste a avaliação deste módulo com o avatar.') : t('Já fizeste a avaliação final deste curso com o avatar.')}</p>
                                 ) : (
                                     <>
-                                        <p>{t('Tens :min minutos. O tempo que falta aparece no botão Terminar.', { min: evaluationMin })}</p>
+                                        <p>{t('Tens :min minutos. O tempo que falta aparece no botão Terminar.', { min: evaluationMin })}
+                                            {evalTarget?.max > 0 && ` ${t('Tentativa :n de :max', { n: evalTarget.used + 1, max: evalTarget.max })}.`}</p>
                                         <MicCheck />
                                         <div className="bs">{t('Boa sorte!')}</div>
                                         <button type="button" className="al-pill" onClick={startEvaluation}>{t('Continuar')}</button>
