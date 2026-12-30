@@ -32,7 +32,7 @@ class HostAndThrottleTest extends TestCase
 
         $this->get('http://tacademy.test/login')->assertOk();
         $this->get('http://atacante.test/login')->assertStatus(400);
-        $this->get('/login', ['X-Forwarded-Host' => 'atacante.test'])->assertStatus(400);
+        $this->get('http://tacademy.test/login', ['X-Forwarded-Host' => 'atacante.test'])->assertStatus(400);
     }
 
     public function test_the_health_check_answers_on_any_domain(): void
