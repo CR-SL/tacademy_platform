@@ -67,6 +67,7 @@ Route::post('/plataforma/cursos/{course:slug}/visto', CourseViewController::clas
 
 // Páginas em painéis do aluno, disposição das caixas e mensagens com o formador
 Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function () {
+    Route::inertia('/manual', 'Manual')->name('manual');
     Route::get('/meus-cursos', [StudentAreaController::class, 'courses'])->name('student.courses');
     Route::get('/avaliacoes', [StudentAreaController::class, 'assessments'])->name('student.assessments');
     Route::get('/documentos', [StudentAreaController::class, 'documents'])->name('student.documents');

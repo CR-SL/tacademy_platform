@@ -2566,5 +2566,8 @@
     ":n tentativas": ":n attempts",
     ":v (o habitual)": ":v (default)",
     "Com o avatar, no máximo :n.": "With the avatar, :n at most.",
-    "Podes aumentar até :n.": "You can go up to :n."
+    "Podes aumentar até :n.": "You can go up to :n.",
+    "Manual da plataforma": "Platform guide",
+    "Índice do manual": "Guide contents",
+    "Como fazer cada coisa, passo a passo. Mostra só o que a tua conta pode usar.": "How to do each thing, step by step. It only shows what your account can use."
 }

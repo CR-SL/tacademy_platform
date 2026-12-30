@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 /**
  * Preenche automaticamente a coluna `ulid` ao criar o registo e permite
  * resolver o modelo por ULID nas rotas (identificador exposto em URLs, em
- * vez do id incremental) — ver higiene de fundação no PLANEAMENTO.md.
+ * vez do id incremental).
  */
 trait HasUlid
 {

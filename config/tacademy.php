@@ -29,7 +29,7 @@ return [
     /*
      | Quem envia os vídeos e anexos protegidos ao aluno. Vazio: o próprio PHP (funciona em qualquer lado, mas cada
      | vídeo a tocar pode ocupar um processo do PHP). "nginx" ou "caddy": o PHP só confirma o acesso e o servidor web
-     | envia o ficheiro (X-Accel-Redirect). Só ligar com a configuração do servidor feita (ENTREGA.md, secção 3):
+     | envia o ficheiro (X-Accel-Redirect). Só ligar com a configuração do servidor feita (ENTREGA.md, "Instalar no servidor"):
      | sem ela, os vídeos chegam vazios.
      */
     'files_sent_by' => env('COURSE_FILES_SENT_BY'),

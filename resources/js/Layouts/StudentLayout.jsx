@@ -225,6 +225,7 @@ export function PlatformNav({ navTools, activeKey, className = '' }) {
                                     <p className="truncate text-xs text-muted">{user.email}</p>
                                 </div>
                                 <Dropdown.Link href="/definicoes">{t('Definições')}</Dropdown.Link>
+                                <Dropdown.Link href="/plataforma/manual">{t('Manual da plataforma')}</Dropdown.Link>
                                 <Dropdown.Link href="/plataforma/contactos">{t('Contactos')}</Dropdown.Link>
                                 <div className="pn-lang-row"><span aria-hidden="true">{t('Língua')}</span><LanguageToggle /></div>
                                 <Dropdown.Link href="/logout" method="post" as="button">{t('Terminar sessão')}</Dropdown.Link>

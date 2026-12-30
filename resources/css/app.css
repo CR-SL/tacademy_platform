@@ -2,6 +2,7 @@
 @import './panels.css';
 @import './entrada.css';
 @import './admin.css';
+@import './manual.css';
 
 @tailwind base;
 @tailwind components;

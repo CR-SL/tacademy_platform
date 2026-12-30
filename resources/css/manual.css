@@ -1,0 +1,36 @@
+/* Manual da plataforma: índice à esquerda, capítulos à direita (Pages/Manual.jsx) */
+.mn-page { display: grid; grid-template-columns: 264px minmax(0, 760px); gap: 40px; max-width: 1120px; margin: 0 auto; }
+.mn-index { font-size: 14px; }
+nav.mn-index { position: sticky; top: 80px; align-self: start; max-height: calc(100vh - 96px); overflow-y: auto; }
+.mn-index .pn-lab { display: block; padding: 16px 12px 6px; }
+.mn-index > div:first-child .pn-lab { padding-top: 6px; }
+.mn-index a { display: block; padding: 7px 12px; line-height: 1.35; color: var(--color-text); }
+.mn-index a:hover { background: var(--color-surface); color: var(--color-ink); }
+.mn-index a[aria-current] { background: var(--color-surface); color: var(--color-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--color-accent); }
+.mn-index-sm { display: none; margin-top: 16px; background: var(--color-surface); }
+.mn-index-sm summary { min-height: 48px; padding: 13px 16px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.mn-index-sm a { padding: 12px 16px; }
+.mn-index-sm a:hover { background: var(--color-surface2); }
+.mn-index-sm .pn-lab { padding-left: 16px; }
+.mn-body { min-width: 0; padding: 12px 0 40px; }
+.mn-lead { margin-top: 8px; font-size: 16px; color: var(--color-text); }
+.mn-group { margin: 36px 0 12px; }
+.mn-ch { scroll-margin-top: 80px; padding: 24px 28px; background: var(--color-surface); }
+.mn-ch + .mn-ch { margin-top: 12px; }
+.mn-ch h3 { font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--color-ink); text-wrap: balance; }
+.mn-ch p, .mn-ch li { font-size: 15px; line-height: 1.55; color: var(--color-text); }
+.mn-ch p { margin-top: 10px; }
+.mn-ch b { font-weight: 600; color: var(--color-ink); }
+.mn-ch ol, .mn-ch ul { margin-top: 12px; display: grid; gap: 8px; }
+.mn-ch ol { padding-left: 24px; list-style: decimal; }
+.mn-ch ol li::marker { font-weight: 700; color: var(--color-accent-ink); }
+.mn-ch ul { padding-left: 18px; list-style: disc; }
+.mn-ch ul li::marker { color: var(--color-muted); }
+.mn-ch .mn-note { margin-top: 16px; padding: 12px 16px; background: var(--color-surface2); font-size: 14px; }
+.mn-ch .ui-btn { margin-top: 18px; }
+@media (max-width: 900px) {
+    .mn-page { display: block; max-width: 760px; }
+    nav.mn-index { display: none; }
+    .mn-index-sm { display: block; }
+    .mn-ch { padding: 20px 18px; }
+}
