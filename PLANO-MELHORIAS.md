@@ -139,8 +139,10 @@ Junta tudo o que as auditorias do Claude, do Codex e do Gemini sugeriram, mais o
 - [x] Listas de escolha com o nosso menu, em vez do azul do browser (ideia nossa, fora dos relatórios)
 
 ### Lote 12 · Certificado em PDF (F03) · **D2**
-- [ ] PDF para descarregar, com o modelo aprovado
-- [ ] Página pública para verificar o código (e QR), só com os dados necessários
+Retomado a 2026-12-29 (exemplo visual primeiro). Já decidido: pronto antes de publicar os cursos; percentagens escolhidas pelo formador no editor (já existe); sem validade; espaço para a assinatura do formador e um carimbo. Por decidir: assinatura e carimbo, valor oficial do certificado (até lá, "Certificado de conclusão"). A ficha de quem apagou a conta guarda-se enquanto a plataforma existir, salvo se a pessoa pedir para a apagar (a confirmar na política de privacidade, legal).
+- [x] PDF para descarregar, com o modelo aprovado (Escada), 2026-12-30. O espaço da assinatura e do carimbo está pronto; faltam as imagens
+- [x] Página pública para verificar o código (e QR), só com os dados necessários, 2026-12-30
+- [x] Ao apagar a conta, o aluno escolhe entre guardar os certificados (ficha mínima: nome, curso, data, código e impressão digital do email) ou apagar tudo; o suporte encontra a ficha e reenvia o PDF; a política de privacidade tem de o dizer (ideia nossa, decidida a 2026-12-29)
 
 ### Lote 13 · Qualidade dos cursos (F04, F11, F15, F18)
 - [ ] Lista antes de publicar: objetivos, legendas e explicação das respostas (aviso, não bloqueio)
@@ -167,7 +169,7 @@ Adiado a 2026-12-28: espera pelas informações do colega sobre a easypay, o for
 | Nº | Pergunta | A minha recomendação | Decisão |
 |---|---|---|---|
 | D1 | O telefone continua obrigatório no registo? | Opcional; pedir só o necessário | |
-| D2 | O certificado em PDF tem de estar pronto no lançamento? | Sim: num curso de recertificação é o que se mostra à empresa | |
+| D2 | O certificado em PDF tem de estar pronto no lançamento? | Sim: num curso de recertificação é o que se mostra à empresa | Sim (2026-12-29): pronto antes de publicar os cursos |
 | D3 | O Início do aluno abre com menos caixas? | Sim: Continuar, Pendentes, Os meus cursos e avatar | Sim (2026-12-29) |
 | D4 | Trocar "Team leader" por português? | "Responsável de equipa" | |
 | D5 | Permissões: confirmar cada clique ou juntar e guardar? | Botão "Guardar alterações" com o número de pessoas afetadas | Sim (2026-12-29) |

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Certificate;
 use App\Models\User;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,7 @@ class ProfileController extends Controller
             // Só quem pertence a uma equipa recebe lembretes do team leader
             'inTeam' => $request->user()->company_id !== null,
             'canErase' => $request->user()->canEraseOwnAccount(),
+            'certificates' => $this->validCertificates($request->user()),
         ]);
     }
 
@@ -45,6 +47,11 @@ class ProfileController extends Controller
         $request->user()->save();
 
         return Redirect::route('profile.edit');
+    }
+
+    private function validCertificates(User $user): int
+    {
+        return Certificate::where('user_id', $user->id)->where('status', 'valid')->count();
     }
 
     /** Tema escolhido nas Definições ou no botão da navegação (claro, escuro ou automático). */
@@ -72,15 +79,17 @@ class ProfileController extends Controller
     public function destroy(Request $request): SymfonyResponse
     {
         abort_unless($request->user()->canEraseOwnAccount(), 403, __('Para apagar esta conta, fala com a administração.'));
-        $request->validate([
+        // Com certificados, a pessoa tem de dizer o que lhes acontece (nenhuma das opções vem escolhida)
+        $data = $request->validate([
             'password' => ['required', 'current_password'],
-        ]);
+            'certificates' => [$this->validCertificates($request->user()) ? 'required' : 'nullable', 'in:keep,erase'],
+        ], ['certificates.required' => __('Escolhe o que fazemos aos teus certificados.')]);
 
         $user = $request->user();
 
         Auth::logout();
 
-        \App\Support\AccountEraser::erase($user);
+        \App\Support\AccountEraser::erase($user, ($data['certificates'] ?? null) === 'keep');
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

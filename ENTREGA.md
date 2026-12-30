@@ -174,7 +174,7 @@ php artisan storage:link
 
 Começar pelo `.env.example` e preencher o seguinte.
 
-> **A `APP_KEY` gera-se uma vez, na instalação, e depois não muda.** O NIF das pessoas, dos pedidos e das empresas fica cifrado com ela: se a chave se perder ou mudar, os NIF ficam ilegíveis. Guarda-a logo num gestor de palavras-passe, fora do servidor. Para a trocar um dia, a antiga passa para `APP_PREVIOUS_KEYS`.
+> **A `APP_KEY` gera-se uma vez, na instalação, e depois não muda.** O NIF das pessoas, dos pedidos e das empresas fica cifrado com ela: se a chave se perder ou mudar, os NIF ficam ilegíveis e deixam de se encontrar pelo email os certificados de quem apagou a conta. Guarda-a logo num gestor de palavras-passe, fora do servidor. Para a trocar um dia, a antiga passa para `APP_PREVIOUS_KEYS`.
 > Não é preciso a chave do Railway, porque nenhum NIF passa de lá.
 
 - [ ] **O `.env` só se lê pelo utilizador do PHP:** `chmod 600 .env` com o PHP como dono, ou, como no passo a passo, `640` com o grupo `www-data`. Nunca vai para um repositório (já está no `.gitignore`).
@@ -293,7 +293,7 @@ Abrir `https://<domínio>` e confirmar:
   ```
 - [ ] **Editor:** carregar um vídeo pequeno no editor e confirmar que fica na aula.
 - [ ] **Avatar:** fazer uma conversa curta e confirmar em Administração › Registo que a conversa terminou (o aviso do Tavus chegou).
-- [ ] **Certificados:** com um aluno que já concluiu um curso, a página Certificados mostra o certificado e o número.
+- [ ] **Certificados:** com um aluno que já concluiu um curso, a página Certificados mostra o certificado; «Descarregar PDF» abre o PDF e o código QR, lido com o telemóvel, abre a página que o confirma.
 - [ ] **NIF:** pôr um NIF no perfil de uma conta de teste e confirmar que se lê no ecrã. Na base de dados (`users.nif`) tem de aparecer ilegível.
 - [ ] **Cabeçalhos de segurança:** `curl -sI https://<domínio>/login` mostra `strict-transport-security`, `x-frame-options`, `x-content-type-options`, `content-security-policy` e `content-security-policy-report-only`.
 - [ ] Os registos (`storage/logs/`) não mostram erros novos.
@@ -330,11 +330,12 @@ Hoje o Gestor de Cursos confirma o pagamento à mão em Pedidos, com a referênc
 - [ ] Documentos legais (em revisão): criar as páginas de privacidade, termos e cookies, com links no rodapé e no registo.
 - [ ] Curso AVAC: já está publicado (125 €) na base local; confirmar o preço com a direção e publicar no servidor (ver a secção 6).
 - [ ] Avaliação com o avatar: a nota vem da outra plataforma (dos avatares), por uma API ainda por fazer; até lá a avaliação não fica concluída. O cálculo da nota final (40% módulos / 60% teste) depende disso.
-- [ ] Certificado em PDF (hoje só existe o registo e o número). As colunas `pdf_url`, `expires_at` e `revoked_at` de `certificates` já existem para isso. Só pode haver um certificado por pessoa e curso: para reemitir, atualizar o que existe em vez de criar outro.
+- [ ] Assinatura do formador e carimbo no certificado em PDF: o espaço está pronto, faltam as imagens (onde se põem: `docs/03-fluxos.md`, secção 7). Só pode haver um certificado por pessoa e curso: para reemitir, atualizar o que existe em vez de criar outro.
 
 ## Notas para quem mexe no código
 
 - **Avatares:** o código chama-lhes "avatar" (`AvatarController`, `AvatarService`, tabelas `avatar_*`); o Alex é só o nome por omissão, e cada curso pode ter o seu (nome, PAL ID e FACE ID no passo Avatar do editor).
 - **Apagar a conta (RGPD):** `App\Support\AccountEraser`. Se juntares tabelas com dados pessoais, acrescenta-as lá (há um teste: `DatabaseReviewTest`).
 - **Os testes correm em SQLite**, que não impõe o tamanho das colunas: ao mudar um limite de validação (`max:`), confirmar que a coluna o guarda.
+- **Migração de 2026-12-29:** nomes guardados em cada certificado (os que já existem ficam com os nomes de hoje) e a escolha de os guardar ao apagar a conta. O `composer install` traz duas bibliotecas novas: `dompdf/dompdf` e `bacon/bacon-qr-code`.
 - **Migrações de 2026-12-17:** cursos «Brevemente», colunas alargadas (respostas até 300 caracteres, links de vídeo até 500), únicos (um certificado por pessoa e curso, um teste por aula, uma avaliação final por curso), título do curso guardado no pedido de compra, colunas sem uso apagadas, NIF cifrado (colunas TEXT).

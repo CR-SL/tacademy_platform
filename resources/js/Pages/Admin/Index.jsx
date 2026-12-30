@@ -6,6 +6,7 @@ import StudentLayout, { initials } from '@/Layouts/StudentLayout';
 import { Box, Button, Chip, Drawer, Field, FlashToast, inputCls, Kpi, Pills, useConfirm } from '@/Components/ui';
 import { Columns, Completion, fmtEuro, fmtInt, fmtPct, HBars } from '@/Components/Admin/Charts';
 import ActivityLog from '@/Components/Admin/ActivityLog';
+import Certificates from '@/Components/Admin/Certificates';
 import AdminMenu from '@/Components/Admin/AdminMenu';
 import { PickBox, PickHead, usePick } from '@/Components/ui/pick';
 import { useFocusTrap } from '@/Components/ui';
@@ -18,7 +19,7 @@ import { t } from '@/i18n';
 const courseUrl = (ulid) => `/administracao/cursos/${ulid}`;
 
 export default function Index({ section, sections, days, data }) {
-    const Section = { geral: Overview, vendas: Sales, cliques: Clicks, conclusao: CompletionSection, catalogo: Catalog, 'formador-ia': AvatarSection, pessoas: People, permissoes: Permissions, registo: ActivityLog }[section];
+    const Section = { geral: Overview, vendas: Sales, cliques: Clicks, conclusao: CompletionSection, catalogo: Catalog, 'formador-ia': AvatarSection, pessoas: People, certificados: Certificates, permissoes: Permissions, registo: ActivityLog }[section];
 
     return (
         <StudentLayout>

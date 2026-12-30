@@ -4,6 +4,7 @@ namespace App\Mail;
 
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
@@ -33,7 +34,18 @@ class PlatformMail extends Mailable
         public ?array $summary = null,
         public ?string $summaryTitle = null,
         public array $steps = [],
+        // Anexos: [nome do ficheiro => conteúdo] (o certificado em PDF)
+        public array $files = [],
     ) {}
+
+    /** @return Attachment[] */
+    public function attachments(): array
+    {
+        return array_map(
+            fn (string $name) => Attachment::fromData(fn () => $this->files[$name], $name)->withMime('application/pdf'),
+            array_keys($this->files),
+        );
+    }
 
     /** Cartão do curso para o email: capa, área e nível, título e números verdadeiros do curso. */
     public static function courseCard(\App\Models\Course $course): array

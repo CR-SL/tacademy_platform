@@ -95,6 +95,9 @@ class Activity
         'curso.presenca_confirmada' => ['aprendizagem', 'confirmou a presença na aula presencial de'],
         'curso.presenca_retirada' => ['aprendizagem', 'retirou a presença na aula presencial de'],
         'certificado.emitido' => ['aprendizagem', 'recebeu o certificado'],
+        'certificado.enviado' => ['administracao', 'enviou por email o certificado'],
+        'certificado.nome_corrigido' => ['administracao', 'corrigiu o nome no certificado'],
+        'certificado.apagado' => ['administracao', 'apagou, a pedido da pessoa, o certificado', true],
         'registo.exportado' => ['administracao', 'exportou o registo de atividade'],
     ];
 

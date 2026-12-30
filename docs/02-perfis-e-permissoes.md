@@ -68,7 +68,7 @@ O Início e a barra montam-se pelas permissões, não pelo perfil. Com as permis
 | `equipas` | Equipas (lugares e quem está fora do prazo) | Equipas (`/gestao/equipas`) |
 | `opinioes` | (só na barra) | Opiniões, com o número por rever |
 | `estatisticas` | Esta semana (`AdminStats::week`; as mudanças de permissões e contas desativadas só para o admin), Riscos, números de 30 dias, cliques | Administração |
-| `pessoas` | Pessoas (contas novas, quem nunca entrou) | Administração |
+| `pessoas` | Pessoas (contas novas, quem nunca entrou) | Administração (Pessoas e Certificados) |
 | `cursos.avatar.gerir` | (só na Administração) | Administração |
 
 Todos têm Definições e Contactos no menu da conta.

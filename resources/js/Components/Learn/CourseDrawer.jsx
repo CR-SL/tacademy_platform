@@ -126,7 +126,8 @@ export default function CourseDrawer({ detail, onClose }) {
                                 <b>{t('Certificado')}</b>
                                 <div className="cc-prog-box cd-cert">
                                     {certificate.certificate ? (
-                                        <p><b>{certificate.certificate.number}</b><br />{t('Emitido a :date. Vê-o em Certificados.', { date: certificate.certificate.issued_at })}</p>
+                                        <p><b>{certificate.certificate.number}</b><br />{t('Emitido a :date. Vê-o em Certificados.', { date: certificate.certificate.issued_at })}<br />
+                                            <a href={`/plataforma/certificados/${certificate.certificate.number}/pdf`} className="ui-btn ui-btn-soft ui-btn-sm mt-2.5">{t('Descarregar PDF')}</a></p>
                                     ) : (
                                         <ul>
                                             <li>{certificate.progress_ok ? <IconCheck /> : <span aria-hidden="true">○</span>}<span>{t('Concluir :min% das aulas (tens :now%)', { min: certificate.min_progress, now: certificate.progress })}</span></li>

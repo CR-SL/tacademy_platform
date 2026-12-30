@@ -66,7 +66,7 @@ class AccountErasureTest extends TestCase
         // Dados de outra pessoa não se mexem
         LessonNote::create(['user_id' => $other->id, 'lesson_id' => $this->lesson->id, 'position_seconds' => 1, 'body' => 'outra']);
 
-        $this->actingAs($u)->delete('/profile', ['password' => 'password'])->assertRedirect('/');
+        $this->actingAs($u)->delete('/profile', ['password' => 'password', 'certificates' => 'erase'])->assertRedirect('/');
         $this->assertGuest();
 
         $u = User::withTrashed()->find($u->id);

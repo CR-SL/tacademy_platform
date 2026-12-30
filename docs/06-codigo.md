@@ -40,6 +40,7 @@ flowchart LR
 | Serviço | Faz |
 |---|---|
 | `LearningService` | Acesso, progresso do vídeo, perguntas rápidas, testes, nota, certificado |
+| `CertificatePdf` | O certificado em PDF (dompdf) e o QR (bacon-qr-code) |
 | `CourseBuilder` | Editor: converte o curso para o editor e grava-o (sincroniza módulos, aulas, anexos, testes); o que falta para publicar |
 | `TeamService` | Equipas: criar, membros, inscrições, relatório, lembretes, atribuir, avisos aos gestores |
 | `Purchases` | Confirmar uma compra pessoal (curso ou minutos) |

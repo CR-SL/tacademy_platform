@@ -26,7 +26,8 @@ function Person({ team, report, member, course, onAction }) {
             <div className="pn-p-stats">
                 <div><span className="pn-lab">{t('Progresso')}</span><b className="pn-disp">{s.progress ?? 0}%</b></div>
                 <div><span className="pn-lab">{t('Nota nos testes')}</span><b className="pn-disp">{s.score == null ? '—' : `${s.score}%`}</b></div>
-                <div><span className="pn-lab">{t('Certificado')}</span><b className="pn-disp">{s.certificate ? t('Emitido') : '—'}</b></div>
+                <div><span className="pn-lab">{t('Certificado')}</span><b className="pn-disp">{s.certificate ? t('Emitido') : '—'}</b>
+                    {s.certificate && <a href={`/plataforma/certificados/${s.certificate}/pdf`} className="ui-link text-[13px]" aria-label={t('Descarregar PDF: :title', { title: member.name })}>{t('Descarregar PDF')}</a>}</div>
                 <div><span className="pn-lab">{t('Prazo')}</span><b className={`pn-disp ${s.late ? 'pn-late-t' : ''}`}>{s.due ?? '—'}</b></div>
             </div>
             {s.enrolled && (

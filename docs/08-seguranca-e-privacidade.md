@@ -67,13 +67,15 @@ Quase todas as rotas que escrevem têm `throttle` em `routes/web.php` (por exemp
 
 | O quê | Como |
 |---|---|
-| Apagar a conta | O aluno apaga nas Definições; tira os dados pessoais de todas as tabelas (`AccountEraser`, ver [Fluxos](03-fluxos.md#9-apagar-a-conta-rgpd)). Os registos de compras ficam, por lei |
+| Apagar a conta | O aluno apaga nas Definições; tira os dados pessoais de todas as tabelas (`AccountEraser`, ver [Fluxos](03-fluxos.md#9-apagar-a-conta-rgpd)). Os registos de compras ficam, por lei. Os certificados ficam só se a pessoa o escolher |
+| Certificados de quem apagou a conta | Nome, curso, data, código e «impressão digital» do email. Enquanto a plataforma existir, ou até a pessoa pedir para apagar |
+| Página pública do certificado | Só o que está no PDF; precisa do código; fora dos motores de busca |
 | NIF | Cifrado na base de dados (`APP_KEY`) |
 | Registo de atividade | Com IP, só o admin vê; 12 meses (compras e certificados mais tempo, sem IP) |
 | Transcrições do avatar | Apagadas aos 90 dias |
 | Cookies | Só os necessários (sessão, língua). Sem YouTube nem Vimeo. O Google Slides/Forms só carrega depois de o aluno escolher «Abrir aqui» |
 | Letra | Servida pelo próprio servidor, nada da Google Fonts |
 | Erros | Sem dados pessoais no email do erro |
-| Por fazer | Página de privacidade (deve referir o IP no registo e os cookies do Google), acordo de dados (DPA) com o Tavus, e também com o Bunny, se for ligado |
+| Por fazer | Página de privacidade (deve referir o IP no registo, os cookies do Google e os certificados guardados depois de apagar a conta), acordo de dados (DPA) com o Tavus, e também com o Bunny, se for ligado |
 
 **Quem juntar dados pessoais novos** (uma tabela, uma coluna, um JSON) acrescenta-os ao `AccountEraser` e ao teste `DatabaseReviewTest`, e pensa se devem ser cifrados.

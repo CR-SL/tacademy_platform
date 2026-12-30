@@ -24,11 +24,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class AdminController extends Controller
 {
-    public const SECTIONS = ['geral', 'vendas', 'cliques', 'conclusao', 'catalogo', 'formador-ia', 'pessoas', 'permissoes', 'registo'];
+    public const SECTIONS = ['geral', 'vendas', 'cliques', 'conclusao', 'catalogo', 'formador-ia', 'pessoas', 'certificados', 'permissoes', 'registo'];
 
     private const NEEDS = [
         'geral' => 'estatisticas', 'vendas' => 'estatisticas', 'cliques' => 'estatisticas', 'conclusao' => 'estatisticas',
-        'catalogo' => 'cursos.todos', 'formador-ia' => 'cursos.avatar.gerir', 'pessoas' => 'pessoas',
+        'catalogo' => 'cursos.todos', 'formador-ia' => 'cursos.avatar.gerir', 'pessoas' => 'pessoas', 'certificados' => 'pessoas',
         'permissoes' => null, // só o admin: quem muda permissões podia dar a si próprio todas as outras
         'registo' => null, // só o admin (decisão do utilizador): não é uma permissão que se dê a outros perfis
     ];
@@ -82,6 +82,7 @@ class AdminController extends Controller
                 'conclusao' => ['completion' => $this->stats->completion()->values()],
                 'formador-ia' => $this->avatarCourses($request),
                 'pessoas' => $this->people($request),
+                'certificados' => [], // procura-se na página (Admin\CertificateController)
                 'permissoes' => $this->permissions(),
                 'registo' => $this->activity($request),
             },

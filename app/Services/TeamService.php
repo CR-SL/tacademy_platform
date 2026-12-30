@@ -271,7 +271,7 @@ class TeamService
             ->selectRaw('quiz_attempts.user_id as user_id, quizzes.lesson_id as lesson_id, quizzes.course_id as final_of, MAX(quiz_attempts.score) as best')
             ->get()->groupBy('user_id');
         $certified = DB::table('certificates')->whereIn('user_id', $userIds)->whereIn('course_id', $courseIds)->where('status', 'valid')
-            ->get(['user_id', 'course_id'])->map(fn ($c) => $c->user_id.'-'.$c->course_id)->flip();
+            ->get(['user_id', 'course_id', 'certificate_number'])->mapWithKeys(fn ($c) => [$c->user_id.'-'.$c->course_id => $c->certificate_number]);
 
         return [
             'courses' => $courses->map(fn ($c) => ['id' => $c->id, 'title' => $c->title])->values()->all(),
@@ -311,7 +311,7 @@ class TeamService
                             'last' => $last ? \Illuminate\Support\Carbon::parse($last)->diffForHumans() : null,
                             'stalled' => $last && \Illuminate\Support\Carbon::parse($last)->lt(now()->subDays(self::STALLED_DAYS)) && $done < $ids->count(),
                             'notStarted' => ! $last && ! $tried && $ids->isNotEmpty() && (bool) $since?->lt(now()->subDays(self::STALLED_DAYS)),
-                            'certificate' => $certified->has($u->id.'-'.$c->id),
+                            'certificate' => $certified->get($u->id.'-'.$c->id), // o código, ou null
                         ]];
                     })->all(),
                 ];

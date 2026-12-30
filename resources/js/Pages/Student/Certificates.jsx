@@ -1,18 +1,18 @@
 import { Head, Link } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import StudentLayout from '@/Layouts/StudentLayout';
-import { Bar, Chip, btnClass } from '@/Components/ui';
+import { Bar, btnClass } from '@/Components/ui';
 
 import { t } from '@/i18n';
 
-// Copia o código para o enviar a quem o pedir. Sem acesso à área de transferência, não promete nada: fica o código à vista
-function CopyCode({ code }) {
+// Copia o link da página pública que confirma o certificado, para o enviar a quem o pedir (lote 12)
+function CopyLink({ link }) {
     const [state, setState] = useState(null); // null | 'ok' | 'fail'
     const timer = useRef(null);
     useEffect(() => () => clearTimeout(timer.current), []);
     const copy = async () => {
         try {
-            await navigator.clipboard.writeText(code);
+            await navigator.clipboard.writeText(link);
             setState('ok');
         } catch {
             setState('fail');
@@ -22,12 +22,12 @@ function CopyCode({ code }) {
     };
     return (
         <button type="button" className={btnClass('soft', 'sm')} onClick={copy}>
-            <span aria-live="polite">{state === 'ok' ? t('Código copiado') : state === 'fail' ? t('Não foi possível copiar') : t('Copiar código')}</span>
+            <span aria-live="polite">{state === 'ok' ? t('Link copiado') : state === 'fail' ? t('Não foi possível copiar') : t('Copiar link')}</span>
         </button>
     );
 }
 
-// Certificados (versão simples, 2026-11-10): os que o aluno já tem e os que estão a caminho. O PDF vem depois.
+// Certificados: os que o aluno já tem (com o PDF e o link que os confirma) e os que estão a caminho.
 export default function Certificates({ issued, coming, without = [] }) {
     return (
         <StudentLayout title={t('Certificados')}>
@@ -47,9 +47,9 @@ export default function Certificates({ issued, coming, without = [] }) {
                                     </p>
                                 </div>
                                 <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-auto">
-                                    <Chip tone="ok">{t('Válido')}</Chip>
-                                    <CopyCode code={c.number} />
-                                    <Link href={c.url} className={btnClass('soft', 'sm')}>{t('Ver o curso')}</Link>
+                                    <a href={`/plataforma/certificados/${c.number}/pdf`} className={btnClass('accent', 'sm')} aria-label={t('Descarregar PDF: :title', { title: c.title })}>{t('Descarregar PDF')}</a>
+                                    <CopyLink link={c.link} />
+                                    {c.url && <Link href={c.url} className={btnClass('soft', 'sm')}>{t('Ver o curso')}</Link>}
                                 </div>
                             </div>
                         ))}
@@ -60,7 +60,7 @@ export default function Certificates({ issued, coming, without = [] }) {
                         <p className="mt-1 text-muted">{t('Quando concluíres um curso, o certificado aparece aqui.')}</p>
                     </div>
                 )}
-                <p className="mt-3 text-[13px] text-muted">{t('O certificado em PDF para descarregar chega em breve.')}</p>
+                {issued.length > 0 && <p className="mt-3 text-[13px] text-muted">{t('Quem receber o link, ou apontar a câmara ao código QR do PDF, confirma que o certificado é verdadeiro.')}</p>}
             </section>
 
             {coming.length > 0 && (

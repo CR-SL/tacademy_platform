@@ -46,7 +46,10 @@ As regras todas juntas, com o sítio do código onde vivem. Quando mudar uma reg
 | Quando sai | Sozinho, ao cumprir: % de aulas (`certificate_min_progress`), nota mínima (`certificate_min_score`, se houver testes com nota) e presença na aula presencial (se o curso a exigir) | `LearningService::afterProgress`, `certificateStatus` |
 | Quantos | Um por pessoa e curso (único na base de dados) | `certificates(user_id, course_id)` |
 | Número | `TA-AAAA-XXXXXX` (6 letras e números ao acaso, único) | `LearningService::newNumber` |
-| PDF | Ainda não existe | `ENTREGA.md` |
+| PDF | Feito na hora, com os nomes do dia em que o certificado saiu | `CertificatePdf` |
+| Confirmar | Qualquer pessoa, sem sessão, em `/certificado/{código}` | `CertificateController::show` |
+| Validade | Não tem | |
+| Ao apagar a conta | A pessoa escolhe entre guardar e apagar | `AccountEraser` |
 | Presença na aula presencial | O formador confirma em `/formador/cursos/{curso}/alunos` | `CourseBuilderController::attendance` |
 
 ## Publicar um curso

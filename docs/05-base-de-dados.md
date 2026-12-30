@@ -70,7 +70,7 @@ erDiagram
 | `lesson_progress` | Progresso por pessoa e aula | Único. `watched_map` (mapa dos segundos vistos, em base64), `watched_seconds`, `video_pinged_at` (limite da velocidade), `check_answers` (perguntas rápidas) |
 | `lesson_notes` | Notas do aluno | `position_seconds` (segundo do vídeo) |
 | `quiz_attempts` | Tentativas | `answers` (JSON: pergunta → opção), `score` (0 a 100), `passed` |
-| `certificates` | Certificados | Único `(user_id, course_id)` e `certificate_number`. `pdf_url`, `expires_at` e `revoked_at` ficam para o PDF |
+| `certificates` | Certificados | Único `(user_id, course_id)` e `certificate_number`. `person_name`, `course_title` e `trainer_name`: os nomes do dia em que saiu. `email_hash` e `account_erased_at`: só de quem apagou a conta e quis guardá-los. `pdf_url` e `expires_at` não se usam |
 | `course_messages` | Mensagens aluno–formador | `read_at` |
 | `reviews` | Opiniões | Única por pessoa e curso. `status` e `reply_status` (por aprovar, aprovada, recusada) |
 

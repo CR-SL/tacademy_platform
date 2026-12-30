@@ -16,6 +16,7 @@ const MENU = [
         ['catalogo', 'Catálogo', 'M4 5h16v14H4zM4 9h16'],
         ['formador-ia', 'Formador IA', 'M12 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM4 21a8 8 0 0 1 16 0M19 3l.7 1.6L21.3 5.3l-1.6.7L19 7.6l-.7-1.6-1.6-.7 1.6-.7z'],
         ['pessoas', 'Pessoas', 'M9 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6'],
+        ['certificados', 'Certificados', 'M12 14a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM9 13.5L8 21l4-2 4 2-1-7.5'],
         ['permissoes', 'Permissões', 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'],
     ]],
     ['Segurança', [['registo', 'Registo de atividade', 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h3']]],

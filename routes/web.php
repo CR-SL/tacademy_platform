@@ -3,8 +3,10 @@
 use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\Admin\AreaController;
+use App\Http\Controllers\Admin\CertificateController as AdminCertificateController;
 use App\Http\Controllers\Admin\PeopleController as AdminPeopleController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CourseViewController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\CourseMessageController;
@@ -51,6 +53,9 @@ Route::get('/plataforma/pesquisa', \App\Http\Controllers\SearchController::class
 Route::get('/plataforma/cursos/{course:slug}/opinioes', [OpinionController::class, 'index'])->middleware('throttle:120,1')->name('opinions.index');
 Route::post('/plataforma/contactos', [ContactController::class, 'store'])->middleware('throttle:contacts')->name('contacts.store');
 
+// Confirmar um certificado (QR do PDF, «Copiar link» ou escrevendo o código), sem sessão
+Route::get('/certificado/{code?}', [CertificateController::class, 'show'])->where('code', '[\w-]{1,50}')->middleware('throttle:60,1')->name('certificate.show');
+
 Route::get('/dashboard', DashboardController::class)
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
@@ -66,6 +71,7 @@ Route::middleware(['auth', 'verified'])->prefix('plataforma')->group(function ()
     Route::get('/avaliacoes', [StudentAreaController::class, 'assessments'])->name('student.assessments');
     Route::get('/documentos', [StudentAreaController::class, 'documents'])->name('student.documents');
     Route::get('/certificados', [StudentAreaController::class, 'certificates'])->name('student.certificates');
+    Route::get('/certificados/{code}/pdf', [CertificateController::class, 'download'])->where('code', '[\w-]{1,50}')->middleware('throttle:30,1')->name('certificates.pdf');
     Route::put('/paineis/{view}', [PanelLayoutController::class, 'update'])->middleware('throttle:120,1')->name('panels.update');
     Route::delete('/paineis/{view}', [PanelLayoutController::class, 'destroy'])->middleware('throttle:120,1')->name('panels.destroy');
     Route::post('/mensagens', [CourseMessageController::class, 'store'])->middleware('throttle:30,1')->name('messages.store');
@@ -197,6 +203,12 @@ Route::middleware(['auth', 'verified'])->prefix('administracao')->name('admin.')
     Route::put('/pessoas/{user}', [AdminPeopleController::class, 'update'])->middleware('can:pessoas')->name('people.update');
     Route::delete('/pessoas/{user}', [AdminPeopleController::class, 'destroy'])->middleware('can:pessoas')->name('people.destroy');
     Route::post('/pessoas/{id}/reativar', [AdminPeopleController::class, 'restore'])->middleware('can:pessoas')->name('people.restore');
+    Route::middleware('can:pessoas')->controller(AdminCertificateController::class)->prefix('certificados')->name('certificates.')->group(function () {
+        Route::post('/procurar', 'search')->middleware('throttle:60,1')->name('search');
+        Route::post('/{certificate}/enviar', 'send')->middleware('throttle:10,1')->name('send');
+        Route::patch('/{certificate}', 'rename')->middleware('throttle:30,1')->name('rename');
+        Route::delete('/{certificate}', 'destroy')->middleware('throttle:30,1')->name('destroy');
+    });
     Route::put('/permissoes', [AdminPeopleController::class, 'permissions'])->middleware('can:pessoas')->name('permissions');
     Route::put('/formador-ia/{course}', [AdminController::class, 'avatar'])->middleware('can:cursos.avatar.gerir')->name('avatar');
     Route::middleware('can:cursos.todos')->group(function () {

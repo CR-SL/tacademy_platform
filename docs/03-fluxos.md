@@ -248,7 +248,13 @@ flowchart TD
 - a nota mínima (`certificate_min_score`), se houver testes com nota;
 - a presença na aula presencial, se o curso a exigir (o formador confirma em `/formador/cursos/{curso}/alunos`).
 
-Há um só certificado por pessoa e curso. Para já é só o registo e o número; o PDF está por fazer.
+Há um só certificado por pessoa e curso. Guarda o nome da pessoa, o título do curso e o nome do formador **do dia em que saiu**: mudar o nome da conta ou o título do curso não muda um certificado já emitido.
+
+**PDF** (`Services/CertificatePdf.php`, desenho em `resources/views/pdf/certificate.blade.php`): faz-se na hora, não fica guardado. A4 ao baixo, na língua da conta (o título do curso fica como foi escrito).
+- Descarregam-no a própria pessoa (Certificados e caixa do curso), o team leader (só nos cursos da equipa) e quem tem a permissão `pessoas`.
+- **Assinatura e carimbo:** o espaço está preparado, mas ainda não há imagens. Quando houver, põem-se no disco privado (`storage/app/private/certificados/`), em JPG de fundo branco: `assinatura-{id do formador}.jpg` e `carimbo.jpg`. Aparecem sozinhas, também nos certificados antigos desse formador.
+
+**Confirmar um certificado:** `/certificado/{código}` abre sem sessão (QR do PDF e «Copiar link») e mostra só o nome, o curso, a data e o código. Em `/certificado` escreve-se o código. Não aparece nos motores de busca. O endereço do QR vem do `APP_URL`.
 
 **Notas e mensagens:** o aluno escreve notas na aula, presas ao segundo do vídeo (`LessonNote`). Fala com o formador do curso por mensagens (`CourseMessage`). Para já, o aluno só fala com o formador.
 
@@ -300,7 +306,13 @@ Só o **aluno** apaga a própria conta, nas Definições. Os outros perfis são 
 
 É diferente de **desativar** (feito pela gestão), que se pode desfazer. Apagar não se desfaz. `Support/AccountEraser.php` faz tudo numa transação.
 
-**Apaga:** o progresso, as tentativas dos testes, as notas, as mensagens com o formador, as conversas com o avatar (com as transcrições), as inscrições, os certificados, as opiniões, os avisos de «Brevemente», as sessões, os convites e os pedidos de nova palavra-passe.
+**Apaga:** o progresso, as tentativas dos testes, as notas, as mensagens com o formador, as conversas com o avatar (com as transcrições), as inscrições, as opiniões, os avisos de «Brevemente», as sessões, os convites e os pedidos de nova palavra-passe.
+
+**Os certificados, a pessoa escolhe** (nada vem escolhido, e sem escolha a conta não se apaga):
+- **Guardar:** fica o nome, o curso, a data, o código e uma «impressão digital» do email (`email_hash`, HMAC com a `APP_KEY`: confirma um email, mas não o revela). O certificado continua válido. Ficam enquanto a plataforma existir;
+- **Apagar também:** deixam de se poder confirmar e não há segunda via.
+
+**Pedido ao suporte:** em Administração › Certificados procura-se pelo email ou pelo código. O PDF só se envia para o email da pessoa. Se ela pedir, o certificado guardado apaga-se ali.
 
 **Fica, sem dados pessoais:**
 - a linha da conta, com o nome "Conta apagada" e um email que não existe (`apagada-{ulid}@conta-apagada.invalid`). O email verdadeiro fica livre para uma conta nova. Não se pode reativar;

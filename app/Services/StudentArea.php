@@ -515,7 +515,7 @@ class StudentArea
     }
 
     /**
-     * Certificados (página simples, 2026-11-10; o PDF vem depois): os que a pessoa já tem
+     * Certificados: os que a pessoa já tem
      * e os dos cursos em que está inscrita, com o que ainda falta para cada um.
      */
     public function certificates(User $user): array
@@ -561,10 +561,11 @@ class StudentArea
         return [
             'issued' => $issued->map(fn (Certificate $c) => [
                 'number' => $c->certificate_number,
-                'date' => $c->issued_at?->format('d/m/Y'),
-                'title' => $c->course->title,
+                'date' => $c->issuedDate(),
+                'title' => $c->course_title,
+                'link' => $c->publicUrl(),
                 'image' => $this->image($c->course),
-                'url' => '/plataforma/meus-cursos?curso='.$c->course->slug,
+                'url' => $c->course->trashed() ? null : '/plataforma/meus-cursos?curso='.$c->course->slug,
             ])->values()->all(),
             'coming' => $coming->all(),
             'without' => $without->all(),

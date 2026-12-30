@@ -14,7 +14,8 @@ Coisas que parecem estranhas ou incompletas, mas foram decididas de propósito. 
 | **Sem aulas bloqueadas** nem botão "Concluir" (desde 2026-11-04) | O aluno navega à vontade; o progresso mede-se pelo que fez de verdade |
 | **Sem aulas grátis de amostra** (2026-11-26) | Só inscritos (e a equipa em pré-visualização) abrem aulas e ficheiros |
 | **3 tentativas** nos testes; as respostas certas só no fim | A segunda tentativa não fica trivial |
-| **Certificado sem PDF** (para já) | O registo e o número chegam para começar; as colunas para o PDF já existem |
+| **«Certificado de conclusão»**, sem validade (2026-12-29) | Não diz ser uma certificação oficial; falta decidir se algum curso a dá, e a assinatura e o carimbo |
+| **O aluno escolhe se guardamos os certificados** ao apagar a conta (2026-12-29) | Sem isso, perdia a prova do que fez; o suporte pode voltar a enviar o PDF |
 | **Só dados reais** no Início e nas páginas | XP, missões, classificações e feeds "ao vivo" saíram (eram de demonstração). Voltam só se houver dados para eles |
 | **Avaliação final com o avatar nunca fecha** | A nota vem da plataforma de avatares (de outra pessoa da equipa), ainda por ligar. Até lá, sem limite de tentativas |
 | **Minutos de avatar por curso** (30 incluídos, pacotes comprados só nesse curso) | Substituiu os "créditos" globais a 2026-12-05 |
@@ -49,6 +50,6 @@ Coisas que parecem estranhas ou incompletas, mas foram decididas de propósito. 
 
 ## O que ficou para depois
 
-Ver a lista "Por fazer" do [`ENTREGA.md`](../ENTREGA.md): pagamentos, entrar com Google e Microsoft, documentos legais, certificado em PDF, nota da avaliação com o avatar, e os pormenores de segurança que faltam.
+Ver a lista "Por fazer" do [`ENTREGA.md`](../ENTREGA.md): pagamentos, entrar com Google e Microsoft, documentos legais, assinatura e carimbo do certificado, nota da avaliação com o avatar, e os pormenores de segurança que faltam.
 
 Ideias postas de lado (não voltar a propor sem falar com a equipa): o botão "Pedir ao gestor" para o aluno (o aluno compra sozinho), a landing page com o efeito "nuvem".

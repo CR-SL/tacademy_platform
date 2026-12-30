@@ -75,7 +75,7 @@ Estas fazem-se na plataforma, por quem tem a permissão:
 
 ## Cuidados
 
-- **A `APP_KEY` nunca muda** sem passar a antiga para `APP_PREVIOUS_KEYS`: o NIF está cifrado com ela.
+- **A `APP_KEY` nunca muda** sem passar a antiga para `APP_PREVIOUS_KEYS`: o NIF está cifrado com ela, e os certificados de quem apagou a conta encontram-se pelo email com ela.
 - **`MAIL_ALWAYS_TO` vazio em produção**, senão os emails não chegam às pessoas.
 - **`SEED_DEMO` desligado em produção.**
 - **Cópias de segurança diárias**, fora do servidor, com a reposição testada (ver `ENTREGA.md`).
