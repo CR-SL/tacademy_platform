@@ -30,5 +30,8 @@ Homestead.yaml
 Thumbs.db
 .agents/
 skills-lock.json
-DESIGN.md
-PRODUCT.md
+
+# Só para o nosso desenvolvimento: ficam no PC, fora do GitHub
+*.md
+/tests
+/phpunit.xml

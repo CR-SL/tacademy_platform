@@ -1,5 +1,5 @@
 # A t.academy no Railway, com nginx e PHP-FPM em Ubuntu 24.04: o mesmo que no servidor final.
-# Usado pelo railway.json. Para voltar ao servidor antigo (FrankenPHP), pôr lá "builder": "RAILPACK" e tirar o dockerfilePath.
+# Usado pelo railway.json.
 
 # 1. Ubuntu com o nginx e o PHP
 FROM ubuntu:24.04 AS base
