@@ -167,11 +167,11 @@ function LoginForm({ canResetPassword }) {
 }
 
 function RegisterForm() {
-    const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '', phone: '', nif: '', password: '', website: '' });
+    const { data, setData, post, processing, errors, reset } = useForm({ name: '', email: '', phone: '', nif: '', password: '', password_confirmation: '', website: '' });
     const [show, setShow] = useState(false);
     const submit = (e) => {
         e.preventDefault();
-        post(route('register'), { onFinish: () => reset('password') });
+        post(route('register'), { onFinish: () => reset('password', 'password_confirmation') });
     };
     return (
         <form onSubmit={submit} className="en-form" noValidate>
@@ -194,6 +194,10 @@ function RegisterForm() {
                     <input id="password" type={show ? 'text' : 'password'} className="ui-input" autoComplete="new-password" value={data.password} onChange={(e) => setData('password', e.target.value)} aria-invalid={errors.password ? true : undefined} aria-describedby={errors.password ? 'password-err' : 'password-hint'} />
                     <button type="button" onClick={() => setShow((s) => !s)} aria-pressed={show} aria-controls="password">{show ? t('Esconder') : t('Mostrar')}</button>
                 </div>
+            </Field>
+            {/* O "Mostrar" de cima mostra os dois campos */}
+            <Field id="password_confirmation" label={t('Confirmar palavra-passe')} error={errors.password_confirmation}>
+                <input id="password_confirmation" type={show ? 'text' : 'password'} className="ui-input" autoComplete="new-password" value={data.password_confirmation} onChange={(e) => setData('password_confirmation', e.target.value)} />
             </Field>
             {/* Armadilha para robôs: invisível para pessoas */}
             <div className="hidden" aria-hidden="true">

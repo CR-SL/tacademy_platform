@@ -241,7 +241,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/definicoes', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/definicoes/tema', [ProfileController::class, 'theme'])->name('profile.theme');
     Route::put('/definicoes/notificacoes', [ProfileController::class, 'notifications'])->name('profile.notifications');
-    Route::redirect('/profile', '/definicoes');
+    // Só GET: o Route::redirect apanha todos os métodos e, com as rotas em cache (php artisan optimize), ficava com o
+    // «Guardar» e o «Apagar conta», que não faziam nada (2026-12-31)
+    Route::get('/profile', fn () => redirect()->route('profile.edit'));
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });

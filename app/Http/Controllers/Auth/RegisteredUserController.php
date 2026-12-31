@@ -36,9 +36,13 @@ class RegisteredUserController extends Controller
         $request->validate([
             'name' => 'required|string|max:150', // users.name e users.email guardam 150
             'email' => 'required|string|lowercase|email|max:150|unique:'.User::class,
-            'password' => ['required', Rules\Password::defaults()], // um só campo, com "Mostrar"
+            'password' => ['required', Rules\Password::defaults()],
+            'password_confirmation' => ['required', 'same:password'], // o erro aparece por baixo do segundo campo
             'website' => ['prohibited'], // armadilha para robôs: campo escondido que as pessoas não preenchem
             ...User::contactRules(),
+        ], [
+            'password_confirmation.required' => __('Escreve outra vez a palavra-passe.'),
+            'password_confirmation.same' => __('As duas palavras-passe não são iguais.'),
         ]);
 
         // Quem se regista publicamente é sempre aluno (o perfil é criado se ainda não existir).
